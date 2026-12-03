@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AsafNuvio TV: Hebrew strings of our own (values-iw is Hebrew on Android). -->
+<resources>
+    <string name="asafnuvio_tg_title">טלגרם</string>
+    <string name="asafnuvio_tg_subtitle">צפייה בסרטונים מהערוצים והקבוצות שלכם</string>
+    <string name="asafnuvio_tg_unavailable">לא זמין בגרסה הזו</string>
+    <string name="asafnuvio_tg_connected_as">מחובר בתור %1$s</string>
+    <string name="asafnuvio_tg_scan">סורקים עם טלגרם בטלפון</string>
+    <string name="asafnuvio_tg_scan_how">טלגרם ← הגדרות ← מכשירים ← קישור מכשיר שולחני</string>
+    <string name="asafnuvio_tg_password">לחשבון הזה יש סיסמה דו-שלבית</string>
+    <string name="asafnuvio_tg_password_hint">רמז: %1$s</string>
+    <string name="asafnuvio_tg_continue">המשך</string>
+    <string name="asafnuvio_tg_ready_note">סרטונים מהצ\'אטים שלכם יופיעו ברשימת המקורות. החיבור נשמר רק במכשיר הזה.</string>
+    <string name="asafnuvio_tg_close">סגירה</string>
+    <string name="asafnuvio_tg_disconnect">ניתוק</string>
+    <string name="asafnuvio_tg_starting">מתחבר לטלגרם…</string>
+</resources>

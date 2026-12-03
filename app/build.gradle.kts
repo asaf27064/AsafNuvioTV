@@ -180,6 +180,10 @@ android {
         buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
+        // AsafNuvio TV: Telegram (TDLib) app credentials, from the CI secrets TELEGRAM_API_ID / TELEGRAM_API_HASH only.
+        buildConfigField("int", "TELEGRAM_API_ID", (env("TELEGRAM_API_ID")?.trim()?.takeIf { it.matches(Regex("[0-9]{1,10}")) } ?: "0"))
+        buildConfigField("String", "TELEGRAM_API_HASH", "\"${env("TELEGRAM_API_HASH")?.trim()?.takeIf { it.matches(Regex("[0-9a-fA-F]{32}")) } ?: ""}\"")
+
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"asaf27064\"") // AsafNuvio TV updates from its own releases
         buildConfigField("String", "GITHUB_REPO", "\"AsafNuvioTV\"")

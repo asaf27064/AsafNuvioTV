@@ -1185,6 +1185,10 @@ private fun IntegrationSettingsContent(
                                     }
                                 )
                             }
+                            // AsafNuvio TV: Telegram (its own window, so this file only gains these lines).
+                            item(key = "integration_hub_asafnuvio_telegram") {
+                                com.nuvio.tv.asafnuvio.telegram.TelegramHubEntry()
+                            }
                             item(key = "integration_hub_animeskip") {
                                 SettingsActionRow(
                                     title = "Anime-Skip",
