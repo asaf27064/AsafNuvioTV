@@ -340,7 +340,8 @@ class AccountViewModel @Inject constructor(
                 traceId = traceId,
                 diagnostics = diagnostics
             ).fold(
-                onSuccess = { result ->
+                onSuccess = { started ->
+                    val result = com.nuvio.tv.asafnuvio.AsafNuvioLink.rewrite(started) // AsafNuvio TV: the QR leads to our site
                     val expiresAtMillis = parseTimestampMillis(result.expiresAt)
                     if (result.deviceCode.isBlank() || result.userCode.isBlank() || result.verificationUriComplete.isBlank()) {
                         Log.w(TAG, "QR_LOGIN[$traceId] start_device_login_session returned incomplete data deviceCodeBlank=${result.deviceCode.isBlank()} userCodeBlank=${result.userCode.isBlank()} urlBlank=${result.verificationUriComplete.isBlank()}")
