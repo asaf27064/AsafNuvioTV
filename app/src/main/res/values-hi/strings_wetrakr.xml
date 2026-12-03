@@ -8,7 +8,7 @@
     <string name="wetrakr_qr_description">WeTrakr कनेक्ट करने के लिए QR कोड</string>
     <string name="wetrakr_missing_client">इस बिल्ड में WeTrakr सेट अप नहीं है।</string>
     <string name="wetrakr_status_syncing">WeTrakr के साथ सिंक हो रहा है…</string>
-    <string name="wetrakr_status_enter_code">WeTrakr पर Nuvio Arc को आपकी अनुमति की प्रतीक्षा है</string>
+    <string name="wetrakr_status_enter_code">WeTrakr पर AsafNuvio TV को आपकी अनुमति की प्रतीक्षा है</string>
     <string name="wetrakr_status_paused">रुका हुआ</string>
     <string name="wetrakr_daily_limit_row">आज की WeTrakr सीमा पूरी हो गई। सिंक %1$s बजे फिर शुरू होगा।</string>
     <string name="wetrakr_limit_message">आज की WeTrakr सीमा पूरी हो गई। प्लेबैक पर असर नहीं पड़ेगा, लेकिन %1$s तक प्ले WeTrakr को नहीं भेजे जाएँगे।</string>
@@ -47,6 +47,6 @@
     <string name="wetrakr_upload_done">हो गया: WeTrakr पर %1$s जोड़े गए, %2$s पहले से थे या नहीं मिले।</string>
     <string name="wetrakr_upload_send">भेजें</string>
     <string name="wetrakr_upload_close">बंद करें</string>
-    <string name="licenses_attributions_wetrakr_body">Nuvio Arc वॉच हिस्ट्री, लिस्ट्स, प्लेबैक ट्रैकिंग और मिलते-जुलते टाइटल के लिए WeTrakr का उपयोग करता है। डेटा WeTrakr से। Nuvio Arc का WeTrakr से कोई संबंध नहीं है और न ही यह WeTrakr द्वारा समर्थित है।</string>
-    <string name="wetrakr_revoke_failed">यहाँ साइन आउट हो गया, लेकिन WeTrakr को सूचित नहीं किया जा सका। आप wetrakr.com पर कनेक्टेड ऐप्स में से Nuvio Arc को हटा सकते हैं।</string>
+    <string name="licenses_attributions_wetrakr_body">AsafNuvio TV वॉच हिस्ट्री, लिस्ट्स, प्लेबैक ट्रैकिंग और मिलते-जुलते टाइटल के लिए WeTrakr का उपयोग करता है। डेटा WeTrakr से। AsafNuvio TV का WeTrakr से कोई संबंध नहीं है और न ही यह WeTrakr द्वारा समर्थित है।</string>
+    <string name="wetrakr_revoke_failed">यहाँ साइन आउट हो गया, लेकिन WeTrakr को सूचित नहीं किया जा सका। आप wetrakr.com पर कनेक्टेड ऐप्स में से AsafNuvio TV को हटा सकते हैं।</string>
 </resources>

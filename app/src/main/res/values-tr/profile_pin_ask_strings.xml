@@ -3,8 +3,8 @@
     <string name="profile_pin_ask_label">PIN sor: %1$s</string>
     <string name="profile_pin_ask_every">Her seferinde</string>
     <string name="profile_pin_ask_every_sub">Bu profili açmak her zaman PIN ister.</string>
-    <string name="profile_pin_ask_not_start">Arc açılırken değil</string>
-    <string name="profile_pin_ask_not_start_sub">Son Profili Hatırla açıkken Arc doğrudan %1$s profilini açar. Profil listesinden %1$s seçilince yine PIN sorulur.</string>
+    <string name="profile_pin_ask_not_start">AsafNuvio açılırken değil</string>
+    <string name="profile_pin_ask_not_start_sub">Son Profili Hatırla açıkken AsafNuvio doğrudan %1$s profilini açar. Profil listesinden %1$s seçilince yine PIN sorulur.</string>
     <string name="profile_pin_ask_limits">Yalnızca çocuk sınırları için</string>
     <string name="profile_pin_ask_limits_sub">%1$s PIN olmadan açılır. Bir çocuk profilinin sınırının üstündekileri oynatmak ve sınırı değiştirmek için PIN yine sorulur.</string>
     <string name="profile_pin_ask_limits_warn">Bu cihazdaki herkes, çocuklar dahil, %1$s profilini açabilir.</string>

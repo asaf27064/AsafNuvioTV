@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Limite di età di %1$s: %2$s</string>
     <string name="rating_limit_play_heading">Serve il PIN di %1$s per riprodurre questo titolo</string>
     <string name="rating_limit_play_rated">%1$s è classificato %2$s. Il limite di %3$s è %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc non trova una classificazione per %1$s. Il limite di %2$s è %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio non trova una classificazione per %1$s. Il limite di %2$s è %3$s.</string>
     <string name="rating_limit_play_no_pin">Imposta un PIN sul profilo di %1$s per riprodurre titoli oltre il limite di %2$s.</string>
     <string name="rating_limit_party_heading">%1$s non può unirsi a questo watch party</string>
     <string name="rating_limit_party_rated">Il watch party sta guardando %1$s, classificato %2$s. Il limite di %3$s è %4$s.</string>
-    <string name="rating_limit_party_unrated">Il watch party sta guardando %1$s, senza una classificazione che Arc possa verificare. Il limite di %2$s è %3$s.</string>
+    <string name="rating_limit_party_unrated">Il watch party sta guardando %1$s, senza una classificazione che AsafNuvio possa verificare. Il limite di %2$s è %3$s.</string>
     <string name="rating_limit_add_heading">Inserisci il PIN di %1$s per aggiungere un profilo</string>
     <string name="rating_limit_add_support">Un profilo su questo dispositivo ha un limite di età.</string>
 </resources>

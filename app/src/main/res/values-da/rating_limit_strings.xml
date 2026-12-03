@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Aldersgrænse for %1$s: %2$s</string>
     <string name="rating_limit_play_heading">PIN for %1$s kræves for at afspille dette</string>
     <string name="rating_limit_play_rated">%1$s er mærket %2$s. Grænsen for %3$s er %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc kan ikke finde en aldersmærkning for %1$s. Grænsen for %2$s er %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio kan ikke finde en aldersmærkning for %1$s. Grænsen for %2$s er %3$s.</string>
     <string name="rating_limit_play_no_pin">Indstil en PIN på profilen for %1$s for at afspille titler over grænsen for %2$s.</string>
     <string name="rating_limit_party_heading">%1$s kan ikke deltage i denne seerfest</string>
     <string name="rating_limit_party_rated">Seerfesten ser %1$s, mærket %2$s. Grænsen for %3$s er %4$s.</string>
-    <string name="rating_limit_party_unrated">Seerfesten ser %1$s, som ikke har en mærkning, Arc kan tjekke. Grænsen for %2$s er %3$s.</string>
+    <string name="rating_limit_party_unrated">Seerfesten ser %1$s, som ikke har en mærkning, AsafNuvio kan tjekke. Grænsen for %2$s er %3$s.</string>
     <string name="rating_limit_add_heading">Indtast PIN for %1$s for at tilføje en profil</string>
     <string name="rating_limit_add_support">En profil på denne enhed har en aldersgrænse.</string>
 </resources>

@@ -3,7 +3,7 @@
     <string name="advanced_poster_updates">עדכוני פוסטרים</string>
     <string name="advanced_poster_updates_subtitle">באיזו תדירות נבדק אם יש תמונה חדשה לפוסטרים מתוספים ומשירותי דירוג.</string>
     <string name="advanced_poster_updates_dialog_subtitle">פוסטרים שמורים מוצגים מיד; תמונה חדשה מחליפה אותם ברקע. התמונות מ-TMDB ומאתרי התמונות הגדולים נשמרות תמיד לפחות שבוע.</string>
-    <string name="advanced_poster_updates_every_start">בכל הפעלה של Arc</string>
+    <string name="advanced_poster_updates_every_start">בכל הפעלה של AsafNuvio</string>
     <string name="advanced_poster_updates_every_start_desc">תמונות חדשות זמן קצר אחרי כל הפעלה. לדפי בית קטנים ולתוספים שמחליפים את התמונות שלהם.</string>
     <string name="advanced_poster_updates_daily">יומי</string>
     <string name="advanced_poster_updates_daily_desc">כל פוסטר נבדק לכל היותר פעם ביום.</string>

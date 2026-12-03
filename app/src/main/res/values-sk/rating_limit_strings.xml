@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Obmedzenie profilu %1$s: %2$s</string>
     <string name="rating_limit_play_heading">Na prehranie treba PIN profilu %1$s</string>
     <string name="rating_limit_play_rated">%1$s má hodnotenie %2$s. Obmedzenie profilu %3$s je %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc nenašiel hodnotenie pre %1$s. Obmedzenie profilu %2$s je %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio nenašiel hodnotenie pre %1$s. Obmedzenie profilu %2$s je %3$s.</string>
     <string name="rating_limit_play_no_pin">Nastavte PIN v profile %1$s, aby ste mohli prehrávať tituly nad obmedzením profilu %2$s.</string>
     <string name="rating_limit_party_heading">%1$s sa nemôže pripojiť k tomuto sledovaniu</string>
     <string name="rating_limit_party_rated">Skupina sleduje %1$s s hodnotením %2$s. Obmedzenie profilu %3$s je %4$s.</string>
-    <string name="rating_limit_party_unrated">Skupina sleduje %1$s a Arc nevie overiť jeho hodnotenie. Obmedzenie profilu %2$s je %3$s.</string>
+    <string name="rating_limit_party_unrated">Skupina sleduje %1$s a AsafNuvio nevie overiť jeho hodnotenie. Obmedzenie profilu %2$s je %3$s.</string>
     <string name="rating_limit_add_heading">Zadajte PIN profilu %1$s na pridanie profilu</string>
     <string name="rating_limit_add_support">Jeden profil v tomto zariadení má vekové obmedzenie.</string>
 </resources>

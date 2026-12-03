@@ -3,7 +3,7 @@
     <string name="advanced_poster_updates">Aggiornamento locandine</string>
     <string name="advanced_poster_updates_subtitle">Ogni quanto si controlla se le locandine di add-on e servizi di valutazione hanno una nuova immagine.</string>
     <string name="advanced_poster_updates_dialog_subtitle">Le locandine salvate appaiono subito; una nuova immagine le sostituisce in background. TMDB e i grandi siti di immagini vengono sempre conservati per almeno una settimana.</string>
-    <string name="advanced_poster_updates_every_start">A ogni avvio di Arc</string>
+    <string name="advanced_poster_updates_every_start">A ogni avvio di AsafNuvio</string>
     <string name="advanced_poster_updates_every_start_desc">Nuove immagini poco dopo ogni avvio. Per Home piccole e add-on che cambiano le loro immagini.</string>
     <string name="advanced_poster_updates_daily">Ogni giorno</string>
     <string name="advanced_poster_updates_daily_desc">Ogni locandina viene controllata al massimo una volta al giorno.</string>

@@ -4,7 +4,7 @@
     <!-- Nuvio-test additions -->
     <string name="support_nuvio_button">Apoya al equipo de Nuvio</string>
     <string name="support_nuvio_title">Apoya al equipo de Nuvio</string>
-    <string name="support_nuvio_subtitle">Nuvio Arc está basada en la app oficial de Nuvio. La membresía va al equipo de Nuvio, ayuda a pagar servidores y desarrollo, y mantiene la app principal gratis para todos.</string>
+    <string name="support_nuvio_subtitle">AsafNuvio TV está basada en la app oficial de Nuvio. La membresía va al equipo de Nuvio, ayuda a pagar servidores y desarrollo, y mantiene la app principal gratis para todos.</string>
     <string name="support_nuvio_perk_themes">Temas degradados</string>
     <string name="support_nuvio_perk_themes_desc">Más temas degradados, o crea el tuyo.</string>
     <string name="support_nuvio_perk_backgrounds">Fondos de perfil</string>
@@ -30,11 +30,11 @@
     <string name="support_nuvio_close">Cerrar</string>
     <string name="support_nuvio_checking">Verificando tu membresía…</string>
     <string name="support_nuvio_thanks_title">Gracias por apoyar al equipo de Nuvio</string>
-    <string name="support_nuvio_thanks_subtitle">Tus beneficios van con tu cuenta de Nuvio, así que funcionan aquí en Nuvio Arc y en la app oficial.</string>
+    <string name="support_nuvio_thanks_subtitle">Tus beneficios van con tu cuenta de Nuvio, así que funcionan aquí en AsafNuvio TV y en la app oficial.</string>
     <string name="support_nuvio_gentle_eyebrow">Nuvio Supporter</string>
-    <string name="support_nuvio_gentle_title">Todo en Nuvio Arc funciona sin membresía</string>
+    <string name="support_nuvio_gentle_title">Todo en AsafNuvio TV funciona sin membresía</string>
     <string name="support_nuvio_gentle_body">Esta cuenta no tiene membresía de Nuvio Supporter. Si algún día quieres ayudar al equipo de Nuvio, la membresía agrega algunos extras:</string>
-    <string name="support_nuvio_gentle_unavailable">No pudimos verificar tu membresía en este momento. Todo en Nuvio Arc funciona sin ella. Si quieres ayudar al equipo de Nuvio, la membresía agrega algunos extras:</string>
+    <string name="support_nuvio_gentle_unavailable">No pudimos verificar tu membresía en este momento. Todo en AsafNuvio TV funciona sin ella. Si quieres ayudar al equipo de Nuvio, la membresía agrega algunos extras:</string>
     <string name="support_nuvio_gentle_scan">Mira las opciones en tu celular</string>
     <string name="support_nuvio_paid_check_again">¿Acabas de pagar? Verificar de nuevo</string>
     <string name="support_nuvio_no_thanks">No, gracias</string>

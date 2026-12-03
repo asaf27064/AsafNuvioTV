@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Cópia de segurança e restauro</string>
-    <string name="backup_subtitle">Guarda uma cópia dos teus perfis e definições do Arc</string>
+    <string name="backup_subtitle">Guarda uma cópia dos teus perfis e definições do AsafNuvio</string>
     <string name="backup_group_back_up">Fazer cópia</string>
     <string name="backup_now">Fazer cópia agora</string>
     <string name="backup_now_sub">Guarda um ficheiro na pasta Transferências desta box</string>
@@ -21,7 +21,7 @@
     <string name="backup_saved_where">%1$s em Transferências</string>
     <string name="backup_part_profiles">Perfis</string>
     <string name="backup_part_profiles_sub">Nomes e imagens</string>
-    <string name="backup_part_settings">Definições do Arc</string>
+    <string name="backup_part_settings">Definições do AsafNuvio</string>
     <string name="backup_part_settings_sub">Scout, miniaturas, DNS, botões do comando e mais</string>
     <string name="backup_part_history">Biblioteca e histórico de visualização</string>
     <string name="backup_part_history_sub">Títulos guardados, Continuar a ver e marcas de visto</string>
@@ -39,16 +39,16 @@
     <string name="backup_also_phone">Guardar também no telemóvel</string>
     <string name="backup_done">Concluído</string>
     <string name="backup_phone_save_instruction">Lê o código com um telemóvel na mesma rede Wi-Fi ou abre o endereço num computador. Depois carrega em Transferir e guarda o ficheiro num local seguro.</string>
-    <string name="backup_phone_restore_instruction">Lê o código com um telemóvel na mesma rede Wi-Fi ou abre o endereço num computador. Depois escolhe o ficheiro da cópia. O Arc continua aqui quando ele chegar.</string>
+    <string name="backup_phone_restore_instruction">Lê o código com um telemóvel na mesma rede Wi-Fi ou abre o endereço num computador. Depois escolhe o ficheiro da cópia. O AsafNuvio continua aqui quando ele chegar.</string>
     <string name="backup_choose_title">Escolher uma cópia</string>
-    <string name="backup_choose_none">O Arc não encontra cópias nesta box. Depois de reinstalar, envia uma a partir do telemóvel.</string>
+    <string name="backup_choose_none">O AsafNuvio não encontra cópias nesta box. Depois de reinstalar, envia uma a partir do telemóvel.</string>
     <string name="backup_restore_title">O que restaurar</string>
     <string name="backup_restore_from">Cópia de %1$s. Feita em: %2$s</string>
-    <string name="backup_restore_note">Restaurar substitui estas definições nesta box e depois o Arc reinicia. Com sessão iniciada, a tua conta Nuvio envia depois as definições sincronizadas para os teus outros dispositivos.</string>
+    <string name="backup_restore_note">Restaurar substitui estas definições nesta box e depois o AsafNuvio reinicia. Com sessão iniciada, a tua conta Nuvio envia depois as definições sincronizadas para os teus outros dispositivos.</string>
     <string name="backup_restore_signin_note">Se depois iniciares sessão no Nuvio, as tuas definições sincronizadas podem substituir as restauradas.</string>
     <string name="backup_restore_button">Restaurar</string>
     <string name="backup_pin_create_heading">Escolhe um PIN para palavras-passe e chaves</string>
-    <string name="backup_pin_create_support">De 6 a 16 dígitos. Um PIN mais longo protege melhor as tuas credenciais se alguém copiar o ficheiro. O Arc não consegue recuperar o PIN, mas o resto da cópia restaura-se na mesma sem ele.</string>
+    <string name="backup_pin_create_support">De 6 a 16 dígitos. Um PIN mais longo protege melhor as tuas credenciais se alguém copiar o ficheiro. O AsafNuvio não consegue recuperar o PIN, mas o resto da cópia restaura-se na mesma sem ele.</string>
     <string name="backup_pin_create_back">Carrega em Voltar para fazer a cópia sem palavras-passe</string>
     <string name="backup_pin_confirm_heading">Introduz o PIN novamente</string>
     <string name="backup_pin_confirm_support">Os mesmos dígitos, para confirmar.</string>
@@ -59,15 +59,15 @@
     <string name="backup_pin_wrong">Esse PIN não corresponde a esta cópia.</string>
     <string name="backup_pin_checking">A verificar…</string>
     <string name="backup_error_save">Não foi possível guardar a cópia. Verifica se a box tem espaço livre.</string>
-    <string name="backup_error_read">Esse ficheiro não é uma cópia do Arc ou vem de uma versão mais recente do Arc.</string>
+    <string name="backup_error_read">Esse ficheiro não é uma cópia do AsafNuvio ou vem de uma versão mais recente do AsafNuvio.</string>
     <string name="backup_error_restore">Não foi possível restaurar a cópia.</string>
     <string name="backup_restore_partial">Não foi possível restaurar alguns itens. Verifica as definições e as sessões iniciadas antes de repor a box antiga.</string>
-    <string name="backup_restored_reopen">A cópia de segurança foi restaurada. Fecha o Arc e abre-o novamente para concluir.</string>
-    <string name="backup_permission_needed">O Arc precisa de permissão para guardar em Transferências nesta box.</string>
-    <string name="backup_signin_hint">Vens de outra box ou estás a reinstalar o Arc? Recupera os teus perfis e definições.</string>
+    <string name="backup_restored_reopen">A cópia de segurança foi restaurada. Fecha o AsafNuvio e abre-o novamente para concluir.</string>
+    <string name="backup_permission_needed">O AsafNuvio precisa de permissão para guardar em Transferências nesta box.</string>
+    <string name="backup_signin_hint">Vens de outra box ou estás a reinstalar o AsafNuvio? Recupera os teus perfis e definições.</string>
     <string name="backup_signin_button">Restaurar de uma cópia</string>
     <string name="backup_signin_prompt_body">A cópia de segurança foi restaurada. Inicia sessão no Nuvio para recuperar o que a tua conta guarda, como o estado de apoiante, as filas do Início, as coleções e o progresso de visualização.</string>
-    <string name="backup_where_sub">Recupera os teus perfis e definições do Arc.</string>
+    <string name="backup_where_sub">Recupera os teus perfis e definições do AsafNuvio.</string>
     <string name="backup_where_box">Nesta box</string>
     <string name="backup_where_phone">Num telemóvel ou computador</string>
     <string name="backup_where_phone_sub">Envia o ficheiro a partir de um telemóvel na mesma rede Wi-Fi</string>
@@ -76,9 +76,9 @@
     <string name="backup_web_none">Ainda não há cópias na TV. Carrega primeiro em Fazer cópia agora na TV.</string>
     <string name="backup_web_download">Transferir</string>
     <string name="backup_web_restore_heading">Restaurar uma cópia</string>
-    <string name="backup_web_restore_body">Escolhe um ficheiro de cópia do Arc. A TV pergunta depois o que restaurar.</string>
+    <string name="backup_web_restore_body">Escolhe um ficheiro de cópia do AsafNuvio. A TV pergunta depois o que restaurar.</string>
     <string name="backup_web_choose">Escolher ficheiro de cópia</string>
     <string name="backup_web_sent">Enviado. Continua na TV.</string>
-    <string name="backup_web_not_backup">Esse ficheiro não é uma cópia do Arc.</string>
+    <string name="backup_web_not_backup">Esse ficheiro não é uma cópia do AsafNuvio.</string>
     <string name="backup_web_failed">Não foi possível enviar o ficheiro. Tenta novamente.</string>
 </resources>

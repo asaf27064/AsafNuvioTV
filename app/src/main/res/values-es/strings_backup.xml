@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Copia de seguridad y restauración</string>
-    <string name="backup_subtitle">Guarda una copia de tus perfiles y ajustes de Arc</string>
+    <string name="backup_subtitle">Guarda una copia de tus perfiles y ajustes de AsafNuvio</string>
     <string name="backup_group_back_up">Hacer copia</string>
     <string name="backup_now">Hacer copia ahora</string>
     <string name="backup_now_sub">Guarda un archivo en la carpeta Descargas de este dispositivo</string>
@@ -21,7 +21,7 @@
     <string name="backup_saved_where">%1$s en Descargas</string>
     <string name="backup_part_profiles">Perfiles</string>
     <string name="backup_part_profiles_sub">Nombres e imágenes</string>
-    <string name="backup_part_settings">Ajustes de Arc</string>
+    <string name="backup_part_settings">Ajustes de AsafNuvio</string>
     <string name="backup_part_settings_sub">Scout, miniaturas, DNS, botones del mando y más</string>
     <string name="backup_part_history">Biblioteca e historial de visualización</string>
     <string name="backup_part_history_sub">Títulos guardados, Continuar viendo y marcas de visto</string>
@@ -39,16 +39,16 @@
     <string name="backup_also_phone">Guardar también en tu teléfono</string>
     <string name="backup_done">Listo</string>
     <string name="backup_phone_save_instruction">Escanea con un teléfono en la misma Wi-Fi o abre la dirección en un ordenador. Luego pulsa Descargar y guarda el archivo en un lugar seguro.</string>
-    <string name="backup_phone_restore_instruction">Escanea con un teléfono en la misma Wi-Fi o abre la dirección en un ordenador. Luego elige tu archivo de copia. Arc continúa aquí cuando llegue.</string>
+    <string name="backup_phone_restore_instruction">Escanea con un teléfono en la misma Wi-Fi o abre la dirección en un ordenador. Luego elige tu archivo de copia. AsafNuvio continúa aquí cuando llegue.</string>
     <string name="backup_choose_title">Elige una copia de seguridad</string>
-    <string name="backup_choose_none">Arc no encuentra copias de seguridad en este dispositivo. Tras reinstalar, envía una desde tu teléfono.</string>
+    <string name="backup_choose_none">AsafNuvio no encuentra copias de seguridad en este dispositivo. Tras reinstalar, envía una desde tu teléfono.</string>
     <string name="backup_restore_title">Qué restaurar</string>
     <string name="backup_restore_from">Copia del %1$s. Hecha en: %2$s</string>
-    <string name="backup_restore_note">Restaurar reemplaza estos ajustes en este dispositivo y luego Arc se reinicia. Si has iniciado sesión, tu cuenta de Nuvio envía después sus ajustes sincronizados a tus otros dispositivos.</string>
+    <string name="backup_restore_note">Restaurar reemplaza estos ajustes en este dispositivo y luego AsafNuvio se reinicia. Si has iniciado sesión, tu cuenta de Nuvio envía después sus ajustes sincronizados a tus otros dispositivos.</string>
     <string name="backup_restore_signin_note">Si después inicias sesión en Nuvio, tus ajustes sincronizados pueden reemplazar a los restaurados.</string>
     <string name="backup_restore_button">Restaurar</string>
     <string name="backup_pin_create_heading">Elige un PIN para contraseñas y claves</string>
-    <string name="backup_pin_create_support">De 6 a 16 dígitos. Un PIN más largo protege mejor tus inicios de sesión si alguien copia el archivo. Arc no puede recuperar el PIN, pero el resto de la copia se restaura igualmente sin él.</string>
+    <string name="backup_pin_create_support">De 6 a 16 dígitos. Un PIN más largo protege mejor tus inicios de sesión si alguien copia el archivo. AsafNuvio no puede recuperar el PIN, pero el resto de la copia se restaura igualmente sin él.</string>
     <string name="backup_pin_create_back">Presiona atrás para hacer la copia sin contraseñas</string>
     <string name="backup_pin_confirm_heading">Vuelve a introducir el PIN</string>
     <string name="backup_pin_confirm_support">Los mismos dígitos, para asegurarnos.</string>
@@ -59,15 +59,15 @@
     <string name="backup_pin_wrong">Ese PIN no coincide con esta copia de seguridad.</string>
     <string name="backup_pin_checking">Comprobando…</string>
     <string name="backup_error_save">No se pudo guardar la copia de seguridad. Comprueba que el dispositivo tenga espacio libre.</string>
-    <string name="backup_error_read">Ese archivo no es una copia de seguridad de Arc, o viene de una versión más reciente de Arc.</string>
+    <string name="backup_error_read">Ese archivo no es una copia de seguridad de AsafNuvio, o viene de una versión más reciente de AsafNuvio.</string>
     <string name="backup_error_restore">No se pudo restaurar la copia de seguridad.</string>
     <string name="backup_restore_partial">Algunos elementos no se han podido restaurar. Revisa tus ajustes e inicios de sesión antes de restablecer tu dispositivo anterior.</string>
-    <string name="backup_restored_reopen">Tu copia de seguridad se ha restaurado. Cierra Arc y ábrelo de nuevo para terminar.</string>
-    <string name="backup_permission_needed">Arc necesita permiso para guardar en Descargas en este dispositivo.</string>
-    <string name="backup_signin_hint">¿Vienes de otro dispositivo o reinstalas Arc? Recupera tus perfiles y ajustes.</string>
+    <string name="backup_restored_reopen">Tu copia de seguridad se ha restaurado. Cierra AsafNuvio y ábrelo de nuevo para terminar.</string>
+    <string name="backup_permission_needed">AsafNuvio necesita permiso para guardar en Descargas en este dispositivo.</string>
+    <string name="backup_signin_hint">¿Vienes de otro dispositivo o reinstalas AsafNuvio? Recupera tus perfiles y ajustes.</string>
     <string name="backup_signin_button">Restaurar desde una copia</string>
     <string name="backup_signin_prompt_body">Tu copia de seguridad se ha restaurado. Inicia sesión en Nuvio para recuperar lo que guarda tu cuenta, como el estado de colaborador, las filas de Inicio, las colecciones y el progreso de visualización.</string>
-    <string name="backup_where_sub">Recupera tus perfiles y ajustes de Arc.</string>
+    <string name="backup_where_sub">Recupera tus perfiles y ajustes de AsafNuvio.</string>
     <string name="backup_where_box">En este dispositivo</string>
     <string name="backup_where_phone">En un teléfono u ordenador</string>
     <string name="backup_where_phone_sub">Envía el archivo desde un teléfono en la misma Wi-Fi</string>
@@ -76,9 +76,9 @@
     <string name="backup_web_none">Aún no hay copias de seguridad en la TV. Primero pulsa Hacer copia ahora en la TV.</string>
     <string name="backup_web_download">Descargar</string>
     <string name="backup_web_restore_heading">Restaurar una copia de seguridad</string>
-    <string name="backup_web_restore_body">Elige un archivo de copia de Arc. Después la TV te pregunta qué restaurar.</string>
+    <string name="backup_web_restore_body">Elige un archivo de copia de AsafNuvio. Después la TV te pregunta qué restaurar.</string>
     <string name="backup_web_choose">Elegir archivo de copia</string>
     <string name="backup_web_sent">Enviado. Continúa en la TV.</string>
-    <string name="backup_web_not_backup">Ese archivo no es una copia de seguridad de Arc.</string>
+    <string name="backup_web_not_backup">Ese archivo no es una copia de seguridad de AsafNuvio.</string>
     <string name="backup_web_failed">No se pudo enviar el archivo. Inténtalo de nuevo.</string>
 </resources>

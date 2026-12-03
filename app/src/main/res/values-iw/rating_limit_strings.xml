@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">הגבלת הגיל של %1$s: %2$s</string>
     <string name="rating_limit_play_heading">נדרשת הסיסמה של %1$s כדי להפעיל את זה</string>
     <string name="rating_limit_play_rated">הדירוג של %1$s הוא %2$s. ההגבלה של %3$s היא %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc לא מוצא דירוג עבור %1$s. ההגבלה של %2$s היא %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio לא מוצא דירוג עבור %1$s. ההגבלה של %2$s היא %3$s.</string>
     <string name="rating_limit_play_no_pin">יש להגדיר סיסמה בפרופיל של %1$s כדי להפעיל תכנים מעל ההגבלה של %2$s.</string>
     <string name="rating_limit_party_heading">אי אפשר לצרף את %1$s למסיבה הזו</string>
     <string name="rating_limit_party_rated">במסיבה צופים ב-%1$s, בדירוג %2$s. ההגבלה של %3$s היא %4$s.</string>
-    <string name="rating_limit_party_unrated">במסיבה צופים ב-%1$s, ול-Arc אין דירוג שאפשר לבדוק. ההגבלה של %2$s היא %3$s.</string>
+    <string name="rating_limit_party_unrated">במסיבה צופים ב-%1$s, ול-AsafNuvio אין דירוג שאפשר לבדוק. ההגבלה של %2$s היא %3$s.</string>
     <string name="rating_limit_add_heading">יש להזין את הסיסמה של %1$s כדי להוסיף פרופיל</string>
     <string name="rating_limit_add_support">לאחד הפרופילים במכשיר הזה יש הגבלת גיל.</string>
 </resources>

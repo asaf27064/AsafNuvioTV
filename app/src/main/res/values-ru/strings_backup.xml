@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Резервное копирование и восстановление</string>
-    <string name="backup_subtitle">Сохраните копию профилей и настроек Arc</string>
+    <string name="backup_subtitle">Сохраните копию профилей и настроек AsafNuvio</string>
     <string name="backup_group_back_up">Резервное копирование</string>
     <string name="backup_now">Создать копию сейчас</string>
     <string name="backup_now_sub">Сохраняет файл в папку «Загрузки» этой приставки</string>
@@ -21,7 +21,7 @@
     <string name="backup_saved_where">%1$s в папке «Загрузки»</string>
     <string name="backup_part_profiles">Профили</string>
     <string name="backup_part_profiles_sub">Имена и изображения</string>
-    <string name="backup_part_settings">Настройки Arc</string>
+    <string name="backup_part_settings">Настройки AsafNuvio</string>
     <string name="backup_part_settings_sub">Scout, миниатюры, DNS, кнопки пульта и другое</string>
     <string name="backup_part_history">Библиотека и история просмотра</string>
     <string name="backup_part_history_sub">Сохранённое, «Продолжить просмотр» и отметки о просмотре</string>
@@ -39,16 +39,16 @@
     <string name="backup_also_phone">Также сохранить на телефон</string>
     <string name="backup_done">Готово</string>
     <string name="backup_phone_save_instruction">Отсканируйте телефоном в той же сети Wi-Fi или откройте адрес на компьютере. Затем нажмите «Скачать» и сохраните файл в надёжном месте.</string>
-    <string name="backup_phone_restore_instruction">Отсканируйте телефоном в той же сети Wi-Fi или откройте адрес на компьютере. Затем выберите файл копии. Arc продолжит здесь, когда файл поступит.</string>
+    <string name="backup_phone_restore_instruction">Отсканируйте телефоном в той же сети Wi-Fi или откройте адрес на компьютере. Затем выберите файл копии. AsafNuvio продолжит здесь, когда файл поступит.</string>
     <string name="backup_choose_title">Выберите копию</string>
-    <string name="backup_choose_none">Arc не видит резервных копий на этой приставке. После переустановки отправьте копию с телефона.</string>
+    <string name="backup_choose_none">AsafNuvio не видит резервных копий на этой приставке. После переустановки отправьте копию с телефона.</string>
     <string name="backup_restore_title">Что восстановить</string>
     <string name="backup_restore_from">Копия от %1$s. Создана на: %2$s</string>
-    <string name="backup_restore_note">Восстановление заменит эти настройки на этой приставке, затем Arc перезапустится. Если вы вошли в аккаунт, ваш аккаунт Nuvio затем отправит синхронизированные настройки на другие ваши устройства.</string>
+    <string name="backup_restore_note">Восстановление заменит эти настройки на этой приставке, затем AsafNuvio перезапустится. Если вы вошли в аккаунт, ваш аккаунт Nuvio затем отправит синхронизированные настройки на другие ваши устройства.</string>
     <string name="backup_restore_signin_note">Если затем вы войдёте в Nuvio, синхронизированные настройки могут заменить восстановленные.</string>
     <string name="backup_restore_button">Восстановить</string>
     <string name="backup_pin_create_heading">Придумайте PIN-код для паролей и ключей</string>
-    <string name="backup_pin_create_support">От 6 до 16 цифр. Более длинный PIN-код лучше защищает ваши данные для входа, если кто-то скопирует файл. Arc не сможет восстановить PIN-код, но всё остальное из копии восстановится и без него.</string>
+    <string name="backup_pin_create_support">От 6 до 16 цифр. Более длинный PIN-код лучше защищает ваши данные для входа, если кто-то скопирует файл. AsafNuvio не сможет восстановить PIN-код, но всё остальное из копии восстановится и без него.</string>
     <string name="backup_pin_create_back">Нажмите «Назад», чтобы создать копию без паролей</string>
     <string name="backup_pin_confirm_heading">Введите PIN-код ещё раз</string>
     <string name="backup_pin_confirm_support">Те же цифры, для проверки.</string>
@@ -59,15 +59,15 @@
     <string name="backup_pin_wrong">PIN-код не подходит к этой копии.</string>
     <string name="backup_pin_checking">Проверка…</string>
     <string name="backup_error_save">Не удалось сохранить копию. Проверьте, есть ли на приставке свободное место.</string>
-    <string name="backup_error_read">Этот файл не является копией Arc или создан более новой версией Arc.</string>
+    <string name="backup_error_read">Этот файл не является копией AsafNuvio или создан более новой версией AsafNuvio.</string>
     <string name="backup_error_restore">Не удалось восстановить копию.</string>
     <string name="backup_restore_partial">Некоторые элементы не удалось восстановить. Проверьте настройки и входы в аккаунты, прежде чем сбрасывать старую приставку.</string>
-    <string name="backup_restored_reopen">Резервная копия восстановлена. Закройте Arc и откройте снова, чтобы завершить.</string>
-    <string name="backup_permission_needed">Arc нужно разрешение на сохранение в папку «Загрузки» на этой приставке.</string>
-    <string name="backup_signin_hint">Переходите с другой приставки или переустанавливаете Arc? Верните свои профили и настройки.</string>
+    <string name="backup_restored_reopen">Резервная копия восстановлена. Закройте AsafNuvio и откройте снова, чтобы завершить.</string>
+    <string name="backup_permission_needed">AsafNuvio нужно разрешение на сохранение в папку «Загрузки» на этой приставке.</string>
+    <string name="backup_signin_hint">Переходите с другой приставки или переустанавливаете AsafNuvio? Верните свои профили и настройки.</string>
     <string name="backup_signin_button">Восстановить из копии</string>
     <string name="backup_signin_prompt_body">Резервная копия восстановлена. Войдите в Nuvio, чтобы вернуть то, что хранит ваш аккаунт: статус поддержки, ряды главной страницы, коллекции и прогресс просмотра.</string>
-    <string name="backup_where_sub">Верните свои профили и настройки Arc.</string>
+    <string name="backup_where_sub">Верните свои профили и настройки AsafNuvio.</string>
     <string name="backup_where_box">На этой приставке</string>
     <string name="backup_where_phone">На телефоне или компьютере</string>
     <string name="backup_where_phone_sub">Отправьте файл с телефона в той же сети Wi-Fi</string>
@@ -76,9 +76,9 @@
     <string name="backup_web_none">На ТВ пока нет копий. Сначала нажмите на ТВ «Создать копию сейчас».</string>
     <string name="backup_web_download">Скачать</string>
     <string name="backup_web_restore_heading">Восстановить копию</string>
-    <string name="backup_web_restore_body">Выберите файл копии Arc. Затем ТВ спросит, что восстановить.</string>
+    <string name="backup_web_restore_body">Выберите файл копии AsafNuvio. Затем ТВ спросит, что восстановить.</string>
     <string name="backup_web_choose">Выбрать файл копии</string>
     <string name="backup_web_sent">Отправлено. Продолжите на ТВ.</string>
-    <string name="backup_web_not_backup">Этот файл не является копией Arc.</string>
+    <string name="backup_web_not_backup">Этот файл не является копией AsafNuvio.</string>
     <string name="backup_web_failed">Не удалось отправить файл. Попробуйте ещё раз.</string>
 </resources>

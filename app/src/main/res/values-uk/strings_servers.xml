@@ -46,9 +46,9 @@
     <string name="servers_no_libraries">Цьому користувачеві недоступні бібліотеки фільмів або серіалів.</string>
     <string name="servers_refresh_libraries">Оновити бібліотеки</string>
     <string name="servers_display_name">Відображувана назва</string>
-    <string name="servers_display_name_description">Назва, під якою Nuvio Arc показує цей сервер на головному екрані, у налаштуваннях і в джерелах.</string>
+    <string name="servers_display_name_description">Назва, під якою AsafNuvio TV показує цей сервер на головному екрані, у налаштуваннях і в джерелах.</string>
     <string name="servers_display_name_server_name">Власна назва сервера: %1$s</string>
-    <string name="servers_display_name_dialog_description">Виберіть назву, під якою Nuvio Arc показує цей сервер. Залиште порожнім, щоб використовувати власну назву сервера.</string>
+    <string name="servers_display_name_dialog_description">Виберіть назву, під якою AsafNuvio TV показує цей сервер. Залиште порожнім, щоб використовувати власну назву сервера.</string>
     <string name="servers_display_name_reset">Повернути назву сервера</string>
     <string name="servers_enabled">Увімкнено</string>
     <string name="servers_enabled_description">Показувати цей сервер на головному екрані, у пошуку та серед потоків.</string>
@@ -89,7 +89,7 @@
     <string name="servers_error_forbidden">Цей користувач не має доступу.</string>
     <string name="servers_error_failed">Не вдалося підключитися до сервера.</string>
     <string name="servers_error_website">Ця адреса відкриває вебсайт, а не медіасервер. Введіть власну адресу сервера.</string>
-    <string name="servers_error_silo_website">Nuvio Arc не вдалося знайти адресу Jellyfin цього сервера Silo. У Silo відкрийте «Settings &gt; Connect Apps &gt; Jellyfin-compatible app» і введіть адресу, вказану в полі «Server».</string>
+    <string name="servers_error_silo_website">AsafNuvio TV не вдалося знайти адресу Jellyfin цього сервера Silo. У Silo відкрийте «Settings &gt; Connect Apps &gt; Jellyfin-compatible app» і введіть адресу, вказану в полі «Server».</string>
     <string name="servers_error_silo_jellyfin_off">На цьому сервері Silo застосунки Jellyfin вимкнено. Попросіть власника сервера ввімкнути їх.</string>
     <string name="servers_error_profile_needed">Додайте # і ім\'я профілю Silo в кінець імені користувача, наприклад ім\'я#Профіль або ім\'я#1234#Профіль.</string>
     <string name="servers_error_profile_not_found">Silo вважає частину після останнього # ім\'ям профілю, а профілю з таким ім\'ям немає. Якщо в імені користувача є #, додайте в кінці # і ім\'я профілю, наприклад ім\'я#1234#Профіль.</string>
@@ -105,11 +105,11 @@
     <string name="servers_failure_not_found">Цей елемент більше недоступний на сервері.</string>
     <string name="servers_failure_certificate">Сертифікат цього сервера не розпізнано.</string>
     <string name="servers_certificate_title">Сертифікат цього сервера не розпізнано</string>
-    <string name="servers_certificate_intro">Nuvio Arc не вдалося підтвердити справжність %1$s.</string>
+    <string name="servers_certificate_intro">AsafNuvio TV не вдалося підтвердити справжність %1$s.</string>
     <string name="servers_certificate_untrusted">Сертифікат самопідписаний або виданий приватним центром сертифікації.</string>
     <string name="servers_certificate_name_mismatch">Сертифікат видано на інше ім\'я.</string>
     <string name="servers_certificate_expired">Термін дії сертифіката ще не почався або вже минув.</string>
-    <string name="servers_certificate_advice">Якщо це ваш сервер і ви цього очікували, можете довіряти цьому сертифікату. Тоді Nuvio Arc прийматиме для цього сервера лише цей сертифікат і попередить, якщо він зміниться. Якщо ви не в домашній мережі, спочатку звірте відбиток із власником сервера.</string>
+    <string name="servers_certificate_advice">Якщо це ваш сервер і ви цього очікували, можете довіряти цьому сертифікату. Тоді AsafNuvio TV прийматиме для цього сервера лише цей сертифікат і попередить, якщо він зміниться. Якщо ви не в домашній мережі, спочатку звірте відбиток із власником сервера.</string>
     <string name="servers_certificate_details">Кому видано: %1$s\nКим видано: %2$s\nДійсний: з %3$s до %4$s\nВідбиток (SHA-256): %5$s</string>
     <string name="servers_certificate_trust">Довіряти цьому сертифікату</string>
     <string name="servers_certificate_unavailable">Не вдалося встановити захищене з\'єднання та прочитати сертифікат сервера.</string>
@@ -140,7 +140,7 @@
     <string name="silo_method_native_recommended">Вхід через Silo (рекомендовано)</string>
     <string name="silo_method_native_description">Увійдіть за кодом на телефоні або за паролем Silo. Працює з будь-яким способом входу на вашому сервері (пароль, OpenID Connect, LDAP, Tailscale). Переносить ваші профілі Silo та ряди головного екрана Silo.</string>
     <string name="silo_method_jellyfin">Сумісний з Jellyfin</string>
-    <string name="silo_method_jellyfin_description">Використовує адресу Silo для застосунків Jellyfin, з ім\'ям користувача та паролем (ім\'я#Профіль для профілю). Так Nuvio Arc досі підключався до Silo.</string>
+    <string name="silo_method_jellyfin_description">Використовує адресу Silo для застосунків Jellyfin, з ім\'ям користувача та паролем (ім\'я#Профіль для профілю). Так AsafNuvio TV досі підключався до Silo.</string>
     <string name="silo_setup_next">Далі</string>
     <string name="silo_code_step_open">На телефоні відскануйте код або відкрийте %1$s</string>
     <string name="silo_code_step_sign_in">Увійдіть там як зазвичай</string>
@@ -156,7 +156,7 @@
     <string name="silo_network_or_code">Або увійдіть за кодом: %1$s на %2$s</string>
     <string name="silo_signing_in">Виконується вхід…</string>
     <string name="silo_profiles_title">Хто дивиться?</string>
-    <string name="silo_profiles_subtitle">Акаунт %1$s має кілька профілів. Nuvio Arc використовує вибраний для прогресу, позначок про перегляд і рядів головного екрана. Його можна змінити пізніше на сторінці сервера.</string>
+    <string name="silo_profiles_subtitle">Акаунт %1$s має кілька профілів. AsafNuvio TV використовує вибраний для прогресу, позначок про перегляд і рядів головного екрана. Його можна змінити пізніше на сторінці сервера.</string>
     <string name="silo_profile_pin">PIN</string>
     <string name="silo_profile_child">Дитячий</string>
     <string name="silo_pin_title">PIN для %1$s</string>
@@ -168,11 +168,11 @@
     <string name="servers_silo_profile">Профіль</string>
     <string name="servers_silo_profile_description">Прогрес, позначки про перегляд і ряди головного екрана прив\'язані до цього профілю.</string>
     <string name="servers_silo_home_rows">Ряди головного екрана Silo</string>
-    <string name="servers_silo_home_rows_description">Показувати ряди з головної сторінки Silo (ваші списки, «Популярне», «Далі»…) на головному екрані Nuvio Arc.</string>
+    <string name="servers_silo_home_rows_description">Показувати ряди з головної сторінки Silo (ваші списки, «Популярне», «Далі»…) на головному екрані AsafNuvio TV.</string>
     <string name="servers_silo_switch">Перейти на вхід через Silo</string>
     <string name="servers_silo_switch_description">Виконує вхід через Silo і замінює це підключення. Назва та вибір бібліотек зберігаються.</string>
     <string name="servers_add_plex_description">Вхід за кодом на plex.tv/link. Сервери буде знайдено автоматично.</string>
-    <string name="plex_sign_in_subtitle">Адреса сервера не потрібна: Nuvio Arc знайде ваші сервери Plex після входу.</string>
+    <string name="plex_sign_in_subtitle">Адреса сервера не потрібна: AsafNuvio TV знайде ваші сервери Plex після входу.</string>
     <string name="plex_code_step_open">На телефоні або комп\'ютері відкрийте %1$s (або відскануйте код)</string>
     <string name="plex_code_step_sign_in">Увійдіть у Plex, якщо буде потрібно</string>
     <string name="plex_code_step_link">Введіть код вище й натисніть Link</string>
@@ -195,7 +195,7 @@
     <string name="plex_reach_remote_detail">доступний через інтернет</string>
     <string name="plex_reach_relay_detail">доступний лише через Plex Relay (повільно, близько 2 Mbit/s)</string>
     <string name="plex_reach_offline_detail">зараз не в мережі</string>
-    <string name="plex_users_subtitle">У вашому акаунті Plex є користувачі Plex Home. Nuvio Arc використовує вибраного для прогресу, позначок про перегляд і «Продовжити перегляд» на %1$s. Його можна змінити пізніше на сторінці сервера.</string>
+    <string name="plex_users_subtitle">У вашому акаунті Plex є користувачі Plex Home. AsafNuvio TV використовує вибраного для прогресу, позначок про перегляд і «Продовжити перегляд» на %1$s. Його можна змінити пізніше на сторінці сервера.</string>
     <string name="plex_user_owner">Власник</string>
     <string name="plex_user_managed">Керований</string>
     <string name="plex_other_user">Інший користувач</string>
@@ -203,8 +203,8 @@
     <string name="plex_home_user">Користувач Plex Home</string>
     <string name="plex_home_user_description">Прогрес, позначки про перегляд і «Продовжити перегляд» прив\'язані до цього користувача.</string>
     <string name="plex_home_rows">Ряди головного екрана Plex</string>
-    <string name="plex_home_rows_description">Показувати власні ряди Plex з цього сервера («Нещодавно додані» та інші) на головному екрані Nuvio Arc.</string>
-    <string name="plex_remote_pass_needed">Plex не відтворює це поза домом. У застосунках на кшталт Nuvio Arc для цього потрібен Plex Pass на сервері або Remote Watch Pass у вас. Удома відтворення безкоштовне.</string>
+    <string name="plex_home_rows_description">Показувати власні ряди Plex з цього сервера («Нещодавно додані» та інші) на головному екрані AsafNuvio TV.</string>
+    <string name="plex_remote_pass_needed">Plex не відтворює це поза домом. У застосунках на кшталт AsafNuvio TV для цього потрібен Plex Pass на сервері або Remote Watch Pass у вас. Удома відтворення безкоштовне.</string>
     <string name="server_library_sort_title">Від А до Я</string>
     <string name="server_library_sort_released">Найновіші релізи</string>
     <string name="server_library_sort_added">Нещодавно додані</string>

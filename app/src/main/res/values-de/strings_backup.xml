@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Sichern und wiederherstellen</string>
-    <string name="backup_subtitle">Eine Kopie Ihrer Profile und Arc-Einstellungen aufbewahren</string>
+    <string name="backup_subtitle">Eine Kopie Ihrer Profile und AsafNuvio-Einstellungen aufbewahren</string>
     <string name="backup_group_back_up">Sichern</string>
     <string name="backup_now">Jetzt sichern</string>
     <string name="backup_now_sub">Speichert eine Datei im Downloads-Ordner dieses Geräts</string>
@@ -21,7 +21,7 @@
     <string name="backup_saved_where">%1$s in Downloads</string>
     <string name="backup_part_profiles">Profile</string>
     <string name="backup_part_profiles_sub">Namen und Bilder</string>
-    <string name="backup_part_settings">Arc-Einstellungen</string>
+    <string name="backup_part_settings">AsafNuvio-Einstellungen</string>
     <string name="backup_part_settings_sub">Scout, Miniaturbilder, DNS, Fernbedienungstasten und mehr</string>
     <string name="backup_part_history">Bibliothek und Wiedergabeverlauf</string>
     <string name="backup_part_history_sub">Gespeicherte Titel, Weiter ansehen und Gesehen-Markierungen</string>
@@ -39,16 +39,16 @@
     <string name="backup_also_phone">Auch auf dem Smartphone speichern</string>
     <string name="backup_done">Fertig</string>
     <string name="backup_phone_save_instruction">Mit einem Smartphone im selben WLAN scannen oder die Adresse auf einem Computer öffnen. Dann auf Herunterladen tippen und die Datei sicher aufbewahren.</string>
-    <string name="backup_phone_restore_instruction">Mit einem Smartphone im selben WLAN scannen oder die Adresse auf einem Computer öffnen. Dann die Sicherungsdatei wählen. Arc macht hier weiter, sobald sie ankommt.</string>
+    <string name="backup_phone_restore_instruction">Mit einem Smartphone im selben WLAN scannen oder die Adresse auf einem Computer öffnen. Dann die Sicherungsdatei wählen. AsafNuvio macht hier weiter, sobald sie ankommt.</string>
     <string name="backup_choose_title">Sicherung wählen</string>
-    <string name="backup_choose_none">Arc findet auf diesem Gerät keine Sicherungen. Senden Sie nach einer Neuinstallation stattdessen eine vom Smartphone.</string>
+    <string name="backup_choose_none">AsafNuvio findet auf diesem Gerät keine Sicherungen. Senden Sie nach einer Neuinstallation stattdessen eine vom Smartphone.</string>
     <string name="backup_restore_title">Was wiederherstellen?</string>
     <string name="backup_restore_from">Sicherung vom %1$s. Erstellt auf: %2$s</string>
-    <string name="backup_restore_note">Die Wiederherstellung ersetzt diese Einstellungen auf diesem Gerät, dann startet Arc neu. Wenn Sie angemeldet sind, sendet Ihr Nuvio-Konto danach seine synchronisierten Einstellungen an Ihre anderen Geräte.</string>
+    <string name="backup_restore_note">Die Wiederherstellung ersetzt diese Einstellungen auf diesem Gerät, dann startet AsafNuvio neu. Wenn Sie angemeldet sind, sendet Ihr Nuvio-Konto danach seine synchronisierten Einstellungen an Ihre anderen Geräte.</string>
     <string name="backup_restore_signin_note">Wenn Sie sich danach bei Nuvio anmelden, können Ihre synchronisierten Einstellungen die wiederhergestellten ersetzen.</string>
     <string name="backup_restore_button">Wiederherstellen</string>
     <string name="backup_pin_create_heading">PIN für Passwörter und Schlüssel wählen</string>
-    <string name="backup_pin_create_support">6 bis 16 Ziffern. Eine längere PIN schützt Ihre Anmeldedaten besser, falls jemand die Datei kopiert. Arc kann die PIN nicht wiederherstellen, aber alles andere in der Sicherung lässt sich auch ohne sie wiederherstellen.</string>
+    <string name="backup_pin_create_support">6 bis 16 Ziffern. Eine längere PIN schützt Ihre Anmeldedaten besser, falls jemand die Datei kopiert. AsafNuvio kann die PIN nicht wiederherstellen, aber alles andere in der Sicherung lässt sich auch ohne sie wiederherstellen.</string>
     <string name="backup_pin_create_back">Zurück drücken, um ohne Passwörter zu sichern</string>
     <string name="backup_pin_confirm_heading">PIN erneut eingeben</string>
     <string name="backup_pin_confirm_support">Dieselben Ziffern, zur Sicherheit.</string>
@@ -59,15 +59,15 @@
     <string name="backup_pin_wrong">Diese PIN passt nicht zu dieser Sicherung.</string>
     <string name="backup_pin_checking">Wird geprüft…</string>
     <string name="backup_error_save">Die Sicherung konnte nicht gespeichert werden. Prüfen Sie, ob das Gerät freien Speicher hat.</string>
-    <string name="backup_error_read">Diese Datei ist keine Arc-Sicherung oder stammt aus einer neueren Arc-Version.</string>
+    <string name="backup_error_read">Diese Datei ist keine AsafNuvio-Sicherung oder stammt aus einer neueren AsafNuvio-Version.</string>
     <string name="backup_error_restore">Die Sicherung konnte nicht wiederhergestellt werden.</string>
     <string name="backup_restore_partial">Einige Elemente konnten nicht wiederhergestellt werden. Prüfen Sie Ihre Einstellungen und Anmeldungen, bevor Sie Ihr altes Gerät zurücksetzen.</string>
-    <string name="backup_restored_reopen">Ihre Sicherung wurde wiederhergestellt. Schließen Sie Arc und öffnen Sie es erneut, um den Vorgang abzuschließen.</string>
-    <string name="backup_permission_needed">Arc benötigt die Berechtigung, auf diesem Gerät in Downloads zu speichern.</string>
-    <string name="backup_signin_hint">Neues Gerät oder Arc neu installiert? Holen Sie Ihre Profile und Einstellungen zurück.</string>
+    <string name="backup_restored_reopen">Ihre Sicherung wurde wiederhergestellt. Schließen Sie AsafNuvio und öffnen Sie es erneut, um den Vorgang abzuschließen.</string>
+    <string name="backup_permission_needed">AsafNuvio benötigt die Berechtigung, auf diesem Gerät in Downloads zu speichern.</string>
+    <string name="backup_signin_hint">Neues Gerät oder AsafNuvio neu installiert? Holen Sie Ihre Profile und Einstellungen zurück.</string>
     <string name="backup_signin_button">Aus einer Sicherung wiederherstellen</string>
     <string name="backup_signin_prompt_body">Ihre Sicherung wurde wiederhergestellt. Melden Sie sich bei Nuvio an, um zurückzuholen, was Ihr Konto speichert, etwa Supporter-Status, Startseiten-Reihen, Sammlungen und Wiedergabefortschritt.</string>
-    <string name="backup_where_sub">Holen Sie Ihre Profile und Arc-Einstellungen zurück.</string>
+    <string name="backup_where_sub">Holen Sie Ihre Profile und AsafNuvio-Einstellungen zurück.</string>
     <string name="backup_where_box">Auf diesem Gerät</string>
     <string name="backup_where_phone">Auf einem Smartphone oder Computer</string>
     <string name="backup_where_phone_sub">Die Datei von einem Smartphone im selben WLAN senden</string>
@@ -76,9 +76,9 @@
     <string name="backup_web_none">Auf dem Fernseher gibt es noch keine Sicherungen. Drücken Sie dort zuerst Jetzt sichern.</string>
     <string name="backup_web_download">Herunterladen</string>
     <string name="backup_web_restore_heading">Sicherung wiederherstellen</string>
-    <string name="backup_web_restore_body">Wählen Sie eine Arc-Sicherungsdatei. Der Fernseher fragt dann, was wiederhergestellt werden soll.</string>
+    <string name="backup_web_restore_body">Wählen Sie eine AsafNuvio-Sicherungsdatei. Der Fernseher fragt dann, was wiederhergestellt werden soll.</string>
     <string name="backup_web_choose">Sicherungsdatei wählen</string>
     <string name="backup_web_sent">Gesendet. Machen Sie am Fernseher weiter.</string>
-    <string name="backup_web_not_backup">Diese Datei ist keine Arc-Sicherung.</string>
+    <string name="backup_web_not_backup">Diese Datei ist keine AsafNuvio-Sicherung.</string>
     <string name="backup_web_failed">Die Datei konnte nicht gesendet werden. Versuchen Sie es erneut.</string>
 </resources>

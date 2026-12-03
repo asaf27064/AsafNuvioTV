@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Rezervna kopija i vraćanje</string>
-    <string name="backup_subtitle">Čuvajte kopiju profila i Arc podešavanja</string>
+    <string name="backup_subtitle">Čuvajte kopiju profila i AsafNuvio podešavanja</string>
     <string name="backup_group_back_up">Pravljenje kopije</string>
     <string name="backup_now">Napravi kopiju sada</string>
     <string name="backup_now_sub">Čuva datoteku u fascikli Preuzimanja na ovom uređaju</string>
@@ -21,7 +21,7 @@
     <string name="backup_saved_where">%1$s u fascikli Preuzimanja</string>
     <string name="backup_part_profiles">Profili</string>
     <string name="backup_part_profiles_sub">Imena i slike</string>
-    <string name="backup_part_settings">Arc podešavanja</string>
+    <string name="backup_part_settings">AsafNuvio podešavanja</string>
     <string name="backup_part_settings_sub">Scout, sličice, DNS, dugmad daljinskog i drugo</string>
     <string name="backup_part_history">Biblioteka i istorija gledanja</string>
     <string name="backup_part_history_sub">Sačuvani naslovi, Nastavi gledanje i oznake odgledanog</string>
@@ -39,16 +39,16 @@
     <string name="backup_also_phone">Sačuvaj i na telefon</string>
     <string name="backup_done">Gotovo</string>
     <string name="backup_phone_save_instruction">Skenirajte telefonom na istoj Wi-Fi mreži ili otvorite adresu na računaru. Zatim pritisnite Preuzmi i čuvajte datoteku na sigurnom mestu.</string>
-    <string name="backup_phone_restore_instruction">Skenirajte telefonom na istoj Wi-Fi mreži ili otvorite adresu na računaru. Zatim izaberite datoteku kopije. Arc nastavlja ovde kada datoteka stigne.</string>
+    <string name="backup_phone_restore_instruction">Skenirajte telefonom na istoj Wi-Fi mreži ili otvorite adresu na računaru. Zatim izaberite datoteku kopije. AsafNuvio nastavlja ovde kada datoteka stigne.</string>
     <string name="backup_choose_title">Izaberite kopiju</string>
-    <string name="backup_choose_none">Arc ne vidi nijednu kopiju na ovom uređaju. Posle ponovne instalacije pošaljite kopiju sa telefona.</string>
+    <string name="backup_choose_none">AsafNuvio ne vidi nijednu kopiju na ovom uređaju. Posle ponovne instalacije pošaljite kopiju sa telefona.</string>
     <string name="backup_restore_title">Šta vratiti</string>
     <string name="backup_restore_from">Kopija od %1$s. Napravljena na: %2$s</string>
-    <string name="backup_restore_note">Vraćanje zamenjuje ova podešavanja na ovom uređaju, a zatim se Arc ponovo pokreće. Kada ste prijavljeni, vaš Nuvio nalog zatim šalje sinhronizovana podešavanja na vaše druge uređaje.</string>
+    <string name="backup_restore_note">Vraćanje zamenjuje ova podešavanja na ovom uređaju, a zatim se AsafNuvio ponovo pokreće. Kada ste prijavljeni, vaš Nuvio nalog zatim šalje sinhronizovana podešavanja na vaše druge uređaje.</string>
     <string name="backup_restore_signin_note">Ako se nakon toga prijavite na Nuvio, sinhronizovana podešavanja mogu zameniti vraćena.</string>
     <string name="backup_restore_button">Vrati</string>
     <string name="backup_pin_create_heading">Izaberite PIN za lozinke i ključeve</string>
-    <string name="backup_pin_create_support">Od 6 do 16 cifara. Duži PIN bolje štiti vaše prijave ako neko kopira datoteku. Arc ne može da ga povrati, ali se sve ostalo iz kopije vraća i bez njega.</string>
+    <string name="backup_pin_create_support">Od 6 do 16 cifara. Duži PIN bolje štiti vaše prijave ako neko kopira datoteku. AsafNuvio ne može da ga povrati, ali se sve ostalo iz kopije vraća i bez njega.</string>
     <string name="backup_pin_create_back">Pritisnite nazad za kopiju bez lozinki</string>
     <string name="backup_pin_confirm_heading">Ponovo unesite PIN</string>
     <string name="backup_pin_confirm_support">Iste cifre, radi provere.</string>
@@ -59,15 +59,15 @@
     <string name="backup_pin_wrong">Taj PIN ne odgovara ovoj kopiji.</string>
     <string name="backup_pin_checking">Provera…</string>
     <string name="backup_error_save">Kopija nije mogla da se sačuva. Proverite da li uređaj ima slobodnog prostora.</string>
-    <string name="backup_error_read">Ta datoteka nije Arc kopija ili potiče iz novije verzije aplikacije Arc.</string>
+    <string name="backup_error_read">Ta datoteka nije AsafNuvio kopija ili potiče iz novije verzije aplikacije AsafNuvio.</string>
     <string name="backup_error_restore">Kopija nije mogla da se vrati.</string>
     <string name="backup_restore_partial">Neke stavke nisu mogle da se vrate. Proverite podešavanja i prijave pre nego što resetujete stari uređaj.</string>
-    <string name="backup_restored_reopen">Rezervna kopija je vraćena. Zatvorite Arc i ponovo ga otvorite da biste završili.</string>
-    <string name="backup_permission_needed">Arc treba dozvolu da čuva u fasciklu Preuzimanja na ovom uređaju.</string>
-    <string name="backup_signin_hint">Prelazite sa drugog uređaja ili ponovo instalirate Arc? Vratite svoje profile i podešavanja.</string>
+    <string name="backup_restored_reopen">Rezervna kopija je vraćena. Zatvorite AsafNuvio i ponovo ga otvorite da biste završili.</string>
+    <string name="backup_permission_needed">AsafNuvio treba dozvolu da čuva u fasciklu Preuzimanja na ovom uređaju.</string>
+    <string name="backup_signin_hint">Prelazite sa drugog uređaja ili ponovo instalirate AsafNuvio? Vratite svoje profile i podešavanja.</string>
     <string name="backup_signin_button">Vrati iz kopije</string>
     <string name="backup_signin_prompt_body">Rezervna kopija je vraćena. Prijavite se na Nuvio da vratite ono što čuva vaš nalog, kao što su status podržavaoca, redovi na početnoj, kolekcije i napredak gledanja.</string>
-    <string name="backup_where_sub">Vratite svoje profile i Arc podešavanja.</string>
+    <string name="backup_where_sub">Vratite svoje profile i AsafNuvio podešavanja.</string>
     <string name="backup_where_box">Na ovom uređaju</string>
     <string name="backup_where_phone">Na telefonu ili računaru</string>
     <string name="backup_where_phone_sub">Pošaljite datoteku sa telefona na istoj Wi-Fi mreži</string>
@@ -76,9 +76,9 @@
     <string name="backup_web_none">Na TV-u još nema kopija. Prvo pritisnite Napravi kopiju sada na TV-u.</string>
     <string name="backup_web_download">Preuzmi</string>
     <string name="backup_web_restore_heading">Vratite kopiju</string>
-    <string name="backup_web_restore_body">Izaberite datoteku Arc kopije. TV će zatim pitati šta da vrati.</string>
+    <string name="backup_web_restore_body">Izaberite datoteku AsafNuvio kopije. TV će zatim pitati šta da vrati.</string>
     <string name="backup_web_choose">Izaberi datoteku kopije</string>
     <string name="backup_web_sent">Poslato. Nastavite na TV-u.</string>
-    <string name="backup_web_not_backup">Ta datoteka nije Arc kopija.</string>
+    <string name="backup_web_not_backup">Ta datoteka nije AsafNuvio kopija.</string>
     <string name="backup_web_failed">Datoteka nije mogla da se pošalje. Pokušajte ponovo.</string>
 </resources>

@@ -46,9 +46,9 @@
     <string name="servers_no_libraries">Acest utilizator nu are biblioteci de filme sau seriale disponibile.</string>
     <string name="servers_refresh_libraries">Reîmprospătează bibliotecile</string>
     <string name="servers_display_name">Nume afișat</string>
-    <string name="servers_display_name_description">Numele pe care Nuvio Arc îl afișează pentru acest server în Acasă, în Setări și la surse.</string>
+    <string name="servers_display_name_description">Numele pe care AsafNuvio TV îl afișează pentru acest server în Acasă, în Setări și la surse.</string>
     <string name="servers_display_name_server_name">Numele original al serverului: %1$s</string>
-    <string name="servers_display_name_dialog_description">Alege numele pe care Nuvio Arc îl afișează pentru acest server. Lasă gol pentru a folosi numele original al serverului.</string>
+    <string name="servers_display_name_dialog_description">Alege numele pe care AsafNuvio TV îl afișează pentru acest server. Lasă gol pentru a folosi numele original al serverului.</string>
     <string name="servers_display_name_reset">Revino la numele serverului</string>
     <string name="servers_enabled">Activat</string>
     <string name="servers_enabled_description">Afișează acest server în Acasă, în căutare și în rezultatele de fluxuri.</string>
@@ -89,7 +89,7 @@
     <string name="servers_error_forbidden">Acest utilizator nu are acces.</string>
     <string name="servers_error_failed">Conectarea la server nu a reușit.</string>
     <string name="servers_error_website">Această adresă deschide un site web, nu un server media. Introdu adresa proprie a serverului.</string>
-    <string name="servers_error_silo_website">Nuvio Arc nu a găsit adresa Jellyfin a acestui server Silo. În Silo, deschide \"Settings &gt; Connect Apps &gt; Jellyfin-compatible app\" și introdu adresa afișată sub \"Server\".</string>
+    <string name="servers_error_silo_website">AsafNuvio TV nu a găsit adresa Jellyfin a acestui server Silo. În Silo, deschide \"Settings &gt; Connect Apps &gt; Jellyfin-compatible app\" și introdu adresa afișată sub \"Server\".</string>
     <string name="servers_error_silo_jellyfin_off">Aplicațiile Jellyfin sunt oprite pe acest server Silo. Cere-i proprietarului serverului să le pornească.</string>
     <string name="servers_error_profile_needed">Adaugă # și numele profilului Silo la finalul numelui de utilizator, de exemplu nume#Profil sau nume#1234#Profil.</string>
     <string name="servers_error_profile_not_found">Silo citește partea de după ultimul # ca nume de profil și nu are niciun profil cu acest nume. Dacă numele tău de utilizator conține #, adaugă # și numele profilului la final, de exemplu nume#1234#Profil.</string>
@@ -105,11 +105,11 @@
     <string name="servers_failure_not_found">Acest element nu mai este disponibil pe server.</string>
     <string name="servers_failure_certificate">Certificatul acestui server nu este recunoscut.</string>
     <string name="servers_certificate_title">Certificatul acestui server nu este recunoscut</string>
-    <string name="servers_certificate_intro">Nuvio Arc nu a putut confirma identitatea serverului %1$s.</string>
+    <string name="servers_certificate_intro">AsafNuvio TV nu a putut confirma identitatea serverului %1$s.</string>
     <string name="servers_certificate_untrusted">Certificatul este autosemnat sau emis de o autoritate privată.</string>
     <string name="servers_certificate_name_mismatch">Certificatul a fost emis pentru alt nume.</string>
     <string name="servers_certificate_expired">Certificatul este în afara perioadei de valabilitate.</string>
-    <string name="servers_certificate_advice">Dacă este serverul tău și te aștepți la asta, poți avea încredere în acest certificat. Nuvio Arc va accepta apoi doar exact acest certificat pentru acest server și te va avertiza dacă se schimbă vreodată. Dacă nu ești în rețeaua de acasă, verifică mai întâi amprenta cu proprietarul serverului.</string>
+    <string name="servers_certificate_advice">Dacă este serverul tău și te aștepți la asta, poți avea încredere în acest certificat. AsafNuvio TV va accepta apoi doar exact acest certificat pentru acest server și te va avertiza dacă se schimbă vreodată. Dacă nu ești în rețeaua de acasă, verifică mai întâi amprenta cu proprietarul serverului.</string>
     <string name="servers_certificate_details">Emis pentru: %1$s\nEmis de: %2$s\nValabil: %3$s până la %4$s\nAmprentă (SHA-256): %5$s</string>
     <string name="servers_certificate_trust">Acordă încredere acestui certificat</string>
     <string name="servers_certificate_unavailable">Conexiunea securizată a eșuat și certificatul serverului nu a putut fi citit.</string>
@@ -140,7 +140,7 @@
     <string name="silo_method_native_recommended">Conectare Silo (recomandat)</string>
     <string name="silo_method_native_description">Conectează-te cu un cod pe telefon sau cu parola Silo. Funcționează cu orice metodă de conectare a serverului tău (parolă, OpenID Connect, LDAP, Tailscale). Aduce profilurile Silo și rândurile din pagina Acasă din Silo.</string>
     <string name="silo_method_jellyfin">Compatibil Jellyfin</string>
-    <string name="silo_method_jellyfin_description">Folosește adresa Silo pentru aplicațiile Jellyfin, cu nume de utilizator și parolă (nume#Profil pentru un profil). Modul în care Nuvio Arc s-a conectat la Silo până acum.</string>
+    <string name="silo_method_jellyfin_description">Folosește adresa Silo pentru aplicațiile Jellyfin, cu nume de utilizator și parolă (nume#Profil pentru un profil). Modul în care AsafNuvio TV s-a conectat la Silo până acum.</string>
     <string name="silo_setup_next">Înainte</string>
     <string name="silo_code_step_open">Pe telefon, scanează codul sau deschide %1$s</string>
     <string name="silo_code_step_sign_in">Conectează-te acolo ca de obicei</string>
@@ -156,7 +156,7 @@
     <string name="silo_network_or_code">Sau conectează-te cu un cod: %1$s la %2$s</string>
     <string name="silo_signing_in">Se conectează…</string>
     <string name="silo_profiles_title">Cine vizionează?</string>
-    <string name="silo_profiles_subtitle">%1$s are mai multe profiluri. Nuvio Arc folosește profilul ales pentru progres, marcajele de vizionat și rândurile din Acasă. Îl poți schimba mai târziu pe pagina serverului.</string>
+    <string name="silo_profiles_subtitle">%1$s are mai multe profiluri. AsafNuvio TV folosește profilul ales pentru progres, marcajele de vizionat și rândurile din Acasă. Îl poți schimba mai târziu pe pagina serverului.</string>
     <string name="silo_profile_pin">PIN</string>
     <string name="silo_profile_child">Copil</string>
     <string name="silo_pin_title">PIN pentru %1$s</string>
@@ -168,11 +168,11 @@
     <string name="servers_silo_profile">Profil</string>
     <string name="servers_silo_profile_description">Progresul, marcajele de vizionat și rândurile din Acasă urmează acest profil.</string>
     <string name="servers_silo_home_rows">Rânduri Acasă din Silo</string>
-    <string name="servers_silo_home_rows_description">Afișează rândurile din pagina Acasă din Silo (listele tale, În tendințe, Următorul…) în Acasă din Nuvio Arc.</string>
+    <string name="servers_silo_home_rows_description">Afișează rândurile din pagina Acasă din Silo (listele tale, În tendințe, Următorul…) în Acasă din AsafNuvio TV.</string>
     <string name="servers_silo_switch">Treci la conectarea Silo</string>
     <string name="servers_silo_switch_description">Folosește conectarea Silo, apoi înlocuiește această conexiune. Numele și bibliotecile alese rămân.</string>
     <string name="servers_add_plex_description">Conectează-te cu un cod pe plex.tv/link. Serverele tale sunt găsite automat.</string>
-    <string name="plex_sign_in_subtitle">Nu ai nevoie de adresa serverului: Nuvio Arc îți găsește serverele Plex după ce te conectezi.</string>
+    <string name="plex_sign_in_subtitle">Nu ai nevoie de adresa serverului: AsafNuvio TV îți găsește serverele Plex după ce te conectezi.</string>
     <string name="plex_code_step_open">Pe telefon sau calculator, deschide %1$s (sau scanează codul)</string>
     <string name="plex_code_step_sign_in">Conectează-te la Plex, dacă ți se cere</string>
     <string name="plex_code_step_link">Introdu codul de mai sus și apasă Link</string>
@@ -195,7 +195,7 @@
     <string name="plex_reach_remote_detail">accesibil prin internet</string>
     <string name="plex_reach_relay_detail">accesibil doar prin Plex Relay (lent, cam 2 Mbit/s)</string>
     <string name="plex_reach_offline_detail">offline acum</string>
-    <string name="plex_users_subtitle">Contul tău Plex are utilizatori Plex Home. Nuvio Arc folosește utilizatorul ales pentru progres, marcajele de vizionat și Continuă vizionarea pe %1$s. Îl poți schimba mai târziu pe pagina serverului.</string>
+    <string name="plex_users_subtitle">Contul tău Plex are utilizatori Plex Home. AsafNuvio TV folosește utilizatorul ales pentru progres, marcajele de vizionat și Continuă vizionarea pe %1$s. Îl poți schimba mai târziu pe pagina serverului.</string>
     <string name="plex_user_owner">Proprietar</string>
     <string name="plex_user_managed">Gestionat</string>
     <string name="plex_other_user">Alt utilizator</string>
@@ -203,8 +203,8 @@
     <string name="plex_home_user">Utilizator Plex Home</string>
     <string name="plex_home_user_description">Progresul, marcajele de vizionat și Continuă vizionarea urmează acest utilizator.</string>
     <string name="plex_home_rows">Rânduri Acasă din Plex</string>
-    <string name="plex_home_rows_description">Afișează rândurile proprii Plex de pe acest server (Adăugate recent și altele) în Acasă din Nuvio Arc.</string>
-    <string name="plex_remote_pass_needed">Plex nu redă asta departe de casă. În aplicații ca Nuvio Arc e nevoie de Plex Pass pe server sau de un Remote Watch Pass pentru tine. Acasă se redă gratuit.</string>
+    <string name="plex_home_rows_description">Afișează rândurile proprii Plex de pe acest server (Adăugate recent și altele) în Acasă din AsafNuvio TV.</string>
+    <string name="plex_remote_pass_needed">Plex nu redă asta departe de casă. În aplicații ca AsafNuvio TV e nevoie de Plex Pass pe server sau de un Remote Watch Pass pentru tine. Acasă se redă gratuit.</string>
     <string name="server_library_sort_title">De la A la Z</string>
     <string name="server_library_sort_released">Cele mai noi lansări</string>
     <string name="server_library_sort_added">Adăugate recent</string>

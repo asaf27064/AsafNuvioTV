@@ -3,7 +3,7 @@
     <string name="advanced_poster_updates">Opdatering af postere</string>
     <string name="advanced_poster_updates_subtitle">Hvor ofte postere fra add-ons og bedømmelsestjenester tjekkes for et nyt billede.</string>
     <string name="advanced_poster_updates_dialog_subtitle">Gemte postere vises med det samme; et nyt billede erstatter dem i baggrunden. TMDB og de store billedsider gemmes altid i mindst en uge.</string>
-    <string name="advanced_poster_updates_every_start">Hver gang Arc starter</string>
+    <string name="advanced_poster_updates_every_start">Hver gang AsafNuvio starter</string>
     <string name="advanced_poster_updates_every_start_desc">Nye billeder kort efter hver start. Til små Hjem-sider og add-ons, der skifter deres billeder.</string>
     <string name="advanced_poster_updates_daily">Dagligt</string>
     <string name="advanced_poster_updates_daily_desc">Hver poster tjekkes højst én gang om dagen.</string>

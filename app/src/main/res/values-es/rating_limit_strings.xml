@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Límite de edad de %1$s: %2$s</string>
     <string name="rating_limit_play_heading">Se necesita el PIN de %1$s para reproducir esto</string>
     <string name="rating_limit_play_rated">%1$s tiene la clasificación %2$s. El límite de %3$s es %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc no encuentra una clasificación para %1$s. El límite de %2$s es %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio no encuentra una clasificación para %1$s. El límite de %2$s es %3$s.</string>
     <string name="rating_limit_play_no_pin">Establece un PIN en el perfil de %1$s para reproducir títulos por encima del límite de %2$s.</string>
     <string name="rating_limit_party_heading">%1$s no puede unirse a esta fiesta de visionado</string>
     <string name="rating_limit_party_rated">La fiesta está viendo %1$s, clasificado %2$s. El límite de %3$s es %4$s.</string>
-    <string name="rating_limit_party_unrated">La fiesta está viendo %1$s, que no tiene una clasificación que Arc pueda comprobar. El límite de %2$s es %3$s.</string>
+    <string name="rating_limit_party_unrated">La fiesta está viendo %1$s, que no tiene una clasificación que AsafNuvio pueda comprobar. El límite de %2$s es %3$s.</string>
     <string name="rating_limit_add_heading">Introduce el PIN de %1$s para añadir un perfil</string>
     <string name="rating_limit_add_support">Un perfil de este dispositivo tiene un límite de clasificación.</string>
 </resources>

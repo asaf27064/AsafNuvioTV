@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Ограничење профила %1$s: %2$s</string>
     <string name="rating_limit_play_heading">За пуштање је потребан PIN профила %1$s</string>
     <string name="rating_limit_play_rated">%1$s има рејтинг %2$s. Ограничење профила %3$s је %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc не може да пронађе рејтинг за %1$s. Ограничење профила %2$s је %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio не може да пронађе рејтинг за %1$s. Ограничење профила %2$s је %3$s.</string>
     <string name="rating_limit_play_no_pin">Поставите PIN на профилу %1$s да бисте пуштали наслове изнад ограничења профила %2$s.</string>
     <string name="rating_limit_party_heading">%1$s не може да се придружи овом гледању</string>
     <string name="rating_limit_party_rated">Група гледа %1$s, рејтинг %2$s. Ограничење профила %3$s је %4$s.</string>
-    <string name="rating_limit_party_unrated">Група гледа %1$s, без рејтинга који Arc може да провери. Ограничење профила %2$s је %3$s.</string>
+    <string name="rating_limit_party_unrated">Група гледа %1$s, без рејтинга који AsafNuvio може да провери. Ограничење профила %2$s је %3$s.</string>
     <string name="rating_limit_add_heading">Унесите PIN профила %1$s да бисте додали профил</string>
     <string name="rating_limit_add_support">Један профил на овом уређају има ограничење узраста.</string>
 </resources>

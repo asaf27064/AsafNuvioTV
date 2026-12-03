@@ -8,7 +8,7 @@
     <string name="wetrakr_qr_description">Código QR para conectar WeTrakr</string>
     <string name="wetrakr_missing_client">WeTrakr no está configurado en esta versión.</string>
     <string name="wetrakr_status_syncing">Sincronizando con WeTrakr…</string>
-    <string name="wetrakr_status_enter_code">Esperando a que autorices Nuvio Arc en WeTrakr</string>
+    <string name="wetrakr_status_enter_code">Esperando a que autorices AsafNuvio TV en WeTrakr</string>
     <string name="wetrakr_status_paused">En pausa</string>
     <string name="wetrakr_daily_limit_row">Se ha agotado el límite de WeTrakr de hoy. La sincronización se reanuda a las %1$s.</string>
     <string name="wetrakr_limit_message">Se ha agotado el límite de WeTrakr de hoy. La reproducción no se ve afectada, pero no se envía nada a WeTrakr hasta las %1$s.</string>
@@ -47,6 +47,6 @@
     <string name="wetrakr_upload_done">Listo: %1$s añadidos en WeTrakr, %2$s ya estaban o no se encontraron.</string>
     <string name="wetrakr_upload_send">Enviar</string>
     <string name="wetrakr_upload_close">Cerrar</string>
-    <string name="licenses_attributions_wetrakr_body">Nuvio Arc usa WeTrakr para historial de visualización, listas, seguimiento de reproducción y títulos similares. Datos de WeTrakr. Nuvio Arc no está afiliado ni respaldado por WeTrakr.</string>
-    <string name="wetrakr_revoke_failed">Sesión cerrada aquí, pero no se pudo avisar a WeTrakr. Puedes quitar Nuvio Arc en las apps conectadas de wetrakr.com.</string>
+    <string name="licenses_attributions_wetrakr_body">AsafNuvio TV usa WeTrakr para historial de visualización, listas, seguimiento de reproducción y títulos similares. Datos de WeTrakr. AsafNuvio TV no está afiliado ni respaldado por WeTrakr.</string>
+    <string name="wetrakr_revoke_failed">Sesión cerrada aquí, pero no se pudo avisar a WeTrakr. Puedes quitar AsafNuvio TV en las apps conectadas de wetrakr.com.</string>
 </resources>

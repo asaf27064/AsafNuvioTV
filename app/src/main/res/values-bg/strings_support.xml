@@ -4,7 +4,7 @@
     <!-- Nuvio-test additions -->
     <string name="support_nuvio_button">Подкрепи екипа на Nuvio</string>
     <string name="support_nuvio_title">Подкрепи екипа на Nuvio</string>
-    <string name="support_nuvio_subtitle">Nuvio Arc е изграден върху официалното приложение Nuvio. Членството отива при екипа на Nuvio, помага за сървърите и разработката и запазва основното приложение безплатно за всички.</string>
+    <string name="support_nuvio_subtitle">AsafNuvio TV е изграден върху официалното приложение Nuvio. Членството отива при екипа на Nuvio, помага за сървърите и разработката и запазва основното приложение безплатно за всички.</string>
     <string name="support_nuvio_perk_themes">Градиентни теми</string>
     <string name="support_nuvio_perk_themes_desc">Допълнителни градиентни теми или създай своя.</string>
     <string name="support_nuvio_perk_backgrounds">Фонове на профила</string>
@@ -30,11 +30,11 @@
     <string name="support_nuvio_close">Затвори</string>
     <string name="support_nuvio_checking">Проверка на членството…</string>
     <string name="support_nuvio_thanks_title">Благодарим, че подкрепяш екипа на Nuvio</string>
-    <string name="support_nuvio_thanks_subtitle">Бонусите следват акаунта ти в Nuvio, така че работят и тук в Nuvio Arc, и в официалното приложение.</string>
+    <string name="support_nuvio_thanks_subtitle">Бонусите следват акаунта ти в Nuvio, така че работят и тук в AsafNuvio TV, и в официалното приложение.</string>
     <string name="support_nuvio_gentle_eyebrow">Nuvio Supporter</string>
-    <string name="support_nuvio_gentle_title">Всичко в Nuvio Arc работи и без членство</string>
+    <string name="support_nuvio_gentle_title">Всичко в AsafNuvio TV работи и без членство</string>
     <string name="support_nuvio_gentle_body">Този акаунт няма членство Nuvio Supporter. Ако някога искаш да помогнеш на екипа на Nuvio, членството добавя няколко екстри:</string>
-    <string name="support_nuvio_gentle_unavailable">В момента членството ти не може да бъде проверено. Всичко в Nuvio Arc работи и без него. Ако искаш да помогнеш на екипа на Nuvio, членството добавя няколко екстри:</string>
+    <string name="support_nuvio_gentle_unavailable">В момента членството ти не може да бъде проверено. Всичко в AsafNuvio TV работи и без него. Ако искаш да помогнеш на екипа на Nuvio, членството добавя няколко екстри:</string>
     <string name="support_nuvio_gentle_scan">Виж възможностите на телефона си</string>
     <string name="support_nuvio_paid_check_again">Току-що плати? Провери отново</string>
     <string name="support_nuvio_no_thanks">Не, благодаря</string>

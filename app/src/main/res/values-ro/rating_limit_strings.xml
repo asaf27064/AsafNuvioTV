@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Limita pentru %1$s: %2$s</string>
     <string name="rating_limit_play_heading">E nevoie de PIN-ul profilului %1$s pentru redare</string>
     <string name="rating_limit_play_rated">%1$s are clasificarea %2$s. Limita pentru %3$s este %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc nu găsește o clasificare pentru %1$s. Limita pentru %2$s este %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio nu găsește o clasificare pentru %1$s. Limita pentru %2$s este %3$s.</string>
     <string name="rating_limit_play_no_pin">Setează un PIN pentru profilul %1$s ca să redai titluri peste limita pentru %2$s.</string>
     <string name="rating_limit_party_heading">%1$s nu se poate alătura acestei petreceri</string>
     <string name="rating_limit_party_rated">La petrecere se urmărește %1$s, clasificat %2$s. Limita pentru %3$s este %4$s.</string>
-    <string name="rating_limit_party_unrated">La petrecere se urmărește %1$s, fără o clasificare pe care Arc o poate verifica. Limita pentru %2$s este %3$s.</string>
+    <string name="rating_limit_party_unrated">La petrecere se urmărește %1$s, fără o clasificare pe care AsafNuvio o poate verifica. Limita pentru %2$s este %3$s.</string>
     <string name="rating_limit_add_heading">Introdu PIN-ul profilului %1$s pentru a adăuga un profil</string>
     <string name="rating_limit_add_support">Un profil de pe acest dispozitiv are o limită de vârstă.</string>
 </resources>

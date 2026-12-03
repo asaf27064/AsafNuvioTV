@@ -4,7 +4,7 @@
     <!-- Nuvio-test additions -->
     <string name="support_nuvio_button">Podrži Nuvio tim</string>
     <string name="support_nuvio_title">Podrži Nuvio tim</string>
-    <string name="support_nuvio_subtitle">Nuvio Arc je napravljen na osnovu zvanične Nuvio aplikacije. Članstvo ide Nuvio timu, pomaže platiti servere i razvoj i čuva osnovnu aplikaciju besplatnom za sve.</string>
+    <string name="support_nuvio_subtitle">AsafNuvio TV je napravljen na osnovu zvanične Nuvio aplikacije. Članstvo ide Nuvio timu, pomaže platiti servere i razvoj i čuva osnovnu aplikaciju besplatnom za sve.</string>
     <string name="support_nuvio_perk_themes">Gradijentne teme</string>
     <string name="support_nuvio_perk_themes_desc">Dodatne gradijentne teme ili napravi svoju.</string>
     <string name="support_nuvio_perk_backgrounds">Pozadine profila</string>
@@ -30,11 +30,11 @@
     <string name="support_nuvio_close">Zatvori</string>
     <string name="support_nuvio_checking">Provjera članstva…</string>
     <string name="support_nuvio_thanks_title">Hvala što podržavaš Nuvio tim</string>
-    <string name="support_nuvio_thanks_subtitle">Pogodnosti prate tvoj Nuvio račun, pa rade ovdje u Nuvio Arc i u zvaničnoj aplikaciji.</string>
+    <string name="support_nuvio_thanks_subtitle">Pogodnosti prate tvoj Nuvio račun, pa rade ovdje u AsafNuvio TV i u zvaničnoj aplikaciji.</string>
     <string name="support_nuvio_gentle_eyebrow">Nuvio Supporter</string>
-    <string name="support_nuvio_gentle_title">Sve u Nuvio Arc radi bez članstva</string>
+    <string name="support_nuvio_gentle_title">Sve u AsafNuvio TV radi bez članstva</string>
     <string name="support_nuvio_gentle_body">Ovaj račun nema Nuvio Supporter članstvo. Ako ikad poželiš pomoći Nuvio timu, članstvo donosi nekoliko dodataka:</string>
-    <string name="support_nuvio_gentle_unavailable">Članstvo trenutno nije moguće provjeriti. Sve u Nuvio Arc radi i bez njega. Ako želiš pomoći Nuvio timu, članstvo donosi nekoliko pogodnosti:</string>
+    <string name="support_nuvio_gentle_unavailable">Članstvo trenutno nije moguće provjeriti. Sve u AsafNuvio TV radi i bez njega. Ako želiš pomoći Nuvio timu, članstvo donosi nekoliko pogodnosti:</string>
     <string name="support_nuvio_gentle_scan">Pogledaj opcije na telefonu</string>
     <string name="support_nuvio_paid_check_again">Upravo plaćeno? Provjeri ponovo</string>
     <string name="support_nuvio_no_thanks">Ne, hvala</string>

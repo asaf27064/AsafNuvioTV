@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nuvio Arc</string>
+    <string name="app_name">AsafNuvio TV</string>
     <string name="tv_channel_continue_watching">Продовжити перегляд</string>
     <string name="type_movie">Фільм</string>
     <string name="type_movies">Фільми</string>
@@ -353,28 +353,28 @@
     <string name="about_licenses_attributions">Ліцензії та зазначення авторства</string>
     <string name="about_licenses_attributions_subtitle">Джерела даних, подяки та ліцензії Android</string>
     <string name="licenses_attributions_title">Ліцензії та зазначення авторства</string>
-    <string name="licenses_attributions_subtitle">Постачальники даних, кредити сервісів та ліцензії відтворення Android, що використовуються Nuvio Arc.</string>
+    <string name="licenses_attributions_subtitle">Постачальники даних, кредити сервісів та ліцензії відтворення Android, що використовуються AsafNuvio TV.</string>
     <string name="licenses_attributions_section_app">ЛІЦЕНЗІЯ ЗАСТОСУНКУ</string>
     <string name="licenses_attributions_section_data">ДАНІ ТА СЕРВІСИ</string>
     <string name="licenses_attributions_section_playback">ЛІЦЕНЗІЇ ВІДТВОРЕННЯ ANDROID</string>
-    <string name="licenses_attributions_nuvio_title">Nuvio Arc (форк Nuvio TV)</string>
+    <string name="licenses_attributions_nuvio_title">AsafNuvio TV (форк Nuvio TV)</string>
     <string name="licenses_attributions_nuvio_body">Змінена версія Nuvio TV. Вихідний код та умови ліцензії цієї збірки доступні в репозиторії форку. Nuvio TV: github.com/NuvioMedia/NuvioTV. Ліцензовано під GNU General Public License v3.0.</string>
     <string name="licenses_attributions_sources_title">Ваші джерела, ваша відповідальність</string>
-    <string name="licenses_attributions_sources_body">Nuvio Arc є медіаплеєром. Він не містить фільмів, серіалів, каналів чи потоків і не розміщує, не надає та не дає на них посилань. Усе, що ви відтворюєте, надходить із джерела, яке ви самі підключили: вашого власного медіасервера, акаунта в іншому сервісі або адона чи розширення, яке ви встановили. Їх створюють і підтримують інші люди, і Nuvio Arc не контролює, не перевіряє і не схвалює їх. Ви відповідаєте за те, щоб мати право відтворювати те, що відтворюєте, і щоб ваше використання відповідало законам місця, де ви живете.</string>
+    <string name="licenses_attributions_sources_body">AsafNuvio TV є медіаплеєром. Він не містить фільмів, серіалів, каналів чи потоків і не розміщує, не надає та не дає на них посилань. Усе, що ви відтворюєте, надходить із джерела, яке ви самі підключили: вашого власного медіасервера, акаунта в іншому сервісі або адона чи розширення, яке ви встановили. Їх створюють і підтримують інші люди, і AsafNuvio TV не контролює, не перевіряє і не схвалює їх. Ви відповідаєте за те, щоб мати право відтворювати те, що відтворюєте, і щоб ваше використання відповідало законам місця, де ви живете.</string>
     <string name="licenses_attributions_tmdb_title">The Movie Database (TMDB)</string>
-    <string name="licenses_attributions_tmdb_body">Nuvio Arc використовує API TMDB для метаданих фільмів та ТВ, ілюстрацій, трейлерів, акторів, виробничих деталей, колекцій та рекомендацій. Цей продукт використовує API TMDB, але не схвалений та не сертифікований TMDB.</string>
+    <string name="licenses_attributions_tmdb_body">AsafNuvio TV використовує API TMDB для метаданих фільмів та ТВ, ілюстрацій, трейлерів, акторів, виробничих деталей, колекцій та рекомендацій. Цей продукт використовує API TMDB, але не схвалений та не сертифікований TMDB.</string>
     <string name="licenses_attributions_trakt_title">Trakt</string>
-    <string name="licenses_attributions_trakt_body">Nuvio Arc підключається до Trakt для авторизації, історії переглядів, синхронізації прогресу, даних бібліотеки, рейтингів, списків та коментарів. Nuvio Arc не афілійований з Trakt та не схвалений ним.</string>
+    <string name="licenses_attributions_trakt_body">AsafNuvio TV підключається до Trakt для авторизації, історії переглядів, синхронізації прогресу, даних бібліотеки, рейтингів, списків та коментарів. AsafNuvio TV не афілійований з Trakt та не схвалений ним.</string>
     <string name="licenses_attributions_premiumize_title">Premiumize</string>
-    <string name="licenses_attributions_premiumize_body">Nuvio Arc підключається до Premiumize для авторизації акаунту, доступу до хмарної бібліотеки, перевірки кешу та хмарного відтворення. Nuvio Arc не афілійований з Premiumize та не схвалений ним.</string>
+    <string name="licenses_attributions_premiumize_body">AsafNuvio TV підключається до Premiumize для авторизації акаунту, доступу до хмарної бібліотеки, перевірки кешу та хмарного відтворення. AsafNuvio TV не афілійований з Premiumize та не схвалений ним.</string>
     <string name="licenses_attributions_torbox_title">TorBox</string>
-    <string name="licenses_attributions_torbox_body">Nuvio Arc підключається до TorBox для авторизації акаунту, доступу до хмарної бібліотеки, перевірки кешу та хмарного відтворення. Nuvio Arc не афілійований з TorBox та не схвалений ним.</string>
+    <string name="licenses_attributions_torbox_body">AsafNuvio TV підключається до TorBox для авторизації акаунту, доступу до хмарної бібліотеки, перевірки кешу та хмарного відтворення. AsafNuvio TV не афілійований з TorBox та не схвалений ним.</string>
     <string name="licenses_attributions_mdblist_title">MDBList</string>
-    <string name="licenses_attributions_mdblist_body">Nuvio Arc використовує MDBList для рейтингів та даних зовнішніх провайдерів оцінок. Nuvio Arc не афілійований з MDBList та не схвалений ним.</string>
+    <string name="licenses_attributions_mdblist_body">AsafNuvio TV використовує MDBList для рейтингів та даних зовнішніх провайдерів оцінок. AsafNuvio TV не афілійований з MDBList та не схвалений ним.</string>
     <string name="licenses_attributions_introdb_title">IntroDB</string>
-    <string name="licenses_attributions_introdb_body">Nuvio Arc використовує API IntroDB для наданих спільнотою таймкодів вступів, рекапів, титрів та прев\'ю. Nuvio Arc не афілійований з IntroDB та не схвалений ним.</string>
+    <string name="licenses_attributions_introdb_body">AsafNuvio TV використовує API IntroDB для наданих спільнотою таймкодів вступів, рекапів, титрів та прев\'ю. AsafNuvio TV не афілійований з IntroDB та не схвалений ним.</string>
     <string name="licenses_attributions_imdb_title">IMDb Non-Commercial Datasets</string>
-    <string name="licenses_attributions_imdb_body">Nuvio Arc використовує некомерційні набори даних IMDb, включаючи title.ratings.tsv.gz, для рейтингів та кількості голосів. Інформація надана IMDb (https://www.imdb.com). Використовується з дозволу для особистого та некомерційного використання.</string>
+    <string name="licenses_attributions_imdb_body">AsafNuvio TV використовує некомерційні набори даних IMDb, включаючи title.ratings.tsv.gz, для рейтингів та кількості голосів. Інформація надана IMDb (https://www.imdb.com). Використовується з дозволу для особистого та некомерційного використання.</string>
     <string name="licenses_attributions_exoplayer_title">AndroidX Media3 ExoPlayer 1.8.0</string>
     <string name="licenses_attributions_exoplayer_body">Використовується як рушій відтворення Android. Ліцензовано під Apache License, Version 2.0.</string>
     <string name="licenses_attributions_libmpv_title">libmpv / libmpv-android</string>
@@ -396,7 +396,7 @@
     <string name="settings_advanced_subtitle">Запуск діагностики швидкості мережі</string>
     <string name="experience_mode_essential">Базовий</string>
     <string name="experience_mode_advanced">Розширений</string>
-    <string name="experience_mode_choose_title">Оберіть свій режим Nuvio Arc</string>
+    <string name="experience_mode_choose_title">Оберіть свій режим AsafNuvio TV</string>
     <string name="experience_mode_choose_subtitle">Почніть з простого або розблокуйте всі налаштування. Можна змінювати в будь-який час.</string>
     <string name="experience_mode_essential_card_subtitle">Спрощене налаштування: адони, базове відтворення, Trakt та акаунт.</string>
     <string name="experience_mode_advanced_card_subtitle">Повні налаштування: інтерфейс, порядок каталогів, колекції, плагіни та діагностика.</string>
@@ -597,8 +597,8 @@
     <string name="playback_player_ask_desc">Обирати плеєр щоразу</string>
     <string name="playback_player_auto">Авто (Найкраще для контенту)</string>
     <string name="playback_player_auto_desc">ExoPlayer для фільмів та серіалів · MPV для аніме</string>
-    <string name="playback_engine_exoplayer_desc">Найкраща сумісність з поточними функціями Nuvio Arc.</string>
-    <string name="playback_engine_mvplayer_desc">Використовує libmpv з інтерфейсом керування Nuvio Arc. Експериментальний.</string>
+    <string name="playback_engine_exoplayer_desc">Найкраща сумісність з поточними функціями AsafNuvio TV.</string>
+    <string name="playback_engine_mvplayer_desc">Використовує libmpv з інтерфейсом керування AsafNuvio TV. Експериментальний.</string>
 
     <string name="video_section">Відео</string>
     <string name="audio_trailer_section">Трейлер</string>
@@ -1184,7 +1184,7 @@
     <string name="trakt_stat_watched_hours">Годин переглянуто</string>
     <string name="trakt_disconnect">Відключити</string>
     <string name="trakt_disconnect_title">Відключити Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Це відключить ваш акаунт Trakt від Nuvio Arc.</string>
+    <string name="trakt_disconnect_subtitle">Це відключить ваш акаунт Trakt від AsafNuvio TV.</string>
     <string name="trakt_login">Увійти</string>
     <string name="trakt_retry">Повторити</string>
     <string name="trakt_back">Назад</string>
@@ -1370,7 +1370,7 @@
     <string name="stream_type_torrent">Торент</string>
     <string name="stream_type_youtube">YouTube</string>
     <string name="p2p_consent_title">P2P Стримінг</string>
-    <string name="p2p_consent_body">Цей потік використовує технологію P2P. Вмикаючи P2P, ви визнаєте та погоджуєтесь з тим, що:\n\n\u2022 Ваша IP-адреса буде видима іншим учасникам мережі\n\u2022 Ви несете повну відповідальність за контент, до якого звертаєтесь\n\u2022 Ви підтверджуєте законність стримінгу у вашій юрисдикції\n\u2022 Nuvio Arc не розміщує, не розповсюджує та не контролює P2P-контент\n\u2022 Nuvio Arc не несе відповідальності за юридичні наслідки\n\nВи використовуєте цю функцію на власний ризик. P2P можна вимкнути в Налаштуваннях.</string>
+    <string name="p2p_consent_body">Цей потік використовує технологію P2P. Вмикаючи P2P, ви визнаєте та погоджуєтесь з тим, що:\n\n\u2022 Ваша IP-адреса буде видима іншим учасникам мережі\n\u2022 Ви несете повну відповідальність за контент, до якого звертаєтесь\n\u2022 Ви підтверджуєте законність стримінгу у вашій юрисдикції\n\u2022 AsafNuvio TV не розміщує, не розповсюджує та не контролює P2P-контент\n\u2022 AsafNuvio TV не несе відповідальності за юридичні наслідки\n\nВи використовуєте цю функцію на власний ризик. P2P можна вимкнути в Налаштуваннях.</string>
     <string name="p2p_consent_enable">Увімкнути P2P</string>
     <string name="p2p_consent_cancel">Скасувати</string>
     <string name="settings_p2p_title">P2P Стримінг</string>
@@ -1816,7 +1816,7 @@
     <string name="catalog_see_all_empty_title">Немає доступних елементів</string>
     <string name="catalog_see_all_empty_subtitle">Спробуйте інший каталог або зайдіть пізніше</string>
 
-    <string name="layout_selection_welcome">Ласкаво просимо до Nuvio Arc</string>
+    <string name="layout_selection_welcome">Ласкаво просимо до AsafNuvio TV</string>
     <string name="layout_selection_subtitle">Оберіть макет вашого головного екрана</string>
     <string name="layout_selection_continue">Продовжити</string>
 
@@ -1993,7 +1993,7 @@
     <string name="cd_preview">Попередній перегляд</string>
     <string name="cd_test">Тест</string>
     <string name="cd_unlink">Від\'єднати</string>
-    <string name="cd_nuvio_logo">Nuvio Arc</string>
+    <string name="cd_nuvio_logo">AsafNuvio TV</string>
     <string name="cd_trakt_logo">Логотип Trakt</string>
     <string name="cd_trakt_qr">QR-код активації Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -2146,7 +2146,7 @@
     <string name="collections_editor_tmdb_list_helper">Приклад: https://www.themoviedb.org/list/8504994 або 8504994.</string>
     <string name="collections_editor_tmdb_person_id">ID персони</string>
     <string name="collections_editor_tmdb_person_helper">Приклад: https://www.themoviedb.org/person/31-tom-hanks або 31.</string>
-    <string name="collections_editor_tmdb_title_helper">Відображається як назва рядка/вкладки. Якщо порожньо, Nuvio Arc створить назву з джерела.</string>
+    <string name="collections_editor_tmdb_title_helper">Відображається як назва рядка/вкладки. Якщо порожньо, AsafNuvio TV створить назву з джерела.</string>
     <string name="collections_editor_tmdb_quick_genres">Швидкі жанри</string>
     <string name="collections_editor_tmdb_quick_languages">Швидкі мови</string>
     <string name="collections_editor_tmdb_quick_countries">Швидкі країни</string>
@@ -2319,7 +2319,7 @@
     <string name="autoplay_regex_preset_no_remux_hdr">Без REMUX/HDR</string>
 
     <!-- Playback settings sections -->
-    <string name="playback_player_internal_desc">Використовувати вбудований плеєр Nuvio Arc</string>
+    <string name="playback_player_internal_desc">Використовувати вбудований плеєр AsafNuvio TV</string>
 
     <!-- Player runtime: torrent overlay + tracks -->
     <string name="player_torrent_peer_info">%1$d сідів · %2$d пірів</string>
@@ -2804,7 +2804,7 @@
     <string name="licenses_attributions_subtitle_fonts_title">Шрифти субтитрів</string>
     <string name="licenses_attributions_subtitle_fonts_body">Roboto, Montserrat, Asap Condensed і Noto Sans (з Noto Sans Arabic, Hebrew, Devanagari, Bengali і Tamil), автори: The Roboto Project Authors, The Montserrat Project Authors, The Asap Project Authors і The Noto Project Authors. Ліцензія SIL Open Font License, Version 1.1.</string>
     <string name="licenses_attributions_media_servers_title">Jellyfin, Emby, Silo та Plex</string>
-    <string name="licenses_attributions_media_servers_body">Nuvio Arc підключається до вашого власного сервера Jellyfin, Emby, Silo або Plex. Їхні назви та логотипи належать їхнім власникам. Nuvio Arc не афілійований з Jellyfin, Emby або Silo та не схвалений ними.</string>
+    <string name="licenses_attributions_media_servers_body">AsafNuvio TV підключається до вашого власного сервера Jellyfin, Emby, Silo або Plex. Їхні назви та логотипи належать їхнім власникам. AsafNuvio TV не афілійований з Jellyfin, Emby або Silo та не схвалений ними.</string>
     <string name="licenses_attributions_trash_title">TRaSH Guides</string>
     <string name="licenses_attributions_trash_body">Списки реліз-груп. Ліцензія MIT.</string>
     <string name="licenses_attributions_libdovi_title">libdovi</string>
@@ -2852,7 +2852,7 @@
     <string name="playback_afr_closed">Закрито</string>
     <string name="audio_tunneled_sub_prefer_app">Недоступно, якщо в налаштуванні «Пріоритет декодерів» вибрано «Надавати перевагу програмним декодерам»</string>
     <string name="audio_use_system_passthrough">Системний прохід звуку</string>
-    <string name="audio_use_system_passthrough_sub">Надсилає TrueHD і DTS-HD на ресивер через Android (системний шлях) замість Nuvio Arc (шлях IEC). Залежно від пристрою та аудіосистеми це може обмежити DTS-HD і DTS:X стандартним DTS або залишити їх без звуку. Використовуйте, лише якщо формати без втрат дають шум, розсинхрон або тишу.</string>
+    <string name="audio_use_system_passthrough_sub">Надсилає TrueHD і DTS-HD на ресивер через Android (системний шлях) замість AsafNuvio TV (шлях IEC). Залежно від пристрою та аудіосистеми це може обмежити DTS-HD і DTS:X стандартним DTS або залишити їх без звуку. Використовуйте, лише якщо формати без втрат дають шум, розсинхрон або тишу.</string>
     <string name="audio_dtshd_tv_passthrough">Прохід звуку DTS-HD і DTS:X</string>
     <string name="audio_dtshd_tv_passthrough_sub">Виберіть «Прохід через ТВ», якщо саундбар показує звичайний DTS або нічого не відтворює у фільмах з DTS-HD чи DTS:X.</string>
     <string name="audio_dtshd_tv_passthrough_standard">Стандартний</string>
@@ -2965,8 +2965,8 @@
     <string name="floppy_client_name">%1$s на %2$s</string>
     <string name="floppy_tracking_description">Надсилайте переглянуте на власний сервер Floppy</string>
     <string name="floppy_connected_to">Підключено до %1$s</string>
-    <string name="floppy_connected_description">Усе, що ви дивитеся в цьому профілі, йде у Floppy: «Now Playing» під час перегляду, завершене в історію, зупинене з точкою продовження. «Позначити як переглянуте» теж передається. Зняття позначки з фільму тут скидає всі його перегляди у Floppy; для серії скасовується лише останній перегляд. На старішому сервері Floppy видаляються лише перегляди фільму, додані Arc.</string>
-    <string name="floppy_qr_description">QR-код для підтвердження Nuvio Arc у Floppy</string>
+    <string name="floppy_connected_description">Усе, що ви дивитеся в цьому профілі, йде у Floppy: «Now Playing» під час перегляду, завершене в історію, зупинене з точкою продовження. «Позначити як переглянуте» теж передається. Зняття позначки з фільму тут скидає всі його перегляди у Floppy; для серії скасовується лише останній перегляд. На старішому сервері Floppy видаляються лише перегляди фільму, додані AsafNuvio.</string>
+    <string name="floppy_qr_description">QR-код для підтвердження AsafNuvio TV у Floppy</string>
     <string name="floppy_address_instruction">Введіть адресу, за якою ви відкриваєте Floppy у браузері.</string>
     <string name="floppy_token_instruction">У Floppy відкрийте Settings, Integrations, App tokens і створіть токен для цього телевізора.</string>
     <string name="floppy_address_placeholder">Адреса сервера, наприклад 192.168.1.20:8000</string>
@@ -2998,7 +2998,7 @@
     <string name="debrid_resolve_first_description">Опитується першим для торентів без указаного сервісу. Результати із зазначенням Torbox, Premiumize, Real-Debrid або AllDebrid завжди використовують цей сервіс.</string>
     <string name="debrid_stream_release_groups_preferred">Бажані групи релізів</string>
     <string name="settings_stream_badges_in_player_title">Показувати в плеєрі</string>
-    <string name="settings_stream_badges_in_player_description">Показувати під назвою в плеєрі значки відео й аудіо, що відтворюються. Використовуються значки Arc або ваш набір значків, якщо він збігається зі звичайним текстом, як-от 2160p або Atmos.</string>
+    <string name="settings_stream_badges_in_player_description">Показувати під назвою в плеєрі значки відео й аудіо, що відтворюються. Використовуються значки AsafNuvio або ваш набір значків, якщо він збігається зі звичайним текстом, як-от 2160p або Atmos.</string>
     <string name="settings_stream_player_badges_title">Значки плеєра</string>
     <string name="settings_stream_player_badges_description">Виберіть набір значків для плеєра.</string>
     <string name="settings_stream_player_badges_same">Як у значків потоків</string>
@@ -3213,7 +3213,7 @@
     <string name="assessment_grounds_strip_on">Дисплей не повідомляє про HDR10+, тож динамічні метадані можуть його лише збити</string>
     <string name="assessment_grounds_strip_sdr">Дисплей не повідомляє про жоден HDR, тож це налаштування нічого на ньому не змінює</string>
     <string name="assessment_grounds_strip_off">Дисплей повідомляє про HDR10+ - зберегти динамічні метадані</string>
-    <string name="assessment_grounds_tunneling">На деяких пристроях через це бувають проблеми з перемотуванням або синхронізацією звуку, і Arc не може дізнатися про це заздалегідь. Перевірте на своєму обладнанні, перш ніж залишати увімкненим</string>
+    <string name="assessment_grounds_tunneling">На деяких пристроях через це бувають проблеми з перемотуванням або синхронізацією звуку, і AsafNuvio не може дізнатися про це заздалегідь. Перевірте на своєму обладнанні, перш ніж залишати увімкненим</string>
     <string name="assessment_dv7_native">нативний прохід DV7</string>
     <string name="assessment_dv7_convert">конвертація в DV8.1 через libdovi</string>
     <string name="assessment_dv7_strip">базовий шар HEVC (HDR10)</string>
@@ -3317,7 +3317,7 @@
     <string name="subtitle_bitmap_mpv_note">MPV не підтримує зміну розміру графічних субтитрів. Використовуйте ExoPlayer, щоб змінювати їхній розмір окремо від тексту.</string>
     <string name="subtitle_style_image_size">Розмір графічних субтитрів</string>
     <string name="v2_accent_fixed_hint">Використовується колірна тема, якщо не вибрано акцент за зображенням.</string>
-    <string name="about_fork_updates_subtitle">Оновлення з релізів Nuvio Arc на GitHub.</string>
+    <string name="about_fork_updates_subtitle">Оновлення з релізів AsafNuvio TV на GitHub.</string>
     <string name="playback_speculative_stream_search">Шукати джерела до натискання «Дивитися»</string>
     <string name="playback_speculative_stream_search_sub">Шукати в адонах під час перегляду каталогу, щоб пришвидшити вибір джерела. Деякі адони під час пошуку можуть додавати або завантажувати контент. Вимк: пошук почнеться після натискання «Дивитися». Посилання на медіа та звернення до провайдера чекають вибору джерела, крім кінця епізоду, коли мініатюри перемотування готують наступний.</string>
     <string name="playback_source_line_badges">Значки джерела на сторінці деталей</string>
@@ -3401,8 +3401,8 @@
     <string name="subtitle_shadow">Тінь</string>
     <string name="subtitle_shadow_sub">Тінь за текстом, можна разом з обведенням. Не показується, якщо задано колір фону.</string>
     <string name="subtitle_shadow_opacity">Непрозорість тіні</string>
-    <string name="subtitle_shadow_size_sub">Значення 2 відповідає тіні, яку Arc використовував завжди</string>
-    <string name="subtitle_font_group_arc">Шрифти Arc</string>
+    <string name="subtitle_shadow_size_sub">Значення 2 відповідає тіні, яку AsafNuvio використовував завжди</string>
+    <string name="subtitle_font_group_arc">Шрифти AsafNuvio</string>
     <string name="subtitle_font_group_yours">Ваші шрифти</string>
     <string name="subtitle_font_hold_to_remove">Утримуйте OK, щоб видалити</string>
     <string name="subtitle_font_import_short">Додайте шрифт .ttf або .otf</string>
@@ -3509,7 +3509,7 @@
     <string name="party_match_same">Той самий файл, що у ведучого</string>
     <string name="party_match_likely">Імовірно, копія ведучого</string>
     <string name="party_match_different">Не та копія, що у ведучого</string>
-    <string name="party_invite_text">Приєднуйтеся до мого спільного перегляду в Nuvio Arc. Відкрийте «Налаштування», потім «Спільний перегляд» і введіть код %1$s</string>
+    <string name="party_invite_text">Приєднуйтеся до мого спільного перегляду в AsafNuvio TV. Відкрийте «Налаштування», потім «Спільний перегляд» і введіть код %1$s</string>
     <string name="party_invite_qr">Скануйте камерою телефона, щоб надіслати запрошення повідомленням</string>
     <string name="party_qr_iphone">iPhone</string>
     <string name="party_qr_android">Android</string>
@@ -3518,22 +3518,22 @@
     <string name="party_join_title">Приєднатися за кодом</string>
     <string name="party_stage_headline">Дивіться разом із різних домівок.</string>
     <string name="party_stage_lead">Створіть кімнату й увімкніть що завгодно. Усі потраплять на той самий тайтл і дивитимуться синхронно, а акаунт не потрібен.</string>
-    <string name="party_kind_arc">Кімната Arc</string>
+    <string name="party_kind_arc">Кімната AsafNuvio</string>
     <string name="party_kind_nuvio">З користувачами Nuvio</string>
     <string name="party_experimental">Експериментально</string>
     <string name="party_nuvio_headline">Дивіться з друзями в застосунках Nuvio.</string>
-    <string name="party_nuvio_lead">До 3 людей у будь-якому застосунку Nuvio: Nuvio на ТБ, телефоні, комп\'ютері, ТБ LG чи Samsung, або Arc. Використовується ваш вхід у Nuvio.</string>
+    <string name="party_nuvio_lead">До 3 людей у будь-якому застосунку Nuvio: Nuvio на ТБ, телефоні, комп\'ютері, ТБ LG чи Samsung, або AsafNuvio. Використовується ваш вхід у Nuvio.</string>
     <string name="party_nuvio_server_note">Працює через сервер Nuvio, як і кімнати в самих застосунках Nuvio: він бачить імена, назву і місце перегляду. Експериментально: може перестати працювати, коли Nuvio змінить свої кімнати.</string>
     <string name="party_nuvio_signin_headline">Увійдіть, щоб дивитися з користувачами Nuvio.</string>
-    <string name="party_nuvio_signin_lead">Кімнати із застосунками Nuvio працюють через сервер Nuvio і потребують облікового запису Nuvio. Кімнатам Arc він не потрібен.</string>
+    <string name="party_nuvio_signin_lead">Кімнати із застосунками Nuvio працюють через сервер Nuvio і потребують облікового запису Nuvio. Кімнатам AsafNuvio він не потрібен.</string>
     <string name="party_nuvio_signin">Увійти в Nuvio</string>
-    <string name="party_nuvio_use_arc">Використати кімнату Arc</string>
-    <string name="party_nuvio_friends_hint">Запрошення друзям працюють у кімнатах Arc. Для кімнати з користувачами Nuvio поділіться кодом або QR-кодом: він відкриється в будь-якому застосунку Nuvio.</string>
+    <string name="party_nuvio_use_arc">Використати кімнату AsafNuvio</string>
+    <string name="party_nuvio_friends_hint">Запрошення друзям працюють у кімнатах AsafNuvio. Для кімнати з користувачами Nuvio поділіться кодом або QR-кодом: він відкриється в будь-якому застосунку Nuvio.</string>
     <string name="party_nuvio_seats">Зайнято місць: %1$d з %2$d</string>
     <string name="party_nuvio_qr_label">Застосунок Nuvio</string>
     <string name="party_nuvio_qr_caption">Скануйте телефоном: кімната відкриється в застосунку Nuvio. Або введіть код у розділі «Спільний перегляд» у будь-якому застосунку Nuvio.</string>
     <string name="party_nuvio_waiting_title">Увімкніть щось, щоб відкрити кімнату. Код з\'явиться після запуску.</string>
-    <string name="party_nuvio_room_note">Через сервер Nuvio. Запрошення друзям працюють у кімнатах Arc.</string>
+    <string name="party_nuvio_room_note">Через сервер Nuvio. Запрошення друзям працюють у кімнатах AsafNuvio.</string>
     <string name="party_nuvio_error_not_found">Кімнати з таким кодом немає.</string>
     <string name="party_nuvio_error_full">Ця кімната заповнена.</string>
     <string name="party_nuvio_error_removed">Ведучий видалив вас із кімнати.</string>
@@ -3646,8 +3646,8 @@
     <string name="format_check_failed">Помилка</string>
     <string name="format_check_not_tested">Не перевірялося</string>
     <string name="format_check_why_not_tested">Перевірка зупинилася до цього ролика.</string>
-    <string name="format_check_why_failed">Цей ролик не вдалося відтворити з жодної з двох спроб Arc.</string>
-    <string name="format_check_why_mpv">Основний плеєр не зміг його відтворити, тому Arc сам перемкнувся на MPV. Програмне декодування може не впоратися з високою роздільною здатністю.</string>
+    <string name="format_check_why_failed">Цей ролик не вдалося відтворити з жодної з двох спроб AsafNuvio.</string>
+    <string name="format_check_why_mpv">Основний плеєр не зміг його відтворити, тому AsafNuvio сам перемкнувся на MPV. Програмне декодування може не впоратися з високою роздільною здатністю.</string>
     <string name="format_check_why_slow">За кілька секунд пропущено кадрів: %1$d, можливі підвисання.</string>
     <string name="format_check_why_showed">Ви зазначили: %1$s.</string>
     <string name="format_check_why_confirmed">Відтворено, і ви побачили це на телевізорі або ресивері.</string>
@@ -3665,7 +3665,7 @@
     <string name="format_check_choice_hide">Приховувати на цій приставці</string>
     <string name="format_check_choice_decode">Декодує застосунок</string>
     <string name="format_check_choice_leave">Залишити як є</string>
-    <string name="format_check_suggest_note">Апаратне декодування залишається ввімкненим. Arc використовує програмне лише для формату, який не тягне обладнання цієї приставки, тому інші файли не зачіпаються.</string>
+    <string name="format_check_suggest_note">Апаратне декодування залишається ввімкненим. AsafNuvio використовує програмне лише для формату, який не тягне обладнання цієї приставки, тому інші файли не зачіпаються.</string>
     <string name="format_check_apply">Застосувати</string>
     <string name="format_check_undo">Скасувати попередні зміни</string>
     <string name="format_check_not_now">Не зараз</string>
@@ -3728,7 +3728,7 @@
     <string name="format_check_note_dv5">Ваші налаштування перетворюють Profile 5 на 8.1.</string>
     <string name="format_check_note_hdr10_plus">Ваші налаштування видаляють дані HDR10+.</string>
     <string name="playback_release_decoder_on_background">Звільняти декодер у фоні</string>
-    <string name="playback_release_decoder_on_background_sub">Звільняє відеодекодер, коли Nuvio Arc переходить у фон. Увімкніть, якщо після повернення в застосунок відтворення переривається помилкою декодера. Під час повернення плеєр завантажується знову, зокрема після заставки</string>
+    <string name="playback_release_decoder_on_background_sub">Звільняє відеодекодер, коли AsafNuvio TV переходить у фон. Увімкніть, якщо після повернення в застосунок відтворення переривається помилкою декодера. Під час повернення плеєр завантажується знову, зокрема після заставки</string>
     <string name="autosync_toast_no_fit">Помилка синхронізації: ці субтитри не підходять до цієї версії відео.</string>
     <string name="layout_hero_description_auto_scroll">Автопрокручування описів</string>
     <string name="layout_hero_description_auto_scroll_sub">Повільно прокручує довгі описи на головному екрані замість того, щоб обрізати їх.</string>
@@ -3739,7 +3739,7 @@
     <string name="web_subtitle_font_added">Додано на телевізор</string>
     <string name="web_subtitle_font_error">Не вдалося імпортувати шрифт. Виберіть коректний файл .ttf або .otf розміром до 10 MB.</string>
     <string name="web_subtitle_font_connection_error">Помилка з’єднання</string>
-    <string name="player_dts_hd_decoding_notice">Виведення DTS-HD без втрат перестало працювати, тому Nuvio Arc сам декодує звук цього тайтлу.</string>
+    <string name="player_dts_hd_decoding_notice">Виведення DTS-HD без втрат перестало працювати, тому AsafNuvio TV сам декодує звук цього тайтлу.</string>
     <string name="addon_health_debrid">Debrid</string>
     <string name="addon_health_metadata">Метадані</string>
     <string name="addon_health_ok">OK</string>
@@ -3747,13 +3747,13 @@
     <string name="addon_health_down">Не працює</string>
     <string name="addon_health_setup">Налаштування</string>
     <string name="appearance_launcher_artwork">Вигляд у лаунчері</string>
-    <string name="appearance_launcher_artwork_subtitle">Оберіть, як Nuvio Arc виглядає на головному екрані ТВ</string>
+    <string name="appearance_launcher_artwork_subtitle">Оберіть, як AsafNuvio TV виглядає на головному екрані ТВ</string>
     <string name="appearance_app_icon_and_banner">Іконка і банер застосунку</string>
     <string name="appearance_app_icon_and_banner_subtitle">Змінити іконку і банер застосунку</string>
     <string name="appearance_app_icon_picker_title">Оберіть іконку і банер</string>
     <string name="appearance_app_icon_picker_subtitle">Кожен стиль має відповідну квадратну іконку і ТВ-банер</string>
     <string name="appearance_app_icon_confirmation_title">Змінити іконку застосунку?</string>
-    <string name="appearance_app_icon_confirmation_message">Перехід на %1$s перезапускає Nuvio Arc з новою іконкою. Головний екран може показати її за кілька секунд, а для ТВ-банера може знадобитися перезавантаження пристрою. Оберіть OK, щоб продовжити.</string>
+    <string name="appearance_app_icon_confirmation_message">Перехід на %1$s перезапускає AsafNuvio TV з новою іконкою. Головний екран може показати її за кілька секунд, а для ТВ-банера може знадобитися перезавантаження пристрою. Оберіть OK, щоб продовжити.</string>
     <string name="appearance_app_icon_change_failed">Не вдалося змінити іконку і банер. Спробуйте ще раз.</string>
     <string name="appearance_app_icon_original">Оригінальний</string>
     <string name="appearance_app_icon_arctic_blue">Арктичний синій</string>
@@ -3783,10 +3783,10 @@
     <string name="profile_copy_settings_created_success">Профіль створено з налаштуваннями з %1$s.</string>
     <string name="profile_copy_settings_created_error">Профіль створено, але налаштування не скопійовано. Можна повторити в параметрах профілю.</string>
     <string name="plugin_trust_title">Додавайте лише довірені репозиторії</string>
-    <string name="plugin_trust_message">Плагіни з репозиторію працюють усередині Arc. Деякі отримують той самий доступ, що й сам застосунок, і могли б прочитати ваші ключі debrid, Trakt та інших акаунтів.</string>
+    <string name="plugin_trust_message">Плагіни з репозиторію працюють усередині AsafNuvio. Деякі отримують той самий доступ, що й сам застосунок, і могли б прочитати ваші ключі debrid, Trakt та інших акаунтів.</string>
     <string name="plugin_trust_confirm">Додати репозиторій</string>
     <string name="plugin_synced_title">Додано з вашого акаунта</string>
-    <string name="plugin_synced_message">Їхні плагіни працюють усередині Arc, і деякі могли б прочитати ключі ваших акаунтів. Видаліть репозиторії, яких ви не впізнаєте.</string>
+    <string name="plugin_synced_message">Їхні плагіни працюють усередині AsafNuvio, і деякі могли б прочитати ключі ваших акаунтів. Видаліть репозиторії, яких ви не впізнаєте.</string>
     <string name="plugin_synced_off">Їхні провайдери залишаються вимкненими, доки ви їх не виберете.</string>
     <string name="plugin_synced_ok">Зрозуміло</string>
     <string name="plugin_search_timeout_title">Ліміт часу пошуку плагінів</string>
@@ -3841,7 +3841,7 @@
     <string name="report_other_wrong_title">Не той фільм, епізод або мова</string>
     <string name="report_other_sound_quality">Звук тріщить або звучить не так</string>
     <string name="report_other_controls">Перемотування або пульт не реагує</string>
-    <string name="report_other_slow">Arc гальмує або ненадовго зависає</string>
+    <string name="report_other_slow">AsafNuvio гальмує або ненадовго зависає</string>
     <string name="report_other_not_listed">Немає в списку</string>
     <string name="report_other_not_listed_hint">Детальніше можна розповісти на наступній сторінці</string>
     <string name="report_when">Коли</string>
@@ -3851,10 +3851,10 @@
     <string name="report_next">Далі</string>
     <string name="report_ready_title">Готово до надсилання</string>
     <string name="report_ready_hint">Посилання, ключі та адреси адонів видаляються ще до надсилання з вашої приставки.</string>
-    <string name="report_item_box">Приставка та версія Arc</string>
+    <string name="report_item_box">Приставка та версія AsafNuvio</string>
     <string name="report_item_playback">Налаштування плеєра та дані про відтворення</string>
     <string name="report_item_playback_hint">Декодер, аудіотракт, режим картинки, швидкість, буфер</string>
-    <string name="report_item_log">Журнал Arc</string>
+    <string name="report_item_log">Журнал AsafNuvio</string>
     <string name="report_item_log_hint">Нещодавні події плеєра, очищені так само</string>
     <string name="report_item_title">Назва та ім\'я файлу</string>
     <string name="report_item_note">Додати нотатку</string>
@@ -3866,14 +3866,14 @@
     <string name="report_failed_limit">Приставка досягла сьогоднішнього ліміту звітів. Спробуйте ще раз завтра.</string>
     <string name="report_sent_title">Звіт надіслано</string>
     <string name="report_sent_qr_description">QR-код вашого звіту</string>
-    <string name="report_sent_phone">Відскануйте телефоном, щоб додати фото або стежити за звітом. Arc - аматорський проєкт, тому не на кожен звіт надходить відповідь.</string>
-    <string name="report_sent_no_phone">Дякую за звіт. Arc - аматорський проєкт, тому не на кожен звіт надходить відповідь.</string>
+    <string name="report_sent_phone">Відскануйте телефоном, щоб додати фото або стежити за звітом. AsafNuvio - аматорський проєкт, тому не на кожен звіт надходить відповідь.</string>
+    <string name="report_sent_no_phone">Дякую за звіт. AsafNuvio - аматорський проєкт, тому не на кожен звіт надходить відповідь.</string>
     <string name="report_sent_back">Повернутися до перегляду</string>
     <plurals name="report_panel_what_hint_kept">
-        <item quantity="one">Виберіть усе, що підходить. Arc зберіг останню хвилину.</item>
-        <item quantity="few">Виберіть усе, що підходить. Arc зберіг останні %1$d хвилини.</item>
-        <item quantity="many">Виберіть усе, що підходить. Arc зберіг останні %1$d хвилин.</item>
-        <item quantity="other">Виберіть усе, що підходить. Arc зберіг останні %1$d хвилини.</item>
+        <item quantity="one">Виберіть усе, що підходить. AsafNuvio зберіг останню хвилину.</item>
+        <item quantity="few">Виберіть усе, що підходить. AsafNuvio зберіг останні %1$d хвилини.</item>
+        <item quantity="many">Виберіть усе, що підходить. AsafNuvio зберіг останні %1$d хвилин.</item>
+        <item quantity="other">Виберіть усе, що підходить. AsafNuvio зберіг останні %1$d хвилини.</item>
     </plurals>
     <plurals name="report_item_playback_kept">
         <item quantity="one">Налаштування плеєра та остання хвилина</item>
@@ -3881,7 +3881,7 @@
         <item quantity="many">Налаштування плеєра та останні %1$d хвилин</item>
         <item quantity="other">Налаштування плеєра та останні %1$d хвилини</item>
     </plurals>
-    <string name="report_settings_subtitle">Розкажіть, що пішло не так або що має вміти Arc</string>
+    <string name="report_settings_subtitle">Розкажіть, що пішло не так або що має вміти AsafNuvio</string>
     <string name="report_group_choose">Про що ви хочете повідомити?</string>
     <string name="report_group_options">Параметри</string>
     <string name="report_row_playback">Проблема з відтворенням</string>
@@ -3889,31 +3889,31 @@
     <string name="report_row_bug">Щось не працює</string>
     <string name="report_row_bug_hint">Екран, кнопка, вхід, синхронізація, адони або пошук</string>
     <string name="report_row_idea">Ідея або побажання</string>
-    <string name="report_row_idea_hint">Що ви хотіли б бачити в Arc</string>
-    <string name="report_row_crash">Arc закрився або завис</string>
-    <string name="report_row_crash_hint">Arc завершив роботу сам або перестав відповідати</string>
+    <string name="report_row_idea_hint">Що ви хотіли б бачити в AsafNuvio</string>
+    <string name="report_row_crash">AsafNuvio закрився або завис</string>
+    <string name="report_row_crash_hint">AsafNuvio завершив роботу сам або перестав відповідати</string>
     <string name="report_recorder_title">Зберігати останні 5 хвилин</string>
     <string name="report_recorder_hint">Запам\'ятовує дані відтворення в пам\'яті, щоб звіт показав, що сталося. Нічого не зберігається й не надсилається, доки ви не натиснете «Надіслати».</string>
     <string name="report_playback_dialog_message">Запустіть фільм і натисніть «Повідомити» в елементах керування плеєра.</string>
-    <string name="report_exit_title">Минулого разу Arc несподівано закрився</string>
-    <string name="report_exit_low_memory">Android закрив Arc, бо на приставці не вистачало пам\'яті.</string>
-    <string name="report_exit_crash">Android закрив Arc через помилку в застосунку.</string>
-    <string name="report_exit_native">Android закрив Arc через помилку в низькорівневому коді застосунку.</string>
-    <string name="report_exit_not_responding">Android закрив Arc, бо він перестав відповідати.</string>
+    <string name="report_exit_title">Минулого разу AsafNuvio несподівано закрився</string>
+    <string name="report_exit_low_memory">Android закрив AsafNuvio, бо на приставці не вистачало пам\'яті.</string>
+    <string name="report_exit_crash">Android закрив AsafNuvio через помилку в застосунку.</string>
+    <string name="report_exit_native">Android закрив AsafNuvio через помилку в низькорівневому коді застосунку.</string>
+    <string name="report_exit_not_responding">Android закрив AsafNuvio, бо він перестав відповідати.</string>
     <string name="report_exit_follow">Звіт допомагає знайти причину. Ви побачите його вміст до надсилання.</string>
     <string name="report_exit_send">Надіслати звіт</string>
     <string name="report_exit_not_now">Не зараз</string>
     <string name="report_exit_dont_ask">Більше не питати</string>
     <string name="report_exit_item">Що повідомив Android</string>
-    <string name="report_exit_item_hint">Чому й коли закрився Arc</string>
+    <string name="report_exit_item_hint">Чому й коли закрився AsafNuvio</string>
     <string name="report_exit_trace">Системне трасування</string>
-    <string name="report_exit_trace_hint">Де зупинився Arc, очищене так само</string>
+    <string name="report_exit_trace_hint">Де зупинився AsafNuvio, очищене так само</string>
     <string name="report_exit_none">Нещодавніх несподіваних закриттів не знайдено.</string>
-    <string name="report_exit_cannot_tell">Android на цій приставці не повідомляє Arc, чому він закрився.</string>
+    <string name="report_exit_cannot_tell">Android на цій приставці не повідомляє AsafNuvio, чому він закрився.</string>
     <string name="report_exit_prompt_title">Питати після несподіваного закриття</string>
-    <string name="report_exit_prompt_hint">Якщо Android несподівано закриє Arc, пропонувати звіт під час наступного запуску.</string>
+    <string name="report_exit_prompt_hint">Якщо Android несподівано закриє AsafNuvio, пропонувати звіт під час наступного запуску.</string>
     <string name="report_saved_title">Звіт збережено</string>
-    <string name="report_saved">Збережено, Arc надішле звіт, коли з\'явиться мережа</string>
+    <string name="report_saved">Збережено, AsafNuvio надішле звіт, коли з\'явиться мережа</string>
     <string name="report_where_title">Де проблема?</string>
     <string name="report_where_home">Головна та добірки</string>
     <string name="report_where_search">Пошук</string>
@@ -3925,7 +3925,7 @@
     <string name="report_where_party">Спільний перегляд</string>
     <string name="report_where_other">Щось інше</string>
     <string name="report_item_note_bug_hint">Опишіть, що пішло не так. Досить кількох слів.</string>
-    <string name="report_item_note_idea_hint">Опишіть, що має вміти Arc.</string>
+    <string name="report_item_note_idea_hint">Опишіть, що має вміти AsafNuvio.</string>
     <string name="report_sent_list_title">Мої звіти</string>
     <string name="report_sent_list_empty">Звіти, які ви надішлете, з\'являться тут.</string>
     <string name="report_sent_list_latest">%1$s, %2$s</string>
@@ -3939,24 +3939,24 @@
         <item quantity="other">%1$d нового</item>
     </plurals>
     <string name="report_my_reports_latest">%1$s: %2$s</string>
-    <string name="report_my_reports_hint">Перевіряється раз на день. Arc - аматорський проєкт, тому не на кожен звіт надходить відповідь.</string>
+    <string name="report_my_reports_hint">Перевіряється раз на день. AsafNuvio - аматорський проєкт, тому не на кожен звіт надходить відповідь.</string>
     <string name="report_my_reports_hint_off">Перевірку вимкнено. Увімкніть Перевіряти мої звіти, щоб бачити, що відбувається з вашими звітами.</string>
     <string name="report_follow_title">Перевіряти мої звіти</string>
-    <string name="report_follow_hint">Раз на день Arc дивиться, чи ваші звіти прочитано або виправлено. Надсилаються лише коди звітів.</string>
+    <string name="report_follow_hint">Раз на день AsafNuvio дивиться, чи ваші звіти прочитано або виправлено. Надсилаються лише коди звітів.</string>
     <string name="report_status_sent">Надіслано</string>
     <string name="report_status_read">Прочитано</string>
     <string name="report_status_cause_found">Причину знайдено</string>
     <string name="report_status_fixed">Виправлено</string>
     <string name="report_status_fixed_in">Виправлено в %1$s</string>
-    <string name="report_status_outside">Причина не в Arc</string>
+    <string name="report_status_outside">Причина не в AsafNuvio</string>
     <string name="report_status_closed">Закрито</string>
     <string name="report_status_gone">Видалено через 90 днів</string>
     <string name="report_steps_sent_on">%1$s, надіслано %2$s</string>
     <string name="report_steps_update">У вас %1$s. Виправлення прийде з оновленням.</string>
-    <string name="report_steps_outside">Причина поза Arc: джерело, адон, debrid- або медіасервер чи сама приставка. Найкращий наступний крок: інше джерело або довідка самого адона чи сервісу.</string>
+    <string name="report_steps_outside">Причина поза AsafNuvio: джерело, адон, debrid- або медіасервер чи сама приставка. Найкращий наступний крок: інше джерело або довідка самого адона чи сервісу.</string>
     <string name="report_steps_gone">Звіти видаляються через 90 днів після надходження, тому цей уже не можна перевірити.</string>
-    <string name="report_steps_not_followed">Цей звіт надіслано до того, як Arc навчився стежити за звітами, тому його статус тут не показано.</string>
-    <string name="report_ready_follow">Arc раз на день перевіряє, чи ваш звіт прочитано або виправлено, і показує це в розділі Мої звіти.</string>
+    <string name="report_steps_not_followed">Цей звіт надіслано до того, як AsafNuvio навчився стежити за звітами, тому його статус тут не показано.</string>
+    <string name="report_ready_follow">AsafNuvio раз на день перевіряє, чи ваш звіт прочитано або виправлено, і показує це в розділі Мої звіти.</string>
     <string name="report_ready_follow_off">Щоб стежити за цим звітом, відскануйте код на наступному екрані телефоном.</string>
     <string name="report_notice_title">Є новини щодо вашого звіту</string>
     <plurals name="report_notice_many_title">
@@ -3994,13 +3994,13 @@
     <string name="display_mode_measured_off">Екран працює на %1$s Hz, а не на %2$s Hz</string>
     <string name="qms_hint_title">Телевізор не тримає частоту кадрів фільму</string>
     <string name="qms_hint_fix">Найкраще рішення: вимкніть QMS на телевізорі</string>
-    <string name="qms_hint_fix_hint">У налаштуваннях самого телевізора для цього входу HDMI. Arc не може це змінити.</string>
+    <string name="qms_hint_fix_hint">У налаштуваннях самого телевізора для цього входу HDMI. AsafNuvio не може це змінити.</string>
     <string name="qms_hint_off">Вимкнути авточастоту кадрів</string>
     <string name="qms_hint_keep">Залишити як є</string>
     <string name="sub_prefer_addon_subtitles">Спершу субтитри з адонів</string>
     <string name="sub_prefer_addon_subtitles_desc">Обирає субтитри з адона замість субтитрів файлу, коли обидва вашою мовою. Субтитри файлу використовуються, коли жоден адон їх не має.</string>
     <string name="playback_afr_seamless_switch">Зміна частоти без чорного екрана (QMS)</string>
-    <string name="playback_afr_seamless_switch_sub">Ваш телевізор може змінювати частоту без повної зміни режиму. Фільми починаються без чорного екрана, але на деяких приставках картинка йде менш рівно. Вимкнено: Arc робить повну зміну режиму.</string>
+    <string name="playback_afr_seamless_switch_sub">Ваш телевізор може змінювати частоту без повної зміни режиму. Фільми починаються без чорного екрана, але на деяких приставках картинка йде менш рівно. Вимкнено: AsafNuvio робить повну зміну режиму.</string>
     <string name="playback_afr_settle_delay">Затримка після зміни частоти оновлення</string>
     <string name="playback_afr_settle_delay_sub">Скільки фільм чекає на телевізор після зміни частоти. Збільште, якщо фільми через ресивер або саундбар починаються з чорного екрана чи без звуку.</string>
     <string name="playback_afr_settle_delay_auto">Авто</string>
@@ -4008,12 +4008,12 @@
     <string name="playback_afr_settle_delay_seconds">%1$d с</string>
     <string name="playback_afr_allow_low_rates">Дозволити 25 і 30 Гц</string>
     <string name="playback_afr_allow_low_rates_sub">Відтворює відео 25 і 30 кадр/с на 25 і 30 Гц замість 50 і 60 Гц, якщо телевізор їх підтримує.</string>
-    <string name="qms_hint_body_v2">Arc запросив %1$s Гц, але екран працює на %2$s Гц. %3$s</string>
-    <string name="qms_hint_body_qms_v2">Arc запросив %1$s Гц. Телевізор змінив частоту без повного перемикання (QMS) і працює на %2$s Гц. %3$s</string>
+    <string name="qms_hint_body_v2">AsafNuvio запросив %1$s Гц, але екран працює на %2$s Гц. %3$s</string>
+    <string name="qms_hint_body_qms_v2">AsafNuvio запросив %1$s Гц. Телевізор змінив частоту без повного перемикання (QMS) і працює на %2$s Гц. %3$s</string>
     <string name="qms_hint_effect_repeat">Приблизно раз на %1$d с може бути помітний повторений кадр.</string>
     <string name="qms_hint_effect_judder">Це виглядає як рівномірне посмикування.</string>
-    <string name="qms_hint_mode_tip">У деяких приставках і ресиверах є налаштування точної частоти фільмів (23,976 Гц), її часто називають дробовою. Arc не може її змінити.</string>
-    <string name="qms_hint_off_hint_qms">Тоді Arc перестане запитувати частоту фільму. Телевізор усе одно може змінювати частоту сам.</string>
+    <string name="qms_hint_mode_tip">У деяких приставках і ресиверах є налаштування точної частоти фільмів (23,976 Гц), її часто називають дробовою. AsafNuvio не може її змінити.</string>
+    <string name="qms_hint_off_hint_qms">Тоді AsafNuvio перестане запитувати частоту фільму. Телевізор усе одно може змінювати частоту сам.</string>
     <string name="qms_hint_ok">OK</string>
     <string name="about_update_optimize_install_title">Оптимізувати оновлення під час встановлення</string>
     <string name="about_update_optimize_install_subtitle">Швидший перший запуск після оновлення, але під час встановлення застосунок закривається приблизно на хвилину. Вимкніть, щоб використовувати екран інсталятора Android</string>

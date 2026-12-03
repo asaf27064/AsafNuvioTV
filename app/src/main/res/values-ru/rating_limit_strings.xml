@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Ограничение профиля %1$s: %2$s</string>
     <string name="rating_limit_play_heading">Для просмотра нужен PIN-код профиля %1$s</string>
     <string name="rating_limit_play_rated">%1$s: рейтинг %2$s. Ограничение профиля %3$s: %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc не нашёл рейтинг для %1$s. Ограничение профиля %2$s: %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio не нашёл рейтинг для %1$s. Ограничение профиля %2$s: %3$s.</string>
     <string name="rating_limit_play_no_pin">Задайте PIN-код в профиле %1$s, чтобы смотреть то, что выше ограничения профиля %2$s.</string>
     <string name="rating_limit_party_heading">%1$s не может присоединиться к этому просмотру</string>
     <string name="rating_limit_party_rated">Участники смотрят %1$s с рейтингом %2$s. Ограничение профиля %3$s: %4$s.</string>
-    <string name="rating_limit_party_unrated">Участники смотрят %1$s, но Arc не может проверить рейтинг. Ограничение профиля %2$s: %3$s.</string>
+    <string name="rating_limit_party_unrated">Участники смотрят %1$s, но AsafNuvio не может проверить рейтинг. Ограничение профиля %2$s: %3$s.</string>
     <string name="rating_limit_add_heading">Введите PIN-код профиля %1$s, чтобы добавить профиль</string>
     <string name="rating_limit_add_support">У одного из профилей на этом устройстве есть возрастное ограничение.</string>
 </resources>

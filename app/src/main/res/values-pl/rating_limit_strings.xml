@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Limit wieku profilu %1$s: %2$s</string>
     <string name="rating_limit_play_heading">Do odtworzenia potrzebny jest PIN profilu %1$s</string>
     <string name="rating_limit_play_rated">Tytuł %1$s ma klasyfikację %2$s. Limit profilu %3$s to %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc nie znajduje klasyfikacji tytułu %1$s. Limit profilu %2$s to %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio nie znajduje klasyfikacji tytułu %1$s. Limit profilu %2$s to %3$s.</string>
     <string name="rating_limit_play_no_pin">Ustaw PIN w profilu %1$s, aby odtwarzać tytuły powyżej limitu profilu %2$s.</string>
     <string name="rating_limit_party_heading">Profil %1$s nie może dołączyć do wspólnego oglądania</string>
     <string name="rating_limit_party_rated">Wspólnie oglądany jest tytuł %1$s, klasyfikacja %2$s. Limit profilu %3$s to %4$s.</string>
-    <string name="rating_limit_party_unrated">Wspólnie oglądany jest tytuł %1$s, bez klasyfikacji, którą Arc może sprawdzić. Limit profilu %2$s to %3$s.</string>
+    <string name="rating_limit_party_unrated">Wspólnie oglądany jest tytuł %1$s, bez klasyfikacji, którą AsafNuvio może sprawdzić. Limit profilu %2$s to %3$s.</string>
     <string name="rating_limit_add_heading">Wprowadź PIN profilu %1$s, aby dodać profil</string>
     <string name="rating_limit_add_support">Jeden profil na tym urządzeniu ma limit wiekowy.</string>
 </resources>

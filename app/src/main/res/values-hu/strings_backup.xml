@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Biztonsági mentés és visszaállítás</string>
-    <string name="backup_subtitle">Őrizz meg egy másolatot a profiljaidról és az Arc beállításairól</string>
+    <string name="backup_subtitle">Őrizz meg egy másolatot a profiljaidról és az AsafNuvio beállításairól</string>
     <string name="backup_group_back_up">Mentés</string>
     <string name="backup_now">Mentés most</string>
     <string name="backup_now_sub">Fájlt ment az eszköz Letöltések mappájába</string>
@@ -21,7 +21,7 @@
     <string name="backup_saved_where">%1$s a Letöltések mappában</string>
     <string name="backup_part_profiles">Profilok</string>
     <string name="backup_part_profiles_sub">Nevek és képek</string>
-    <string name="backup_part_settings">Arc-beállítások</string>
+    <string name="backup_part_settings">AsafNuvio-beállítások</string>
     <string name="backup_part_settings_sub">Scout, miniatűrök, DNS, távirányító-gombok és egyebek</string>
     <string name="backup_part_history">Könyvtár és megtekintési előzmények</string>
     <string name="backup_part_history_sub">Mentett címek, Megtekintés folytatása és megtekintési jelölések</string>
@@ -39,16 +39,16 @@
     <string name="backup_also_phone">Mentés a telefonra is</string>
     <string name="backup_done">Kész</string>
     <string name="backup_phone_save_instruction">Olvasd be egy ugyanazon a Wi-Fi-n lévő telefonnal, vagy nyisd meg a címet egy számítógépen. Ezután nyomd meg a Letöltés gombot, és tárold a fájlt biztonságos helyen.</string>
-    <string name="backup_phone_restore_instruction">Olvasd be egy ugyanazon a Wi-Fi-n lévő telefonnal, vagy nyisd meg a címet egy számítógépen. Ezután válaszd ki a mentésfájlt. Amint megérkezik, az Arc itt folytatja.</string>
+    <string name="backup_phone_restore_instruction">Olvasd be egy ugyanazon a Wi-Fi-n lévő telefonnal, vagy nyisd meg a címet egy számítógépen. Ezután válaszd ki a mentésfájlt. Amint megérkezik, az AsafNuvio itt folytatja.</string>
     <string name="backup_choose_title">Mentés kiválasztása</string>
-    <string name="backup_choose_none">Az Arc nem talál mentést ezen az eszközön. Újratelepítés után inkább küldj egyet a telefonodról.</string>
+    <string name="backup_choose_none">Az AsafNuvio nem talál mentést ezen az eszközön. Újratelepítés után inkább küldj egyet a telefonodról.</string>
     <string name="backup_restore_title">Mit állítsunk vissza?</string>
     <string name="backup_restore_from">Mentés: %1$s. Készült ezen: %2$s</string>
-    <string name="backup_restore_note">A visszaállítás lecseréli ezeket a beállításokat ezen az eszközön, majd az Arc újraindul. Ha be vagy jelentkezve, a Nuvio-fiókod ezután elküldi a szinkronizált beállításait a többi eszközödre.</string>
+    <string name="backup_restore_note">A visszaállítás lecseréli ezeket a beállításokat ezen az eszközön, majd az AsafNuvio újraindul. Ha be vagy jelentkezve, a Nuvio-fiókod ezután elküldi a szinkronizált beállításait a többi eszközödre.</string>
     <string name="backup_restore_signin_note">Ha ezután bejelentkezel a Nuvióba, a szinkronizált beállításaid felülírhatják a visszaállítottakat.</string>
     <string name="backup_restore_button">Visszaállítás</string>
     <string name="backup_pin_create_heading">Válassz PIN-kódot a jelszavakhoz és kulcsokhoz</string>
-    <string name="backup_pin_create_support">6-16 számjegy. A hosszabb PIN-kód jobban védi a bejelentkezéseidet, ha valaki lemásolja a fájlt. Az Arc nem tudja visszaszerezni a PIN-kódot, de a mentés minden más része nélküle is visszaállítható.</string>
+    <string name="backup_pin_create_support">6-16 számjegy. A hosszabb PIN-kód jobban védi a bejelentkezéseidet, ha valaki lemásolja a fájlt. Az AsafNuvio nem tudja visszaszerezni a PIN-kódot, de a mentés minden más része nélküle is visszaállítható.</string>
     <string name="backup_pin_create_back">A jelszavak nélküli mentéshez nyomd meg a Vissza gombot</string>
     <string name="backup_pin_confirm_heading">Add meg újra a PIN-kódot</string>
     <string name="backup_pin_confirm_support">Ugyanazok a számjegyek, a biztonság kedvéért.</string>
@@ -59,7 +59,7 @@
     <string name="backup_pin_wrong">Ez a PIN-kód nem illik ehhez a mentéshez.</string>
     <string name="backup_pin_checking">Ellenőrzés…</string>
     <string name="backup_error_save">A mentés nem sikerült. Ellenőrizd, hogy van-e szabad hely az eszközön.</string>
-    <string name="backup_error_read">Ez a fájl nem Arc-mentés, vagy az Arc egy újabb verziójából származik.</string>
+    <string name="backup_error_read">Ez a fájl nem AsafNuvio-mentés, vagy az AsafNuvio egy újabb verziójából származik.</string>
     <string name="backup_error_restore">A mentést nem sikerült visszaállítani.</string>
     <string name="backup_restore_partial">Néhány elemet nem sikerült visszaállítani. Ellenőrizd a beállításokat és a bejelentkezéseket, mielőtt alaphelyzetbe állítod a régi eszközt.</string>
     <string name="backup_restored_reopen">A biztonsági mentés visszaállítva. A befejezéshez zárd be, majd nyisd meg újra az Arcot.</string>
@@ -67,7 +67,7 @@
     <string name="backup_signin_hint">Másik eszközről jössz, vagy újratelepíted az Arcot? Hozd vissza a profiljaidat és beállításaidat.</string>
     <string name="backup_signin_button">Visszaállítás mentésből</string>
     <string name="backup_signin_prompt_body">A biztonsági mentés visszaállítva. Jelentkezz be a Nuvióba, hogy visszakapd, amit a fiókod őriz, például a támogatói állapotot, a kezdőlap sorait, a gyűjteményeket és a megtekintési előrehaladást.</string>
-    <string name="backup_where_sub">Hozd vissza a profiljaidat és az Arc beállításait.</string>
+    <string name="backup_where_sub">Hozd vissza a profiljaidat és az AsafNuvio beállításait.</string>
     <string name="backup_where_box">Ezen az eszközön</string>
     <string name="backup_where_phone">Telefonon vagy számítógépen</string>
     <string name="backup_where_phone_sub">Küldd el a fájlt egy ugyanazon a Wi-Fi-n lévő telefonról</string>
@@ -76,9 +76,9 @@
     <string name="backup_web_none">A tévén még nincs mentés. Előbb nyomd meg a tévén a Mentés most gombot.</string>
     <string name="backup_web_download">Letöltés</string>
     <string name="backup_web_restore_heading">Mentés visszaállítása</string>
-    <string name="backup_web_restore_body">Válassz egy Arc-mentésfájlt. Ezután a tévé megkérdezi, mit állítson vissza.</string>
+    <string name="backup_web_restore_body">Válassz egy AsafNuvio-mentésfájlt. Ezután a tévé megkérdezi, mit állítson vissza.</string>
     <string name="backup_web_choose">Mentésfájl kiválasztása</string>
     <string name="backup_web_sent">Elküldve. Folytasd a tévén.</string>
-    <string name="backup_web_not_backup">Ez a fájl nem Arc-mentés.</string>
+    <string name="backup_web_not_backup">Ez a fájl nem AsafNuvio-mentés.</string>
     <string name="backup_web_failed">A fájlt nem sikerült elküldeni. Próbáld újra.</string>
 </resources>

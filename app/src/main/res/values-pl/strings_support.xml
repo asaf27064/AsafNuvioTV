@@ -4,7 +4,7 @@
     <!-- Nuvio-test additions -->
     <string name="support_nuvio_button">Wesprzyj zespół Nuvio</string>
     <string name="support_nuvio_title">Wesprzyj zespół Nuvio</string>
-    <string name="support_nuvio_subtitle">Nuvio Arc powstał na bazie oficjalnej aplikacji Nuvio. Członkostwo trafia do zespołu Nuvio, pomaga opłacić serwery i rozwój, a podstawowa aplikacja zostaje darmowa dla wszystkich.</string>
+    <string name="support_nuvio_subtitle">AsafNuvio TV powstał na bazie oficjalnej aplikacji Nuvio. Członkostwo trafia do zespołu Nuvio, pomaga opłacić serwery i rozwój, a podstawowa aplikacja zostaje darmowa dla wszystkich.</string>
     <string name="support_nuvio_perk_themes">Motywy gradientowe</string>
     <string name="support_nuvio_perk_themes_desc">Dodatkowe motywy gradientowe lub stwórz własny.</string>
     <string name="support_nuvio_perk_backgrounds">Tła profilu</string>
@@ -30,11 +30,11 @@
     <string name="support_nuvio_close">Zamknij</string>
     <string name="support_nuvio_checking">Sprawdzanie członkostwa…</string>
     <string name="support_nuvio_thanks_title">Dzięki za wsparcie zespołu Nuvio</string>
-    <string name="support_nuvio_thanks_subtitle">Korzyści są przypisane do konta Nuvio, więc działają tu w Nuvio Arc i w oficjalnej aplikacji.</string>
+    <string name="support_nuvio_thanks_subtitle">Korzyści są przypisane do konta Nuvio, więc działają tu w AsafNuvio TV i w oficjalnej aplikacji.</string>
     <string name="support_nuvio_gentle_eyebrow">Nuvio Supporter</string>
-    <string name="support_nuvio_gentle_title">Wszystko w Nuvio Arc działa bez członkostwa</string>
+    <string name="support_nuvio_gentle_title">Wszystko w AsafNuvio TV działa bez członkostwa</string>
     <string name="support_nuvio_gentle_body">To konto nie ma członkostwa Nuvio Supporter. Jeśli kiedyś zechcesz pomóc zespołowi Nuvio, członkostwo daje kilka dodatków:</string>
-    <string name="support_nuvio_gentle_unavailable">Nie udało się teraz sprawdzić członkostwa. Wszystko w Nuvio Arc działa bez niego. Jeśli chcesz pomóc zespołowi Nuvio, członkostwo daje kilka bonusów:</string>
+    <string name="support_nuvio_gentle_unavailable">Nie udało się teraz sprawdzić członkostwa. Wszystko w AsafNuvio TV działa bez niego. Jeśli chcesz pomóc zespołowi Nuvio, członkostwo daje kilka bonusów:</string>
     <string name="support_nuvio_gentle_scan">Zobacz opcje na telefonie</string>
     <string name="support_nuvio_paid_check_again">Już opłacone? Sprawdź ponownie</string>
     <string name="support_nuvio_no_thanks">Nie, dziękuję</string>

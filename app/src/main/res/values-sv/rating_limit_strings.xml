@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Åldersgräns för %1$s: %2$s</string>
     <string name="rating_limit_play_heading">PIN för profilen %1$s krävs för att spela detta</string>
     <string name="rating_limit_play_rated">%1$s har klassningen %2$s. Gränsen för %3$s är %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc hittar ingen klassning för %1$s. Gränsen för %2$s är %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio hittar ingen klassning för %1$s. Gränsen för %2$s är %3$s.</string>
     <string name="rating_limit_play_no_pin">Ange en PIN för profilen %1$s för att spela titlar över gränsen för %2$s.</string>
     <string name="rating_limit_party_heading">%1$s kan inte gå med i den här tittarfesten</string>
     <string name="rating_limit_party_rated">På tittarfesten visas %1$s, klassad %2$s. Gränsen för %3$s är %4$s.</string>
-    <string name="rating_limit_party_unrated">På tittarfesten visas %1$s, som saknar en klassning Arc kan kontrollera. Gränsen för %2$s är %3$s.</string>
+    <string name="rating_limit_party_unrated">På tittarfesten visas %1$s, som saknar en klassning AsafNuvio kan kontrollera. Gränsen för %2$s är %3$s.</string>
     <string name="rating_limit_add_heading">Ange PIN för profilen %1$s för att lägga till en profil</string>
     <string name="rating_limit_add_support">En profil på den här enheten har en åldersgräns.</string>
 </resources>

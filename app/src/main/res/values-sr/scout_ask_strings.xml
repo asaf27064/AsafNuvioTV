@@ -32,7 +32,7 @@
     <string name="scout_question_remove_row">Уклони са почетне</string>
     <string name="scout_question_no_recent">Још нема питања</string>
     <string name="scout_question_voice_failed">Нисам чуо. Покушајте поново или унесите питање.</string>
-    <string name="scout_question_mic_permission">Arc треба микрофон да би слушао. Или унесите питање.</string>
+    <string name="scout_question_mic_permission">AsafNuvio треба микрофон да би слушао. Или унесите питање.</string>
     <string name="scout_ai_title">Изаберите свој AI</string>
     <string name="scout_ai_gemini_sub">Google</string>
     <string name="scout_ai_groq_sub">Брзи отворени модели</string>
@@ -56,7 +56,7 @@
     <string name="scout_question_error_bad_key">Услуга није прихватила овај кључ. Можда је истекао. Налепите нови на страници на телефону.</string>
     <string name="scout_question_error_no_credit">Овај кључ нема више кредита. Додајте на веб-сајту услуге.</string>
     <string name="scout_question_error_rate">Тренутно превише питања. Бесплатни нивои имају ограничења, сачекајте мало и покушајте поново.</string>
-    <string name="scout_question_error_model">Овај модел више није доступан. Arc ажурирање доноси нови, или користите другу услугу.</string>
+    <string name="scout_question_error_model">Овај модел више није доступан. AsafNuvio ажурирање доноси нови, или користите другу услугу.</string>
     <string name="scout_question_error_region">Ова услуга не нуди бесплатни ниво у вашој земљи.</string>
     <string name="scout_question_error_declined">AI није хтео да одговори на то. Покушајте да питате другачије.</string>
     <string name="scout_question_error_cut">Одговор је прекинут. Покушајте једноставније питање.</string>

@@ -3,7 +3,7 @@
     <string name="advanced_poster_updates">Pembaruan poster</string>
     <string name="advanced_poster_updates_subtitle">Seberapa sering poster dari add-on dan layanan rating diperiksa untuk gambar baru.</string>
     <string name="advanced_poster_updates_dialog_subtitle">Poster tersimpan langsung tampil; gambar baru menggantikannya di latar belakang. TMDB dan situs gambar besar selalu disimpan setidaknya seminggu.</string>
-    <string name="advanced_poster_updates_every_start">Setiap kali Arc dimulai</string>
+    <string name="advanced_poster_updates_every_start">Setiap kali AsafNuvio dimulai</string>
     <string name="advanced_poster_updates_every_start_desc">Gambar baru tak lama setelah setiap kali dimulai. Untuk Beranda kecil dan add-on yang mengganti gambarnya.</string>
     <string name="advanced_poster_updates_daily">Harian</string>
     <string name="advanced_poster_updates_daily_desc">Setiap poster diperiksa paling banyak sekali sehari.</string>

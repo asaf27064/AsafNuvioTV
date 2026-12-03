@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">Възрастова граница на %1$s: %2$s</string>
     <string name="rating_limit_play_heading">За пускане е нужен ПИН кодът на %1$s</string>
     <string name="rating_limit_play_rated">%1$s е с рейтинг %2$s. Границата на %3$s е %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc не намира рейтинг за %1$s. Границата на %2$s е %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio не намира рейтинг за %1$s. Границата на %2$s е %3$s.</string>
     <string name="rating_limit_play_no_pin">Задайте ПИН код за профила на %1$s, за да пускате заглавия над границата на %2$s.</string>
     <string name="rating_limit_party_heading">%1$s не може да се присъедини към това съвместно гледане</string>
     <string name="rating_limit_party_rated">В съвместното гледане се гледа %1$s, с рейтинг %2$s. Границата на %3$s е %4$s.</string>
-    <string name="rating_limit_party_unrated">В съвместното гледане се гледа %1$s, без рейтинг, който Arc може да провери. Границата на %2$s е %3$s.</string>
+    <string name="rating_limit_party_unrated">В съвместното гледане се гледа %1$s, без рейтинг, който AsafNuvio може да провери. Границата на %2$s е %3$s.</string>
     <string name="rating_limit_add_heading">Въведете ПИН кода на %1$s, за да добавите профил</string>
     <string name="rating_limit_add_support">Профил на това устройство има възрастова граница.</string>
 </resources>

@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">%1$s profilinin yaş sınırı: %2$s</string>
     <string name="rating_limit_play_heading">Bunu oynatmak için %1$s profilinin PIN kodu gerekli</string>
     <string name="rating_limit_play_rated">%1$s, %2$s olarak derecelendirilmiş. %3$s profilinin sınırı: %4$s.</string>
-    <string name="rating_limit_play_unrated">Arc, %1$s için derecelendirme bulamıyor. %2$s profilinin sınırı: %3$s.</string>
+    <string name="rating_limit_play_unrated">AsafNuvio, %1$s için derecelendirme bulamıyor. %2$s profilinin sınırı: %3$s.</string>
     <string name="rating_limit_play_no_pin">%2$s profilinin sınırı üstündeki içerikleri oynatmak için %1$s profiline bir PIN belirleyin.</string>
     <string name="rating_limit_party_heading">%1$s bu partiye katılamaz</string>
     <string name="rating_limit_party_rated">Partide %1$s izleniyor, derecelendirme: %2$s. %3$s profilinin sınırı: %4$s.</string>
-    <string name="rating_limit_party_unrated">Partide %1$s izleniyor ve Arc derecelendirmesini kontrol edemiyor. %2$s profilinin sınırı: %3$s.</string>
+    <string name="rating_limit_party_unrated">Partide %1$s izleniyor ve AsafNuvio derecelendirmesini kontrol edemiyor. %2$s profilinin sınırı: %3$s.</string>
     <string name="rating_limit_add_heading">Profil eklemek için %1$s profilinin PIN kodunu girin</string>
     <string name="rating_limit_add_support">Bu cihazdaki bir profilin yaş sınırı var.</string>
 </resources>

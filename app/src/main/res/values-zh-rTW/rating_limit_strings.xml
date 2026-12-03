@@ -14,11 +14,11 @@
     <string name="rating_limit_saved">%1$s 的分級限制：%2$s</string>
     <string name="rating_limit_play_heading">需要 %1$s 的 PIN 才能播放</string>
     <string name="rating_limit_play_rated">%1$s 的分級為 %2$s。%3$s 的限制為 %4$s。</string>
-    <string name="rating_limit_play_unrated">Arc 找不到 %1$s 的分級。%2$s 的限制為 %3$s。</string>
+    <string name="rating_limit_play_unrated">AsafNuvio 找不到 %1$s 的分級。%2$s 的限制為 %3$s。</string>
     <string name="rating_limit_play_no_pin">為 %1$s 的個人資料設定 PIN，才能播放超出 %2$s 限制的內容。</string>
     <string name="rating_limit_party_heading">%1$s 無法加入此觀影派對</string>
     <string name="rating_limit_party_rated">派對正在觀看 %1$s，分級為 %2$s。%3$s 的限制為 %4$s。</string>
-    <string name="rating_limit_party_unrated">派對正在觀看 %1$s，Arc 無法確認其分級。%2$s 的限制為 %3$s。</string>
+    <string name="rating_limit_party_unrated">派對正在觀看 %1$s，AsafNuvio 無法確認其分級。%2$s 的限制為 %3$s。</string>
     <string name="rating_limit_add_heading">輸入 %1$s 的 PIN 以新增個人檔案</string>
     <string name="rating_limit_add_support">此裝置上有一個個人檔案設有分級限制。</string>
 </resources>

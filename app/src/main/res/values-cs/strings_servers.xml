@@ -46,9 +46,9 @@
     <string name="servers_no_libraries">Tento uživatel nemá k dispozici žádné knihovny filmů ani seriálů.</string>
     <string name="servers_refresh_libraries">Obnovit knihovny</string>
     <string name="servers_display_name">Zobrazovaný název</string>
-    <string name="servers_display_name_description">Název, který Nuvio Arc u tohoto serveru zobrazuje na domovské obrazovce, v Nastavení a u zdrojů.</string>
+    <string name="servers_display_name_description">Název, který AsafNuvio TV u tohoto serveru zobrazuje na domovské obrazovce, v Nastavení a u zdrojů.</string>
     <string name="servers_display_name_server_name">Vlastní název serveru: %1$s</string>
-    <string name="servers_display_name_dialog_description">Zvolte název, který Nuvio Arc u tohoto serveru zobrazuje. Ponechte prázdné, chcete-li použít vlastní název serveru.</string>
+    <string name="servers_display_name_dialog_description">Zvolte název, který AsafNuvio TV u tohoto serveru zobrazuje. Ponechte prázdné, chcete-li použít vlastní název serveru.</string>
     <string name="servers_display_name_reset">Obnovit název serveru</string>
     <string name="servers_enabled">Povoleno</string>
     <string name="servers_enabled_description">Zobrazit tento server na domovské obrazovce, ve vyhledávání a ve výsledcích streamů.</string>
@@ -89,7 +89,7 @@
     <string name="servers_error_forbidden">Tento uživatel nemá přístup.</string>
     <string name="servers_error_failed">K serveru se nepodařilo připojit.</string>
     <string name="servers_error_website">Tato adresa otevírá webovou stránku, ne mediální server. Zadejte vlastní adresu serveru.</string>
-    <string name="servers_error_silo_website">Nuvio Arc nenašel adresu Jellyfin tohoto serveru Silo. V Silo otevřete „Settings &gt; Connect Apps &gt; Jellyfin-compatible app“ a zadejte adresu uvedenou pod „Server“.</string>
+    <string name="servers_error_silo_website">AsafNuvio TV nenašel adresu Jellyfin tohoto serveru Silo. V Silo otevřete „Settings &gt; Connect Apps &gt; Jellyfin-compatible app“ a zadejte adresu uvedenou pod „Server“.</string>
     <string name="servers_error_silo_jellyfin_off">Aplikace Jellyfin jsou na tomto serveru Silo vypnuté. Požádejte vlastníka serveru o jejich zapnutí.</string>
     <string name="servers_error_profile_needed">Na konec uživatelského jména přidejte # a název svého profilu Silo, například jméno#Profil nebo jméno#1234#Profil.</string>
     <string name="servers_error_profile_not_found">Silo čte část za posledním # jako název profilu a profil s tímto názvem nemá. Pokud vaše uživatelské jméno obsahuje #, přidejte na konec # a název profilu, například jméno#1234#Profil.</string>
@@ -105,11 +105,11 @@
     <string name="servers_failure_not_found">Tato položka už na serveru není dostupná.</string>
     <string name="servers_failure_certificate">Certifikát tohoto serveru není rozpoznán.</string>
     <string name="servers_certificate_title">Certifikát tohoto serveru není rozpoznán</string>
-    <string name="servers_certificate_intro">Nuvio Arc nemohlo ověřit identitu %1$s.</string>
+    <string name="servers_certificate_intro">AsafNuvio TV nemohlo ověřit identitu %1$s.</string>
     <string name="servers_certificate_untrusted">Certifikát je podepsaný sám sebou nebo vydaný soukromou autoritou.</string>
     <string name="servers_certificate_name_mismatch">Certifikát byl vydán pro jiný název.</string>
     <string name="servers_certificate_expired">Certifikát je mimo dobu platnosti.</string>
-    <string name="servers_certificate_advice">Pokud je to váš vlastní server a čekáte to, můžete tomuto certifikátu důvěřovat. Nuvio Arc pak pro tento server přijme jen přesně tento certifikát a upozorní vás, pokud se někdy změní. Pokud nejste v domácí síti, nejdřív ověřte otisk u vlastníka serveru.</string>
+    <string name="servers_certificate_advice">Pokud je to váš vlastní server a čekáte to, můžete tomuto certifikátu důvěřovat. AsafNuvio TV pak pro tento server přijme jen přesně tento certifikát a upozorní vás, pokud se někdy změní. Pokud nejste v domácí síti, nejdřív ověřte otisk u vlastníka serveru.</string>
     <string name="servers_certificate_details">Vydáno pro: %1$s\nVydal: %2$s\nPlatnost: %3$s až %4$s\nOtisk (SHA-256): %5$s</string>
     <string name="servers_certificate_trust">Důvěřovat tomuto certifikátu</string>
     <string name="servers_certificate_unavailable">Zabezpečené připojení selhalo a certifikát serveru se nepodařilo načíst.</string>
@@ -140,7 +140,7 @@
     <string name="silo_method_native_recommended">Přihlášení Silo (doporučeno)</string>
     <string name="silo_method_native_description">Přihlaste se kódem na telefonu nebo heslem Silo. Funguje se všemi způsoby přihlášení na vašem serveru (heslo, OpenID Connect, LDAP, Tailscale). Přenese vaše profily Silo a řádky domovské obrazovky Silo.</string>
     <string name="silo_method_jellyfin">Kompatibilní s Jellyfin</string>
-    <string name="silo_method_jellyfin_description">Používá adresu Silo pro aplikace Jellyfin s uživatelským jménem a heslem (pro profil jméno#Profil). Tímto způsobem se Nuvio Arc k Silo dosud připojoval.</string>
+    <string name="silo_method_jellyfin_description">Používá adresu Silo pro aplikace Jellyfin s uživatelským jménem a heslem (pro profil jméno#Profil). Tímto způsobem se AsafNuvio TV k Silo dosud připojoval.</string>
     <string name="silo_setup_next">Další</string>
     <string name="silo_code_step_open">Na telefonu naskenujte kód nebo otevřete %1$s</string>
     <string name="silo_code_step_sign_in">Přihlaste se tam jako obvykle</string>
@@ -156,7 +156,7 @@
     <string name="silo_network_or_code">Nebo se přihlaste kódem: %1$s na %2$s</string>
     <string name="silo_signing_in">Přihlašování…</string>
     <string name="silo_profiles_title">Kdo se dívá?</string>
-    <string name="silo_profiles_subtitle">%1$s má více profilů. Nuvio Arc použije vybraný profil pro průběh, označení zhlédnutí a řádky domovské obrazovky. Později ho můžete změnit na stránce serveru.</string>
+    <string name="silo_profiles_subtitle">%1$s má více profilů. AsafNuvio TV použije vybraný profil pro průběh, označení zhlédnutí a řádky domovské obrazovky. Později ho můžete změnit na stránce serveru.</string>
     <string name="silo_profile_pin">PIN</string>
     <string name="silo_profile_child">Dětský</string>
     <string name="silo_pin_title">PIN pro %1$s</string>
@@ -168,11 +168,11 @@
     <string name="servers_silo_profile">Profil</string>
     <string name="servers_silo_profile_description">Průběh, označení zhlédnutí a řádky domovské obrazovky se řídí tímto profilem.</string>
     <string name="servers_silo_home_rows">Řádky domovské obrazovky Silo</string>
-    <string name="servers_silo_home_rows_description">Zobrazí řádky z domovské obrazovky Silo (vaše seznamy, Trendy, Další díl…) na domovské obrazovce Nuvio Arc.</string>
+    <string name="servers_silo_home_rows_description">Zobrazí řádky z domovské obrazovky Silo (vaše seznamy, Trendy, Další díl…) na domovské obrazovce AsafNuvio TV.</string>
     <string name="servers_silo_switch">Přepnout na přihlášení Silo</string>
     <string name="servers_silo_switch_description">Přihlásí se přes přihlášení Silo a pak nahradí toto připojení. Název a výběr knihoven zůstanou.</string>
     <string name="servers_add_plex_description">Přihlaste se kódem na plex.tv/link. Vaše servery se najdou samy.</string>
-    <string name="plex_sign_in_subtitle">Adresa serveru není potřeba: Nuvio Arc po přihlášení najde vaše servery Plex.</string>
+    <string name="plex_sign_in_subtitle">Adresa serveru není potřeba: AsafNuvio TV po přihlášení najde vaše servery Plex.</string>
     <string name="plex_code_step_open">Na telefonu nebo počítači otevřete %1$s (nebo naskenujte kód)</string>
     <string name="plex_code_step_sign_in">Přihlaste se do Plex, pokud budete vyzváni</string>
     <string name="plex_code_step_link">Zadejte kód výše a stiskněte Link</string>
@@ -195,7 +195,7 @@
     <string name="plex_reach_remote_detail">dostupný přes internet</string>
     <string name="plex_reach_relay_detail">dostupný jen přes Plex Relay (pomalé, asi 2 Mbit/s)</string>
     <string name="plex_reach_offline_detail">právě offline</string>
-    <string name="plex_users_subtitle">Váš účet Plex má uživatele Plex Home. Nuvio Arc použije vybraného uživatele pro průběh, označení zhlédnutí a Pokračovat ve sledování na %1$s. Později ho můžete změnit na stránce serveru.</string>
+    <string name="plex_users_subtitle">Váš účet Plex má uživatele Plex Home. AsafNuvio TV použije vybraného uživatele pro průběh, označení zhlédnutí a Pokračovat ve sledování na %1$s. Později ho můžete změnit na stránce serveru.</string>
     <string name="plex_user_owner">Vlastník</string>
     <string name="plex_user_managed">Spravovaný</string>
     <string name="plex_other_user">Jiný uživatel</string>
@@ -203,8 +203,8 @@
     <string name="plex_home_user">Uživatel Plex Home</string>
     <string name="plex_home_user_description">Průběh, označení zhlédnutí a Pokračovat ve sledování se řídí tímto uživatelem.</string>
     <string name="plex_home_rows">Řádky domovské obrazovky Plex</string>
-    <string name="plex_home_rows_description">Zobrazí vlastní řádky Plex z tohoto serveru (Nedávno přidané a další) na domovské obrazovce Nuvio Arc.</string>
-    <string name="plex_remote_pass_needed">Plex tohle mimo domov nepřehraje. V aplikacích jako Nuvio Arc je potřeba Plex Pass na serveru nebo Remote Watch Pass pro vás. Doma se přehrává zdarma.</string>
+    <string name="plex_home_rows_description">Zobrazí vlastní řádky Plex z tohoto serveru (Nedávno přidané a další) na domovské obrazovce AsafNuvio TV.</string>
+    <string name="plex_remote_pass_needed">Plex tohle mimo domov nepřehraje. V aplikacích jako AsafNuvio TV je potřeba Plex Pass na serveru nebo Remote Watch Pass pro vás. Doma se přehrává zdarma.</string>
     <string name="server_library_sort_title">Od A do Z</string>
     <string name="server_library_sort_released">Nejnovější vydání</string>
     <string name="server_library_sort_added">Nedávno přidané</string>

@@ -46,9 +46,9 @@
     <string name="servers_no_libraries">此使用者沒有可用的電影或影集媒體庫。</string>
     <string name="servers_refresh_libraries">重新整理媒體庫</string>
     <string name="servers_display_name">顯示名稱</string>
-    <string name="servers_display_name_description">Nuvio Arc 在首頁、設定和來源中為此伺服器顯示的名稱。</string>
+    <string name="servers_display_name_description">AsafNuvio TV 在首頁、設定和來源中為此伺服器顯示的名稱。</string>
     <string name="servers_display_name_server_name">伺服器本身名稱：%1$s</string>
-    <string name="servers_display_name_dialog_description">選擇 Nuvio Arc 為此伺服器顯示的名稱。留空則使用伺服器本身名稱。</string>
+    <string name="servers_display_name_dialog_description">選擇 AsafNuvio TV 為此伺服器顯示的名稱。留空則使用伺服器本身名稱。</string>
     <string name="servers_display_name_reset">重設為伺服器名稱</string>
     <string name="servers_enabled">已啟用</string>
     <string name="servers_enabled_description">在首頁、搜尋和串流結果中顯示此伺服器。</string>
@@ -89,7 +89,7 @@
     <string name="servers_error_forbidden">此使用者沒有存取權限。</string>
     <string name="servers_error_failed">無法連接到伺服器。</string>
     <string name="servers_error_website">此位址開啟的是網站，不是媒體伺服器。請輸入伺服器本身的位址。</string>
-    <string name="servers_error_silo_website">Nuvio Arc 找不到此 Silo 伺服器的 Jellyfin 位址。請在 Silo 中開啟「Settings &gt; Connect Apps &gt; Jellyfin-compatible app」，然後輸入「Server」下方顯示的位址。</string>
+    <string name="servers_error_silo_website">AsafNuvio TV 找不到此 Silo 伺服器的 Jellyfin 位址。請在 Silo 中開啟「Settings &gt; Connect Apps &gt; Jellyfin-compatible app」，然後輸入「Server」下方顯示的位址。</string>
     <string name="servers_error_silo_jellyfin_off">此 Silo 伺服器已關閉 Jellyfin 應用程式。請伺服器擁有者將其開啟。</string>
     <string name="servers_error_profile_needed">請在使用者名稱結尾加上 # 和您的 Silo 個人資料名稱，例如 name#Profile 或 name#1234#Profile。</string>
     <string name="servers_error_profile_not_found">Silo 會將最後一個 # 之後的部分視為個人資料名稱，但沒有這個名稱的個人資料。如果您的使用者名稱含有 #，請在結尾加上 # 和個人資料名稱，例如 name#1234#Profile。</string>
@@ -105,11 +105,11 @@
     <string name="servers_failure_not_found">此項目在伺服器上已無法使用。</string>
     <string name="servers_failure_certificate">此伺服器的憑證無法辨識。</string>
     <string name="servers_certificate_title">此伺服器的憑證無法辨識</string>
-    <string name="servers_certificate_intro">Nuvio Arc 無法確認 %1$s 的身分。</string>
+    <string name="servers_certificate_intro">AsafNuvio TV 無法確認 %1$s 的身分。</string>
     <string name="servers_certificate_untrusted">憑證為自我簽署或由私有憑證授權單位簽發。</string>
     <string name="servers_certificate_name_mismatch">憑證是為其他名稱簽發的。</string>
     <string name="servers_certificate_expired">憑證不在有效期內。</string>
-    <string name="servers_certificate_advice">如果這是您自己的伺服器，且此情況在預期之內，您可以信任此憑證。此後 Nuvio Arc 對此伺服器只接受這一張憑證，如有變更會向您發出警告。如果您不在家用網路中，請先與伺服器擁有者核對指紋。</string>
+    <string name="servers_certificate_advice">如果這是您自己的伺服器，且此情況在預期之內，您可以信任此憑證。此後 AsafNuvio TV 對此伺服器只接受這一張憑證，如有變更會向您發出警告。如果您不在家用網路中，請先與伺服器擁有者核對指紋。</string>
     <string name="servers_certificate_details">簽發給：%1$s\n簽發者：%2$s\n有效期：%3$s 至 %4$s\n指紋 (SHA-256)：%5$s</string>
     <string name="servers_certificate_trust">信任此憑證</string>
     <string name="servers_certificate_unavailable">安全連線失敗，無法讀取伺服器的憑證。</string>
@@ -140,7 +140,7 @@
     <string name="silo_method_native_recommended">Silo 登入 (建議)</string>
     <string name="silo_method_native_description">用手機上的代碼或 Silo 密碼登入。支援伺服器的所有登入方式（密碼、OpenID Connect、LDAP、Tailscale）。會帶入您的 Silo 個人資料和 Silo 首頁列。</string>
     <string name="silo_method_jellyfin">Jellyfin 相容</string>
-    <string name="silo_method_jellyfin_description">使用 Silo 供 Jellyfin 應用程式使用的位址，搭配使用者名稱和密碼（個人資料用 name#Profile）。這是 Nuvio Arc 以往連線 Silo 的方式。</string>
+    <string name="silo_method_jellyfin_description">使用 Silo 供 Jellyfin 應用程式使用的位址，搭配使用者名稱和密碼（個人資料用 name#Profile）。這是 AsafNuvio TV 以往連線 Silo 的方式。</string>
     <string name="silo_setup_next">下一步</string>
     <string name="silo_code_step_open">在手機上掃描 QR 碼或開啟 %1$s</string>
     <string name="silo_code_step_sign_in">照平常的方式在那裡登入</string>
@@ -156,7 +156,7 @@
     <string name="silo_network_or_code">或用代碼登入：在 %2$s 輸入 %1$s</string>
     <string name="silo_signing_in">正在登入…</string>
     <string name="silo_profiles_title">誰在觀看？</string>
-    <string name="silo_profiles_subtitle">%1$s 有多個個人資料。Nuvio Arc 會將您選擇的個人資料用於觀看進度、已觀看標記和首頁列。之後可在伺服器頁面中變更。</string>
+    <string name="silo_profiles_subtitle">%1$s 有多個個人資料。AsafNuvio TV 會將您選擇的個人資料用於觀看進度、已觀看標記和首頁列。之後可在伺服器頁面中變更。</string>
     <string name="silo_profile_pin">PIN</string>
     <string name="silo_profile_child">兒童</string>
     <string name="silo_pin_title">%1$s 的 PIN</string>
@@ -168,11 +168,11 @@
     <string name="servers_silo_profile">個人資料</string>
     <string name="servers_silo_profile_description">觀看進度、已觀看標記和首頁列會跟隨此個人資料。</string>
     <string name="servers_silo_home_rows">Silo 首頁列</string>
-    <string name="servers_silo_home_rows_description">在 Nuvio Arc 的首頁顯示 Silo 首頁中的列（您的清單、熱門、下一集…）。</string>
+    <string name="servers_silo_home_rows_description">在 AsafNuvio TV 的首頁顯示 Silo 首頁中的列（您的清單、熱門、下一集…）。</string>
     <string name="servers_silo_switch">切換為 Silo 登入</string>
     <string name="servers_silo_switch_description">使用 Silo 本身的登入方式登入，然後取代此連線。名稱和媒體庫選擇會保留。</string>
     <string name="servers_add_plex_description">在 plex.tv/link 用代碼登入。會自動為您找到伺服器。</string>
-    <string name="plex_sign_in_subtitle">不需要伺服器位址：登入後 Nuvio Arc 會找到您的 Plex 伺服器。</string>
+    <string name="plex_sign_in_subtitle">不需要伺服器位址：登入後 AsafNuvio TV 會找到您的 Plex 伺服器。</string>
     <string name="plex_code_step_open">在手機或電腦上開啟 %1$s（或掃描 QR 碼）</string>
     <string name="plex_code_step_sign_in">如有要求，請登入 Plex</string>
     <string name="plex_code_step_link">輸入上方代碼並按 Link</string>
@@ -195,7 +195,7 @@
     <string name="plex_reach_remote_detail">透過網際網路連線</string>
     <string name="plex_reach_relay_detail">只能透過 Plex Relay 連線（較慢，約 2 Mbit/s）</string>
     <string name="plex_reach_offline_detail">目前離線</string>
-    <string name="plex_users_subtitle">您的 Plex 帳戶有 Plex Home 使用者。Nuvio Arc 會將您選擇的使用者用於 %1$s 上的觀看進度、已觀看標記和繼續觀看。之後可在伺服器頁面中變更。</string>
+    <string name="plex_users_subtitle">您的 Plex 帳戶有 Plex Home 使用者。AsafNuvio TV 會將您選擇的使用者用於 %1$s 上的觀看進度、已觀看標記和繼續觀看。之後可在伺服器頁面中變更。</string>
     <string name="plex_user_owner">擁有者</string>
     <string name="plex_user_managed">受管理</string>
     <string name="plex_other_user">其他使用者</string>
@@ -203,8 +203,8 @@
     <string name="plex_home_user">Plex Home 使用者</string>
     <string name="plex_home_user_description">觀看進度、已觀看標記和繼續觀看會跟隨此使用者。</string>
     <string name="plex_home_rows">Plex 首頁列</string>
-    <string name="plex_home_rows_description">在 Nuvio Arc 首頁顯示此伺服器上 Plex 自己的列（最近新增等）。</string>
-    <string name="plex_remote_pass_needed">Plex 不允許在家以外播放此內容。在 Nuvio Arc 這類應用程式中，需要伺服器有 Plex Pass，或您有 Remote Watch Pass。在家播放免費。</string>
+    <string name="plex_home_rows_description">在 AsafNuvio TV 首頁顯示此伺服器上 Plex 自己的列（最近新增等）。</string>
+    <string name="plex_remote_pass_needed">Plex 不允許在家以外播放此內容。在 AsafNuvio TV 這類應用程式中，需要伺服器有 Plex Pass，或您有 Remote Watch Pass。在家播放免費。</string>
     <string name="server_library_sort_title">依名稱 A-Z</string>
     <string name="server_library_sort_released">最新上映</string>
     <string name="server_library_sort_added">最近新增</string>
