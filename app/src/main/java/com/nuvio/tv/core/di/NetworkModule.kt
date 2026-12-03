@@ -161,20 +161,20 @@ object NetworkModule {
                     response
                 }
             }
-            .addInterceptor(
-                HttpLoggingInterceptor(
-                    object : HttpLoggingInterceptor.Logger {
-                        override fun log(message: String) {
-                            HttpLoggingInterceptor.Logger.DEFAULT.log(
-                                redactCredentialQueryParams(message)
-                            )
+            .apply {
+                // AsafNuvio TV (from Lite 8e359261c): no logging interceptor at all in release builds.
+                if (BuildConfig.DEBUG) addInterceptor(
+                    HttpLoggingInterceptor(
+                        object : HttpLoggingInterceptor.Logger {
+                            override fun log(message: String) {
+                                HttpLoggingInterceptor.Logger.DEFAULT.log(
+                                    redactCredentialQueryParams(message)
+                                )
+                            }
                         }
-                    }
-                ).apply {
-                    level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC
-                            else HttpLoggingInterceptor.Level.NONE
-                }
-            )
+                    ).apply { level = HttpLoggingInterceptor.Level.BASIC }
+                )
+            }
             .build()
             .also { ArcDns.onChange(it.connectionPool::evictAll) }
     }
@@ -224,10 +224,11 @@ object NetworkModule {
                 .build()
             chain.proceed(request)
         }
-        .addInterceptor(HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC
-            else HttpLoggingInterceptor.Level.NONE
-        })
+        .apply {
+            if (BuildConfig.DEBUG) addInterceptor(
+                HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC }
+            )
+        }
         .build()
 
     @Provides

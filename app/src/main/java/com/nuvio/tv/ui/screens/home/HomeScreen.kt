@@ -72,7 +72,7 @@ private data class HomePosterOptionsTarget(
     val addonBaseUrl: String
 )
 
-private const val HOME_STABLE_GATE_TIMEOUT_MS = 5_000L
+private const val HOME_STABLE_GATE_TIMEOUT_MS = 2_500L // AsafNuvio TV (from Lite d4e31662d)
 internal const val HOME_EMPTY_RETRY_MS = 20_000L
 
 /** Home that is still loading with nothing to show, or has rows its Modern layout never drew, gets one fresh load. */

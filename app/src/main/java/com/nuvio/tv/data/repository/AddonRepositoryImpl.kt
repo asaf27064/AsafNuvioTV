@@ -329,6 +329,33 @@ class AddonRepositoryImpl(
         }
     }
 
+    // AsafNuvio TV, from NuvioTV-Lite e4a33a055: the whole list, every manifest resolved (cache first, then fetched).
+    override suspend fun getResolvedInstalledAddons(): List<Addon> = kotlinx.coroutines.withContext(dispatcher) {
+        diskCacheLoaded.await()
+        val urls = preferences.installedAddonUrls.first()
+        if (urls.isEmpty()) return@withContext emptyList()
+        val userNames = preferences.userSetNames.first()
+        val enabledByUrl = preferences.addonEnabledStates.first().mapKeys { (url, _) -> canonicalizeUrl(url) }
+        val resolved = coroutineScope {
+            urls.map { url ->
+                async {
+                    val canonical = canonicalizeUrl(url)
+                    val enabled = enabledByUrl[canonical] ?: true
+                    if (!enabled) {
+                        return@async getCachedManifest(canonical)
+                            ?.copy(enabled = false)
+                            ?: placeholderAddon(canonical, userNames, enabled = false)
+                    }
+                    (getCachedManifest(canonical) ?: when (val result = fetchAddon(url)) {
+                        is NetworkResult.Success -> result.data
+                        else -> placeholderAddon(canonical, userNames, enabled)
+                    }).copy(enabled = enabled)
+                }
+            }.awaitAll()
+        }
+        applyDisplayNames(resolved, userNames, enabledByUrl)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val installedAddonsFlow: kotlinx.coroutines.flow.StateFlow<List<Addon>> =
         combine(

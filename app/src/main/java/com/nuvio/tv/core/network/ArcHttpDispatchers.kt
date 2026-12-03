@@ -37,7 +37,11 @@ object ArcHttpDispatchers {
     }
 
     /** On 32-bit the plain API clients share one dispatcher; 64-bit keeps OkHttp's own per client. */
-    fun OkHttpClient.Builder.withSharedDispatcher(): OkHttpClient.Builder = apply { shared?.let { dispatcher(it) } }
+    fun OkHttpClient.Builder.withSharedDispatcher(): OkHttpClient.Builder = apply {
+        // AsafNuvio TV (from Lite 4ac7784fe / 4c30a0e33): on 64-bit, 12 requests per host instead of OkHttp's 5, so the
+        // many catalogs one add-on host serves load side by side instead of in a queue.
+        dispatcher(shared ?: Dispatcher().apply { maxRequestsPerHost = 12 })
+    }
 
     private fun newDispatcher(name: String): Dispatcher =
         if (is64Bit) Dispatcher() else Dispatcher(smallStackExecutor(name))

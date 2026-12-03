@@ -129,7 +129,7 @@ private fun PlaybackNavHost(
 
     val v2 = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
     // Keep destination overlap short: both populated screens otherwise draw through the whole transition.
-    val transitionMs = if (v2) 180 else NuvioMotion.tokens.durations.medium
+    val transitionMs = if (v2) 180 else NuvioMotion.tokens.durations.fast // AsafNuvio TV (from Lite d4e31662d): snappier
     NavHost(
         navController = navController,
         startDestination = startDestination,

@@ -667,6 +667,7 @@ class StreamRepositoryPluginIsolationTest {
 
         val addonRepository = mockk<AddonRepository>()
         every { addonRepository.getInstalledAddons() } returns flowOf(addons)
+        coEvery { addonRepository.getResolvedInstalledAddons() } returns addons
         coEvery { addonRepository.fetchAddon(addon.baseUrl) } returns NetworkResult.Success(addon)
 
         val pluginManager = mockk<PluginManager>(relaxed = true)
