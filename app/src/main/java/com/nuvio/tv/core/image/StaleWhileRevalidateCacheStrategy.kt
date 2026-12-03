@@ -41,7 +41,13 @@ class StaleWhileRevalidateCacheStrategy(
         private const val REVALIDATION_COOLDOWN_MS = 10L * 60 * 1000 // 10 min
         private const val REVALIDATION_MAX_REQUESTS = 8
         private val revalidatingUrls = ConcurrentHashMap.newKeySet<String>()
-        private val revalidatedAt = ConcurrentHashMap<String, Long>()
+        // AsafNuvio TV (from Lite 8e06213fd): bounded, browsing walks thousands of posters; dropping an old cooldown only
+        // allows one extra conditional request for an image long off screen.
+        private val revalidatedAt: MutableMap<String, Long> = java.util.Collections.synchronizedMap(
+            object : LinkedHashMap<String, Long>(64, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?): Boolean = size > 512
+            }
+        )
     }
 
     private val revalidationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

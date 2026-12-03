@@ -1276,6 +1276,7 @@ class TraktProgressService @Inject constructor(
             val snapshot = try {
                 progressDeferred.await()
             } catch (e: CancellationException) {
+                lastKnownActivityFingerprint = null // AsafNuvio TV (from Lite c9314033c): a cancelled refresh runs again next time
                 throw e
             } catch (e: Exception) {
                 logRefreshFailure("fetchAllProgressSnapshot failed, keeping existing snapshot", e)
