@@ -1,6 +1,9 @@
 package com.nuvio.tv.ui.util
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -89,3 +92,11 @@ fun TextDirection.toAbsoluteAlignment(): Alignment.Horizontal =
  * RTL layout, by wrapping it in LRM marks. Strings whose own content is RTL are returned unchanged.
  */
 fun String.keepLtr(): String = if (isContentRtl()) this else "\u200E$this\u200E"
+
+/**
+ * AsafNuvio TV (from Lite c760295eb / d491bd09e): [contentTextDirection] applied to this style, remembered, because a
+ * `copy` allocates a new SpanStyle and ParagraphStyle and list cards recompose on every focus move.
+ */
+@Composable
+fun TextStyle.directedFor(text: String): TextStyle =
+    remember(this, text) { copy(textDirection = text.contentTextDirection()) }

@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.screens.search
 
 import com.nuvio.tv.ui.v2.appearance.LocalV2Appearance
+import com.nuvio.tv.ui.util.directedFor
 import com.nuvio.tv.ui.v2.appearance.V2Atmosphere
 import com.nuvio.tv.ui.v2.components.nuvioControlSurface
 import com.nuvio.tv.ui.v2.components.nuvioGlass
@@ -442,9 +443,7 @@ private fun DiscoverDropdownPicker(
                 ) {
                     Text(
                         text = value,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            textDirection = value.contentTextDirection()
-                        ),
+                        style = MaterialTheme.typography.titleMedium.directedFor(value),
                         color = NuvioTheme.colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

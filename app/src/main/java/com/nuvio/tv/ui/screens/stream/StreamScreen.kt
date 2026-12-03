@@ -3,6 +3,7 @@
 package com.nuvio.tv.ui.screens.stream
 
 import com.nuvio.tv.core.util.TtffTrace
+import com.nuvio.tv.ui.util.directedFor
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -1379,14 +1380,13 @@ private fun StreamsList(
     }
 
     // Load more streams when scrolling near the bottom of the current page.
-    val lastVisibleIndex = remember(streamListState) {
-        androidx.compose.runtime.derivedStateOf {
+    // AsafNuvio TV (from Lite c760295eb): read through snapshotFlow, not in composition; the last visible index changes
+    // on every row the focus moves through, and observing it here recomposed the whole list each time.
+    LaunchedEffect(streamListState, streams.size) {
+        androidx.compose.runtime.snapshotFlow {
             streamListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        }
-    }
-    LaunchedEffect(lastVisibleIndex.value, streams.size) {
-        if (lastVisibleIndex.value >= streams.size - 20) {
-            onExpandStreams()
+        }.collect { lastVisibleIndex ->
+            if (lastVisibleIndex >= streams.size - 20) onExpandStreams()
         }
     }
 
@@ -1590,9 +1590,7 @@ private fun StreamCard(
                 Text(
                     text = streamName,
                     modifier = Modifier.align(streamName.contentTextDirection().toAbsoluteAlignment()),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        textDirection = streamName.contentTextDirection()
-                    ),
+                    style = MaterialTheme.typography.titleMedium.directedFor(streamName),
                     color = NuvioTheme.colors.TextPrimary
                 )
 
@@ -1600,9 +1598,7 @@ private fun StreamCard(
                     Text(
                         text = sourceName,
                         modifier = Modifier.align(sourceName.contentTextDirection().toAbsoluteAlignment()),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            textDirection = sourceName.contentTextDirection()
-                        ),
+                        style = MaterialTheme.typography.labelSmall.directedFor(sourceName),
                         color = NuvioTheme.extendedColors.textSecondary
                     )
                 }
@@ -1644,9 +1640,7 @@ private fun StreamCard(
                         Text(
                             text = description,
                             modifier = Modifier.align(description.contentTextDirection().toAbsoluteAlignment()),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                textDirection = description.contentTextDirection()
-                            ),
+                            style = MaterialTheme.typography.bodySmall.directedFor(description),
                             color = NuvioTheme.extendedColors.textSecondary
                         )
                     }
@@ -1689,9 +1683,7 @@ private fun StreamCard(
 
                     Text(
                         text = stream.addonName,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            textDirection = stream.addonName.contentTextDirection()
-                        ),
+                        style = MaterialTheme.typography.labelSmall.directedFor(stream.addonName),
                         color = NuvioTheme.extendedColors.textTertiary,
                         maxLines = 1
                     )

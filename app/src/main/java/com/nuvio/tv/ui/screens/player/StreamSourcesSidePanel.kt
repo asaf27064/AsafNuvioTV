@@ -410,14 +410,13 @@ internal fun StreamSourcesSidePanel(
                 else -> {
                     val lastKeyRepeatDispatchRef = remember { java.util.concurrent.atomic.AtomicLong(0L) }
 
-                    val lastVisibleIndex = remember(streamListState) {
-                        androidx.compose.runtime.derivedStateOf {
+                    // AsafNuvio TV (from Lite c760295eb): snapshotFlow, so focus moves don't recompose this panel over live video.
+                    val pageSize = uiState.sourceFilteredStreams.size
+                    LaunchedEffect(streamListState, pageSize) {
+                        androidx.compose.runtime.snapshotFlow {
                             streamListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        }
-                    }
-                    LaunchedEffect(lastVisibleIndex.value, uiState.sourceFilteredStreams.size) {
-                        if (lastVisibleIndex.value >= uiState.sourceFilteredStreams.size - 20) {
-                            onExpandStreams()
+                        }.collect { lastVisibleIndex ->
+                            if (lastVisibleIndex >= pageSize - 20) onExpandStreams()
                         }
                     }
 

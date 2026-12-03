@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.components
 
 import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.ui.util.directedFor
 import com.nuvio.tv.ui.util.contentTextDirection
 
 import androidx.compose.animation.core.Animatable
@@ -155,9 +156,7 @@ fun SourceStatusFilterChip(
         Text(
             text = name,
             modifier = Modifier.shimmer(isLoading),
-            style = MaterialTheme.typography.labelLarge.copy(
-                textDirection = name.contentTextDirection()
-            ),
+            style = MaterialTheme.typography.labelLarge.directedFor(name),
             color = textColor
         )
     }

@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.components
 
 import androidx.compose.ui.semantics.Role
+import com.nuvio.tv.ui.util.directedFor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -420,9 +421,7 @@ private fun HeroCarouselSlide(
             item.description?.takeIf { it.isNotBlank() }?.let { description ->
                 AutoScrollingText(
                     text = description,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        textDirection = description.contentTextDirection()
-                    ),
+                    style = MaterialTheme.typography.bodyMedium.directedFor(description),
                     color = NuvioTheme.colors.TextPrimary,
                     maxLines = 4,
                     autoScrollEnabled = descriptionAutoScrollEnabled,
