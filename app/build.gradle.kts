@@ -135,7 +135,7 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.nuvio.tv"
+        applicationId = "il.asafnuvio.tv" // AsafNuvio TV: its own id, installs next to the official Nuvio
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
@@ -181,8 +181,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioTV\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"asaf27064\"") // AsafNuvio TV updates from its own releases
+        buildConfigField("String", "GITHUB_REPO", "\"AsafNuvioTV\"")
     }
 
     flavorDimensions += "distribution"
