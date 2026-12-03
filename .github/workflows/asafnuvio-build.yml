@@ -79,7 +79,22 @@ jobs:
           python3 native/usenet/scripts/fetch_prebuilts.py
           python3 native/usenet/scripts/check_prebuilts.py
 
+      - name: TDLib (prebuilt libtdjson, pinned)
+        run: |
+          set -euo pipefail
+          # Telegram's TDLib 1.8.65 built for Android by up9cloud/android-libtdjson (MIT). Checksum pinned.
+          curl -sSL -o "${RUNNER_TEMP}/tdlib.tar.gz" https://github.com/up9cloud/android-libtdjson/releases/download/v1.8.65/jniLibs.tar.gz
+          echo "eb777d3e7baedeb02871c691b2090daa1bc51baf9215a81bc55bf54edb76df2b  ${RUNNER_TEMP}/tdlib.tar.gz" | sha256sum -c -
+          tar xzf "${RUNNER_TEMP}/tdlib.tar.gz" -C "${RUNNER_TEMP}"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            mkdir -p "app/src/main/jniLibs/${abi}"
+            cp "${RUNNER_TEMP}/jniLibs/${abi}/libtdjson.so" "app/src/main/jniLibs/${abi}/"
+          done
+
       - name: Build
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: ./gradlew :app:assembleFullRelease --stacktrace
 
       - name: Keep the APKs

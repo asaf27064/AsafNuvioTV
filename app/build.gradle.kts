@@ -200,6 +200,10 @@ android {
         buildConfigField("String", "PREMIUMIZE_CLIENT_ID", "\"${localProperties.getProperty("PREMIUMIZE_CLIENT_ID", "")}\"")
         buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
 
+        // AsafNuvio TV: Telegram (TDLib) app credentials, from the CI secrets TELEGRAM_API_ID / TELEGRAM_API_HASH only.
+        buildConfigField("int", "TELEGRAM_API_ID", (env("TELEGRAM_API_ID")?.trim()?.takeIf { it.matches(Regex("[0-9]{1,10}")) } ?: "0"))
+        buildConfigField("String", "TELEGRAM_API_HASH", "\"${env("TELEGRAM_API_HASH")?.trim()?.takeIf { it.matches(Regex("[0-9a-fA-F]{32}")) } ?: ""}\"")
+
         // AsafNuvio TV (on Nuvio Arc): updates from its own releases, pre-releases included.
         buildConfigField("String", "GITHUB_OWNER", "\"asaf27064\"")
         buildConfigField("String", "GITHUB_REPO", "\"AsafNuvioTV\"")
