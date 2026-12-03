@@ -108,7 +108,8 @@ class StreamRepositoryImpl @Inject constructor(
     private val usenetSourceSettings: UsenetSourceSettings,
     private val builtInUsenetService: dagger.Lazy<BuiltInUsenetService>,
     private val serverStreams: ServerStreams,
-    private val playerSettingsDataStore: PlayerSettingsDataStore
+    private val playerSettingsDataStore: PlayerSettingsDataStore,
+    private val telegramStreams: com.nuvio.tv.asafnuvio.telegram.TelegramStreams
 ) : StreamRepository {
 
     /**
@@ -256,7 +257,8 @@ class StreamRepositoryImpl @Inject constructor(
                     serverSources = if (continuePluginOnly) {
                         emptyList()
                     } else {
-                        serverStreams.sources(type, videoId, season, episode, forceRefresh)
+                        serverStreams.sources(type, videoId, season, episode, forceRefresh) +
+                            if (isNativeServerRequest) emptyList() else telegramStreams.sources(type, videoId, season, episode)
                     },
                     priorityBingeGroup = priorityBingeGroup,
                     preferredPluginOnly = preferredPluginOnly,

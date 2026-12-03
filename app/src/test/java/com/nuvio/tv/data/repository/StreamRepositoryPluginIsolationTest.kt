@@ -717,6 +717,9 @@ class StreamRepositoryPluginIsolationTest {
                 serverStreams = serverStreams,
                 playerSettingsDataStore = mockk {
                     every { playerSettings } returns flowOf(com.nuvio.tv.data.local.PlayerSettings())
+                },
+                telegramStreams = mockk {
+                    every { sources(any(), any(), any(), any()) } returns emptyList()
                 }
             ),
             api = api,

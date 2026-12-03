@@ -1,0 +1,272 @@
+package com.nuvio.tv.asafnuvio.telegram
+
+import android.content.Context
+import com.nuvio.tv.core.tmdb.TmdbService
+import com.nuvio.tv.data.mediaserver.ServerStreamSource
+import com.nuvio.tv.data.remote.api.TmdbApi
+import com.nuvio.tv.domain.model.Stream
+import com.nuvio.tv.domain.model.StreamBehaviorHints
+import com.nuvio.tv.domain.repository.MetaRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * AsafNuvio TV: sources from the viewer's own Telegram.
+ *
+ * Searches every chat, group and channel the viewer is in for videos and video files named after the title
+ * (Hebrew, English and original names), keeps the ones that really are this movie or this episode, and
+ * offers them as sources that play through [TgStreamServer].
+ */
+@Singleton
+class TelegramStreams @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val metaRepository: MetaRepository,
+    private val tmdbService: TmdbService,
+    private val tmdbApi: TmdbApi
+) {
+    private val chatTitles = ConcurrentHashMap<Long, String>()
+    private val names = object : LinkedHashMap<String, TitleNames>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TitleNames>) = size > 64
+    }
+
+    /** One "Telegram" source when this device is signed in to Telegram; none otherwise. */
+    fun sources(type: String, videoId: String, season: Int?, episode: Int?): List<ServerStreamSource> {
+        if (!TdClient.available() || !TdClient.hasSession(context)) return emptyList()
+        if (!videoId.startsWith("tt") && !videoId.startsWith("tmdb:")) return emptyList()
+        return listOf(ServerStreamSource(SOURCE_NAME, preferred = false) { search(type, videoId, season, episode) })
+    }
+
+    private suspend fun search(type: String, videoId: String, season: Int?, episode: Int?): List<Stream> {
+        if (!TdClient.ensureReady(context)) return emptyList()
+        val series = type == "series" || type == "tv"
+        val position = videoId.split(':').let { parts ->
+            if (parts.size >= 3) parts[parts.size - 2].toIntOrNull() to parts.last().toIntOrNull() else null to null
+        }
+        val s = season ?: position.first
+        val e = episode ?: position.second
+        if (series && (s == null || e == null)) return emptyList()
+        val title = titleNames(type, videoId) ?: return emptyList()
+
+        val found = withTimeoutOrNull(SEARCH_BUDGET_MS) {
+            coroutineScope {
+                title.queries.flatMap { q -> FILTERS.map { f -> async { runCatching { searchAll(q, f, if (series) 2 else 1) }.getOrDefault(emptyList()) } } }
+                    .awaitAll()
+                    .flatten()
+            }
+        }.orEmpty()
+
+        val seen = HashSet<String>()
+        return found
+            .mapNotNull { message -> candidate(message) }
+            .filter { c -> seen.add(c.uniqueId) }
+            .filter { c -> matches(c.text, title, series, s, e) }
+            .sortedWith(compareByDescending<Candidate> { it.qualityValue }.thenByDescending { it.size })
+            .take(MAX_RESULTS)
+            .map { c -> toStream(c) }
+    }
+
+    private suspend fun searchAll(query: String, filter: String, pages: Int): List<JsonObject> {
+        val out = ArrayList<JsonObject>()
+        var offset = ""
+        repeat(pages) {
+            val answer = TdClient.request(buildJsonObject {
+                put("@type", "searchMessages")
+                put("chat_list", buildJsonObject { put("@type", "chatListMain") })
+                put("query", query)
+                put("offset", offset)
+                put("limit", 100)
+                put("filter", buildJsonObject { put("@type", filter) })
+                put("chat_type_filter", JsonNull)
+                put("min_date", 0)
+                put("max_date", 0)
+            }, timeoutMs = SEARCH_BUDGET_MS)
+            answer["messages"]?.jsonArray?.forEach { out += it.jsonObject }
+            offset = answer["next_offset"].str().orEmpty()
+            if (offset.isEmpty()) return out
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ what a message holds
+
+    private class Candidate(
+        val chatId: Long,
+        val fileId: Int,
+        val uniqueId: String,
+        val fileName: String,
+        val text: String,
+        val size: Long,
+        val quality: String?,
+        val qualityValue: Int
+    )
+
+    private fun candidate(message: JsonObject): Candidate? {
+        val content = message["content"]?.jsonObject ?: return null
+        val chatId = message["chat_id"].str()?.toLongOrNull() ?: return null
+        val caption = content["caption"]?.jsonObject?.get("text").str().orEmpty()
+        val media: JsonObject
+        val file: JsonObject
+        var height = 0
+        when (content["@type"].str()) {
+            "messageVideo" -> {
+                media = content["video"]?.jsonObject ?: return null
+                file = media["video"]?.jsonObject ?: return null
+                height = media["height"].str()?.toIntOrNull() ?: 0
+            }
+            "messageDocument" -> {
+                media = content["document"]?.jsonObject ?: return null
+                file = media["document"]?.jsonObject ?: return null
+                val mime = media["mime_type"].str().orEmpty()
+                val ext = media["file_name"].str().orEmpty().substringAfterLast('.', "").lowercase()
+                if (!mime.startsWith("video/") && ext !in VIDEO_EXTENSIONS) return null
+            }
+            else -> return null
+        }
+        val fileName = media["file_name"].str().orEmpty()
+        val fileId = file["id"].str()?.toIntOrNull() ?: return null
+        val size = file["size"].str()?.toLongOrNull()?.takeIf { it > 0 } ?: file["expected_size"].str()?.toLongOrNull() ?: 0L
+        if (size in 1 until MIN_SIZE_BYTES) return null // trailers, clips and samples
+        val uniqueId = file["remote"]?.jsonObject?.get("unique_id").str().orEmpty().ifEmpty { "$chatId:$fileId" }
+        val text = "$fileName\n$caption"
+        val (quality, value) = qualityOf(text, height)
+        return Candidate(chatId, fileId, uniqueId, fileName, text, size, quality, value)
+    }
+
+    private suspend fun toStream(c: Candidate): Stream {
+        val chat = chatTitle(c.chatId)
+        val name = c.fileName.ifBlank { c.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(80) }
+        return Stream(
+            name = listOfNotNull(SOURCE_NAME, c.quality).joinToString(" "),
+            title = null,
+            description = listOf(name, chat).filter { it.isNotBlank() }.joinToString("\n"),
+            url = TgStreamServer.urlFor(context, c.fileId, c.fileName.ifBlank { "video.mp4" }),
+            ytId = null,
+            infoHash = null,
+            fileIdx = null,
+            externalUrl = null,
+            behaviorHints = StreamBehaviorHints(
+                notWebReady = null,
+                bingeGroup = "asafnuvio-telegram-${c.quality ?: "sd"}",
+                countryWhitelist = null,
+                proxyHeaders = null,
+                videoSize = c.size.takeIf { it > 0 },
+                filename = c.fileName.ifBlank { null }
+            ),
+            addonName = SOURCE_NAME,
+            addonLogo = null,
+            quality = c.quality,
+            qualityValue = c.qualityValue
+        )
+    }
+
+    private suspend fun chatTitle(chatId: Long): String = chatTitles[chatId] ?: runCatching {
+        TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) })["title"].str().orEmpty()
+    }.getOrDefault("").also { chatTitles[chatId] = it }
+
+    // ------------------------------------------------------------------ the title's names
+
+    private class TitleNames(val names: List<String>, val year: Int?) {
+        val queries: List<String> = names.take(3)
+        val normalized: List<String> = names.map(::normalize).filter { it.length >= 2 }.distinct()
+    }
+
+    private suspend fun titleNames(type: String, videoId: String): TitleNames? {
+        val parentId = videoId.split(':').let { if (it[0] == "tmdb") it.take(2).joinToString(":") else it[0] }
+        val key = "$type:$parentId"
+        synchronized(names) { names[key] }?.let { return it }
+        val meta = metaRepository.getCachedMeta(type, parentId)
+        val collected = LinkedHashSet<String>()
+        var year: Int? = meta?.releaseInfo?.let { YEAR.find(it)?.value?.toIntOrNull() }
+        val tmdbId = runCatching { tmdbService.ensureTmdbId(videoId, type, meta?.imdbId) }.getOrNull()?.toIntOrNull()
+        if (tmdbId != null) {
+            val key2 = tmdbService.apiKey()
+            for (language in listOf("he-IL", "en-US")) {
+                val details = runCatching {
+                    if (type == "movie") tmdbApi.getMovieDetails(tmdbId, key2, language).body()
+                    else tmdbApi.getTvDetails(tmdbId, key2, language).body()
+                }.getOrNull() ?: continue
+                (details.title ?: details.name)?.let(collected::add)
+                if (language == "en-US") (details.originalTitle ?: details.originalName)?.let(collected::add)
+                year = year ?: (details.releaseDate ?: details.firstAirDate)?.take(4)?.toIntOrNull()
+            }
+        }
+        meta?.name?.let(collected::add)
+        val usable = collected.map { it.trim() }.filter { it.length >= 2 && (HEBREW.containsMatchIn(it) || LATIN.containsMatchIn(it)) }
+        if (usable.isEmpty()) return null
+        return TitleNames(usable.distinctBy(::normalize), year).also { synchronized(names) { names[key] = it } }
+    }
+
+    // ------------------------------------------------------------------ is it this movie / episode?
+
+    private fun matches(rawText: String, title: TitleNames, series: Boolean, season: Int?, episode: Int?): Boolean {
+        val text = " ${normalize(rawText)} "
+        if (title.normalized.none { text.contains(" $it ") }) return false
+        if (series) return episodeMatches(text, season ?: return false, episode ?: return false)
+        if (EPISODE_MARK.containsMatchIn(text)) return false
+        val year = title.year ?: return true
+        val years = YEAR.findAll(text).mapNotNull { it.value.toIntOrNull() }.filter { it in 1920..2100 }.toList()
+        return years.isEmpty() || years.any { kotlin.math.abs(it - year) <= 1 }
+    }
+
+    private fun episodeMatches(text: String, season: Int, episode: Int): Boolean {
+        val s = season.toString()
+        val e = episode.toString()
+        val exact = listOf(
+            Regex("""(?<![a-z0-9])s0*$s\s*e0*$e(?![0-9])"""),
+            Regex("""(?<![0-9])0*${s}x0*$e(?![0-9])"""),
+            Regex("""עונה\s*0*$s(?![0-9]).{0,20}?פרק\s*0*$e(?![0-9])"""),
+            Regex("""(?<![א-ת])ע\s*0*$s\s*פ\s*0*$e(?![0-9])""")
+        )
+        if (exact.any { it.containsMatchIn(text) }) return true
+        // "פרק 5" / "episode 5" with no season named: only for season 1.
+        val anySeason = Regex("""(?<![a-z0-9])s[0-9]{1,2}\s*e[0-9]|עונה\s*[0-9]|(?<![0-9])[0-9]{1,2}x[0-9]{1,3}(?![0-9])""")
+        if (season == 1 && !anySeason.containsMatchIn(text)) {
+            return Regex("""(?<![a-zא-ת])(?:פרק|episode|ep|e)\s*0*$e(?![0-9])""").containsMatchIn(text)
+        }
+        return false
+    }
+
+    private fun qualityOf(text: String, height: Int): Pair<String?, Int> {
+        val t = text.lowercase(Locale.ROOT)
+        return when {
+            height >= 1800 || "2160p" in t || Regex("""(?<![a-z0-9])4k(?![a-z0-9])""").containsMatchIn(t) -> "4K" to 2160
+            height >= 1000 || "1080p" in t -> "1080p" to 1080
+            height >= 700 || "720p" in t -> "720p" to 720
+            height >= 460 || "480p" in t -> "480p" to 480
+            else -> null to -1
+        }
+    }
+
+    companion object {
+        const val SOURCE_NAME = "Telegram"
+        private const val SEARCH_BUDGET_MS = 15_000L
+        private const val MAX_RESULTS = 40
+        private const val MIN_SIZE_BYTES = 40L * 1024 * 1024
+        private val FILTERS = listOf("searchMessagesFilterVideo", "searchMessagesFilterDocument")
+        private val VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "m4v", "ts", "webm", "mov", "wmv")
+        private val YEAR = Regex("""(?<![0-9])(19|20)[0-9]{2}(?![0-9])""")
+        private val HEBREW = Regex("""[א-ת]""")
+        private val LATIN = Regex("""[A-Za-z]""")
+        private val EPISODE_MARK = Regex("""(?<![a-z0-9])s[0-9]{1,2}\s*e[0-9]{1,3}(?![0-9])|עונה\s*[0-9]+.{0,20}?פרק""")
+        private val NIQQUD = Regex("""[֑-ׇ]""")
+        private val SEPARATORS = Regex("""[\s._\-–—\[\](){}+,:;'"!?/\\|׳״`~@#&*=<>]+""")
+
+        internal fun normalize(s: String): String =
+            NIQQUD.replace(s.lowercase(Locale.ROOT), "")
+                .replace(SEPARATORS, " ")
+                .trim()
+    }
+}
