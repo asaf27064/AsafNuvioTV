@@ -72,7 +72,8 @@ class StreamRepositoryImpl @Inject constructor(
     private val localDebridAvailabilityService: LocalDebridAvailabilityService,
     private val usenetSourceSettings: UsenetSourceSettings,
     private val builtInUsenetService: BuiltInUsenetService,
-    private val serverStreams: ServerStreams
+    private val serverStreams: ServerStreams,
+    private val telegramStreams: com.nuvio.tv.asafnuvio.telegram.TelegramStreams
 ) : StreamRepository {
     private val streamSearchSessions = StreamSearchSessionCache()
     private val localPluginSearchPaused = MutableStateFlow(false)
@@ -146,7 +147,8 @@ class StreamRepositoryImpl @Inject constructor(
                     serverSources = if (continuePluginOnly) {
                         emptyList()
                     } else {
-                        serverStreams.sources(type, videoId, season, episode, forceRefresh)
+                        serverStreams.sources(type, videoId, season, episode, forceRefresh) +
+                            if (isNativeServerRequest) emptyList() else telegramStreams.sources(type, videoId, season, episode)
                     },
                     priorityBingeGroup = priorityBingeGroup,
                     preferredPluginOnly = preferredPluginOnly,

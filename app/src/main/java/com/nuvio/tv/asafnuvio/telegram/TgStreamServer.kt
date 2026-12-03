@@ -1,0 +1,292 @@
+package com.nuvio.tv.asafnuvio.telegram
+
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.RandomAccessFile
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URLEncoder
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * AsafNuvio TV: plays a Telegram file in the ordinary player.
+ *
+ * A small HTTP server on 127.0.0.1 answers Range requests from TDLib: it asks TDLib to download from the
+ * requested byte (highest priority, to the end of the file, so it reads ahead by itself), and hands bytes
+ * to the player as soon as they are on disk. A seek opens a new request and moves TDLib's download there.
+ * Only this app can use it: every address carries a random key kept on this device.
+ */
+object TgStreamServer {
+    private const val TAG = "AsafNuvioTgStream"
+    private const val PREFERRED_PORT = 47913
+    private const val CHUNK = 512 * 1024
+    private const val IDLE_CANCEL_MS = 30_000L
+    private const val WAIT_STEP_MS = 400L
+    private const val STALL_LIMIT_MS = 60_000L
+
+    @Volatile private var socket: ServerSocket? = null
+    private lateinit var key: String
+    private lateinit var appContext: Context
+    private val workers = Executors.newCachedThreadPool { r -> Thread(r, "tg-stream").apply { isDaemon = true } }
+    private val timer = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "tg-stream-idle").apply { isDaemon = true } }
+    private val readers = ConcurrentHashMap<Int, AtomicInteger>()
+    private val idleCancels = ConcurrentHashMap<Int, ScheduledFuture<*>>()
+    private val signals = ConcurrentHashMap<Int, Object>()
+    @Volatile private var lastTidy = 0L
+
+    /** Wakes readers waiting for bytes when TDLib reports progress. */
+    internal fun onFileUpdate(file: JsonObject) {
+        val id = file["id"].str()?.toIntOrNull() ?: return
+        signals[id]?.let { lock -> synchronized(lock) { lock.notifyAll() } }
+    }
+
+    /** The player's address for a Telegram file. */
+    fun urlFor(context: Context, fileId: Int, fileName: String): String {
+        val port = ensureStarted(context)
+        val safeName = URLEncoder.encode(fileName.ifBlank { "video" }, "UTF-8").replace("+", "%20")
+        return "http://127.0.0.1:$port/tg/$key/$fileId/$safeName"
+    }
+
+    @Synchronized
+    private fun ensureStarted(context: Context): Int {
+        socket?.takeIf { !it.isClosed }?.let { return it.localPort }
+        appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences("asafnuvio", Context.MODE_PRIVATE)
+        key = prefs.getString("tg_stream_key", null) ?: ByteArray(16)
+            .also { SecureRandom().nextBytes(it) }
+            .joinToString("") { "%02x".format(it) }
+            .also { prefs.edit().putString("tg_stream_key", it).apply() }
+        val loopback = InetAddress.getByName("127.0.0.1")
+        // A steady port keeps addresses saved for resuming valid after the app restarts.
+        val server = runCatching { ServerSocket(PREFERRED_PORT, 32, loopback) }.getOrElse { ServerSocket(0, 32, loopback) }
+        socket = server
+        Thread({
+            while (!server.isClosed) {
+                val client = try { server.accept() } catch (e: IOException) { break }
+                workers.execute { handle(client) }
+            }
+        }, "tg-stream-accept").apply { isDaemon = true; start() }
+        return server.localPort
+    }
+
+    private fun handle(client: Socket) {
+        client.use { s ->
+            s.tcpNoDelay = true
+            s.soTimeout = 30_000
+            val input = s.getInputStream()
+            val out = BufferedOutputStream(s.getOutputStream(), 256 * 1024)
+            try {
+                val requestLine = readLine(input) ?: return
+                val headers = mutableMapOf<String, String>()
+                while (true) {
+                    val line = readLine(input) ?: return
+                    if (line.isEmpty()) break
+                    val colon = line.indexOf(':')
+                    if (colon > 0) headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
+                }
+                val parts = requestLine.split(' ')
+                val method = parts.getOrNull(0).orEmpty()
+                val path = parts.getOrNull(1).orEmpty().substringBefore('?').split('/').filter { it.isNotEmpty() }
+                if (method != "GET" && method != "HEAD") return status(out, 405, "Method Not Allowed")
+                if (path.size < 3 || path[0] != "tg" || path[1] != key) return status(out, 404, "Not Found")
+                val fileId = path[2].toIntOrNull() ?: return status(out, 404, "Not Found")
+                serve(fileId, path.getOrNull(3).orEmpty(), headers["range"], method == "HEAD", out)
+            } catch (_: IOException) {
+                // The player closed the connection (a seek, or playback stopped).
+            } catch (t: Throwable) {
+                Log.w(TAG, "stream failed: ${t.javaClass.simpleName}")
+                runCatching { status(out, 502, "Bad Gateway") }
+            }
+        }
+    }
+
+    private fun serve(fileId: Int, name: String, range: String?, headOnly: Boolean, out: OutputStream) {
+        val info = runBlocking { TdClient.request(buildJsonObject { put("@type", "getFile"); put("file_id", fileId) }) }
+        val size = info.long("size").takeIf { it > 0 } ?: info.long("expected_size")
+        if (size <= 0) return status(out, 404, "Not Found")
+
+        var start = 0L
+        var end = size - 1
+        val ranged = range?.startsWith("bytes=") == true
+        if (ranged) {
+            val spec = range!!.removePrefix("bytes=").substringBefore(',').trim()
+            val a = spec.substringBefore('-').trim()
+            val b = spec.substringAfter('-', "").trim()
+            if (a.isEmpty()) {
+                start = (size - (b.toLongOrNull() ?: 0L)).coerceAtLeast(0)
+            } else {
+                start = a.toLongOrNull() ?: 0L
+                b.toLongOrNull()?.let { end = minOf(it, size - 1) }
+            }
+            if (start >= size || start > end) {
+                write(out, "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */$size\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                return
+            }
+        }
+        val length = end - start + 1
+        val head = StringBuilder()
+            .append(if (ranged) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
+            .append("Content-Type: ").append(mimeOf(name)).append("\r\n")
+            .append("Accept-Ranges: bytes\r\n")
+            .append("Content-Length: ").append(length).append("\r\n")
+            .apply { if (ranged) append("Content-Range: bytes ").append(start).append('-').append(end).append('/').append(size).append("\r\n") }
+            .append("Connection: close\r\n\r\n")
+        write(out, head.toString())
+        if (headOnly) { out.flush(); return }
+
+        beginReading(fileId)
+        try {
+            pump(fileId, start, end, out)
+        } finally {
+            endReading(fileId)
+        }
+    }
+
+    private fun pump(fileId: Int, start: Long, end: Long, out: OutputStream) {
+        val lock = signals.getOrPut(fileId) { Object() }
+        var file = download(fileId, start)
+        var pos = start
+        var raf: RandomAccessFile? = null
+        val buffer = ByteArray(CHUNK)
+        var waitedMs = 0L
+        try {
+            while (pos <= end) {
+                val ready = runBlocking {
+                    TdClient.request(buildJsonObject {
+                        put("@type", "getFileDownloadedPrefixSize"); put("file_id", fileId); put("offset", pos)
+                    })
+                }.long("size")
+                if (ready <= 0) {
+                    if (waitedMs >= STALL_LIMIT_MS) throw IOException("Telegram download stalled")
+                    // TDLib may have moved to another reader's offset or stopped: ask again for ours.
+                    if (waitedMs > 0 && waitedMs % 4_000 < WAIT_STEP_MS) file = download(fileId, pos)
+                    synchronized(lock) { lock.wait(WAIT_STEP_MS) }
+                    waitedMs += WAIT_STEP_MS
+                    continue
+                }
+                waitedMs = 0
+                var reader = raf
+                if (reader == null) {
+                    var path = file.localPath()
+                    if (path.isEmpty()) {
+                        file = runBlocking { TdClient.request(buildJsonObject { put("@type", "getFile"); put("file_id", fileId) }) }
+                        path = file.localPath()
+                    }
+                    if (path.isEmpty()) { synchronized(lock) { lock.wait(WAIT_STEP_MS) }; continue }
+                    reader = RandomAccessFile(File(path), "r")
+                    raf = reader
+                }
+                val want = minOf(ready, end - pos + 1, CHUNK.toLong()).toInt()
+                reader.seek(pos)
+                val n = reader.read(buffer, 0, want)
+                if (n <= 0) { synchronized(lock) { lock.wait(WAIT_STEP_MS) }; continue }
+                out.write(buffer, 0, n)
+                pos += n
+            }
+            out.flush()
+        } finally {
+            runCatching { raf?.close() }
+        }
+    }
+
+    /** Starts (or moves) TDLib's download of [fileId] to [offset], to the end of the file. */
+    private fun download(fileId: Int, offset: Long): JsonObject = runBlocking {
+        TdClient.request(buildJsonObject {
+            put("@type", "downloadFile")
+            put("file_id", fileId)
+            put("priority", 32)
+            put("offset", offset)
+            put("limit", 0)
+            put("synchronous", false)
+        })
+    }
+
+    private fun beginReading(fileId: Int) {
+        idleCancels.remove(fileId)?.cancel(false)
+        val count = readers.getOrPut(fileId) { AtomicInteger() }.incrementAndGet()
+        if (count == 1) tidyCache()
+    }
+
+    /** When nobody has read a file for a while (playback stopped), stop downloading it. */
+    private fun endReading(fileId: Int) {
+        val left = readers[fileId]?.decrementAndGet() ?: 0
+        if (left > 0) return
+        idleCancels[fileId] = timer.schedule({
+            if ((readers[fileId]?.get() ?: 0) == 0) {
+                TdClient.send(buildJsonObject { put("@type", "cancelDownloadFile"); put("file_id", fileId); put("only_if_pending", false) })
+                idleCancels.remove(fileId)
+            }
+        }, IDLE_CANCEL_MS, TimeUnit.MILLISECONDS)
+    }
+
+    /** Keeps Telegram's video cache within a third of the free space (at most 3 GB), oldest files first. */
+    private fun tidyCache() {
+        val now = System.currentTimeMillis()
+        if (now - lastTidy < 10 * 60_000L) return
+        lastTidy = now
+        val free = runCatching { appContext.cacheDir.usableSpace }.getOrDefault(0L)
+        val limit = (free / 3).coerceIn(500L * 1024 * 1024, 3L * 1024 * 1024 * 1024)
+        TdClient.send(buildJsonObject {
+            put("@type", "optimizeStorage")
+            put("size", limit)
+            put("ttl", 3 * 24 * 3600)
+            put("count", -1)
+            put("immunity_delay", 3600)
+            put("file_types", JsonArray(listOf(
+                buildJsonObject { put("@type", "fileTypeVideo") },
+                buildJsonObject { put("@type", "fileTypeDocument") }
+            )))
+            put("chat_ids", JsonArray(emptyList()))
+            put("exclude_chat_ids", JsonArray(emptyList()))
+            put("return_deleted_file_statistics", false)
+            put("chat_limit", 0)
+        })
+    }
+
+    private fun mimeOf(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+        "mkv" -> "video/x-matroska"
+        "webm" -> "video/webm"
+        "avi" -> "video/x-msvideo"
+        "ts" -> "video/mp2t"
+        "mov" -> "video/quicktime"
+        else -> "video/mp4"
+    }
+
+    private fun status(out: OutputStream, code: Int, text: String) {
+        write(out, "HTTP/1.1 $code $text\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        out.flush()
+    }
+
+    private fun write(out: OutputStream, text: String) = out.write(text.toByteArray(Charsets.ISO_8859_1))
+
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val c = input.read()
+            if (c < 0) return if (sb.isEmpty()) null else sb.toString()
+            if (c == '\n'.code) return sb.toString().trimEnd('\r')
+            if (sb.length > 8192) throw IOException("header too long")
+            sb.append(c.toChar())
+        }
+    }
+
+    private fun JsonObject.long(name: String): Long = this[name].str()?.toLongOrNull() ?: 0L
+    private fun JsonObject.localPath(): String = this["local"]?.jsonObject?.get("path").str().orEmpty()
+}

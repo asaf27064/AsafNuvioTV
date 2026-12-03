@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -63,6 +64,21 @@ object TdClient {
 
     fun available(): Boolean = BuildConfig.TELEGRAM_API_ID != 0 && BuildConfig.TELEGRAM_API_HASH.isNotEmpty()
 
+    /** True when this device has signed in to Telegram before (TDLib keeps its database). */
+    fun hasSession(context: Context): Boolean = File(context.applicationContext.filesDir, "tdlib/td.binlog").exists()
+
+    /** Starts a saved session if needed and waits until it is signed in; false when there is none. */
+    suspend fun ensureReady(context: Context, timeoutMs: Long = 6_000): Boolean {
+        if (!available()) return false
+        if (auth.value is TgAuth.Ready) return true
+        if (!hasSession(context)) return false
+        start(context)
+        val settled = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+            auth.first { it is TgAuth.Ready || it == TgAuth.NeedLogin || it is TgAuth.Qr || it is TgAuth.Password || it is TgAuth.Error }
+        }
+        return settled is TgAuth.Ready
+    }
+
     /** Starts TDLib once; the sign-in state follows in [auth]. Safe to call again. */
     @Synchronized
     fun start(context: Context) {
@@ -89,6 +105,7 @@ object TdClient {
             }
             when (obj.type()) {
                 "updateAuthorizationState" -> obj["authorization_state"]?.jsonObject?.let(::onAuthorizationState)
+                "updateFile" -> obj["file"]?.jsonObject?.let(TgStreamServer::onFileUpdate)
             }
             _updates.tryEmit(obj)
         }
