@@ -252,7 +252,11 @@ object ArcDns : Dns {
     fun init(context: Context) {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = p
-        apply(DnsChoice(DnsService.fromId(p.getString(KEY_SERVICE, null)), p.getString(KEY_CUSTOM_URL, null).orEmpty()))
+        // AsafNuvio TV: encrypted DNS (Cloudflare) until the viewer chooses otherwise: some Israeli home providers block
+        // add-on and debrid hosts at their DNS. A service that cannot be reached falls back to the system lookup.
+        val saved = p.getString(KEY_SERVICE, null)
+        val service = if (saved == null) DnsService.CLOUDFLARE else DnsService.fromId(saved)
+        apply(DnsChoice(service, p.getString(KEY_CUSTOM_URL, null).orEmpty()))
     }
 
     fun set(choice: DnsChoice) {
