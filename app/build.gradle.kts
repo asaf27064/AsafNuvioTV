@@ -133,12 +133,12 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.nuvio.tv.test"
+        applicationId = "il.asafnuvio.tv" // AsafNuvio TV: its own id, installs next to the official Nuvio
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = providers.gradleProperty("arcVersionCode").orNull?.toIntOrNull() ?: 1568
-        versionName = providers.gradleProperty("arcVersionName").orNull ?: "1.1.0-nt.9.2"
+        versionCode = 1568 // AsafNuvio TV: literal, so CI can stamp its own (Arc reads arcVersionCode)
+        versionName = "1.2.0-arc.4"
         // Optional -PnuvioAppIdSuffix=.name installs a local test build next to the main app.
         providers.gradleProperty("nuvioAppIdSuffix").orNull?.takeIf { it.isNotBlank() }?.let {
             applicationIdSuffix = it
@@ -200,10 +200,10 @@ android {
         buildConfigField("String", "PREMIUMIZE_CLIENT_ID", "\"${localProperties.getProperty("PREMIUMIZE_CLIENT_ID", "")}\"")
         buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
 
-        // One beta stream for this fork, including GitHub prereleases.
-        buildConfigField("String", "GITHUB_OWNER", "\"ysosrs123\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioTV-Fork\"")
-        buildConfigField("String", "GITHUB_REPO_NEW_NAME", "\"Nuvio-Arc\"")
+        // AsafNuvio TV (on Nuvio Arc): updates from its own releases, pre-releases included.
+        buildConfigField("String", "GITHUB_OWNER", "\"asaf27064\"")
+        buildConfigField("String", "GITHUB_REPO", "\"AsafNuvioTV\"")
+        buildConfigField("String", "GITHUB_REPO_NEW_NAME", "\"AsafNuvioTV\"")
         buildConfigField("boolean", "UPDATE_CHECK_ENABLED", "true")
     }
 
