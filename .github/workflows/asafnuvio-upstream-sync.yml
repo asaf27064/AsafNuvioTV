@@ -68,11 +68,7 @@ jobs:
           head=$(git rev-parse --short arc/main)
           git push -f origin arc/main:refs/heads/sync/arc
           log=$(git log --no-merges --pretty='- %s (%h)' arc-base..arc/main | head -60)
-          body=$(printf 'What is new in Nuvio Arc (main, %s): %s commits.
-
-%s
-
-Merge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "$head" "$new" "$log")
+          body=$(printf 'What is new in Nuvio Arc (main, %s): %s commits.\n\n%s\n\nMerge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "$head" "$new" "$log")
           if gh pr view sync/arc --repo "${GITHUB_REPOSITORY}" --json state --jq .state 2>/dev/null | grep -q OPEN; then
             gh pr edit sync/arc --repo "${GITHUB_REPOSITORY}" --title "Nuvio Arc: ${new} new commits" --body "$body"
           else
