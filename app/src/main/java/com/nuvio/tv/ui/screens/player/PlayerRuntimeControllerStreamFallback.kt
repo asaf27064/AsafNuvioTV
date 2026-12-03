@@ -25,6 +25,15 @@ internal fun PlayerRuntimeController.beginStreamFallbackSession(stream: Stream, 
             isUnplayable = { unplayable.contains(it) },
             messages = com.nuvio.tv.core.player.streamFallbackMessages(context)
         )
+    } else if (com.nuvio.tv.asafnuvio.AsafNuvioFallback.enabled(context)) {
+        // AsafNuvio TV: direct sources fall back to the next direct source too.
+        StreamFallbackSession(
+            stream, streams,
+            maxAttempts = com.nuvio.tv.asafnuvio.AsafNuvioFallback.MAX_ATTEMPTS,
+            isEnabled = { com.nuvio.tv.asafnuvio.AsafNuvioFallback.enabled(context) },
+            messages = com.nuvio.tv.core.player.streamFallbackMessages(context),
+            allowHttp = true
+        ).also { it.resolved(stream) }
     } else null
     streamFallbackResumePosition = null
 }
@@ -40,6 +49,7 @@ internal fun PlayerRuntimeController.cancelStreamFallback(showError: Boolean = f
 }
 
 internal suspend fun PlayerRuntimeController.resolveFallbackCandidate(stream: Stream, season: Int?, episode: Int?): Stream {
+    if (!stream.isUsenet()) return stream // AsafNuvio TV: a direct source plays from its own URL
     require(stream.isUsenet()) { "Fallback only supports Usenet sources" }
     return UsenetSidecar.get(context).resolve(stream, season, episode, profileId)
 }
