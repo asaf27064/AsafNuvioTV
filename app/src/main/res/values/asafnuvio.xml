@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- AsafNuvio TV: strings of our own, kept apart from the upstream files so syncs stay clean. -->
 <resources>
-    <string name="asafnuvio_app_name" translatable="false">AsafNuvio TV</string>
+    <string name="asafnuvio_app_name" translatable="false">AsafNuvio TV Arc</string>
     <string name="asafnuvio_tg_title">Telegram</string>
     <string name="asafnuvio_tg_subtitle">Play videos from your channels and groups</string>
     <string name="asafnuvio_tg_unavailable">Not available in this build</string>

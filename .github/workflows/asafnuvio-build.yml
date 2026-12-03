@@ -110,6 +110,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="v${{ steps.ver.outputs.name }}"
+          # The Arc test line: its tags are not versions, so neither app's updater nor the site's download takes them.
+          tag="arc-test-${{ steps.ver.outputs.name }}"
           notes="AsafNuvio TV ${{ steps.ver.outputs.name }}, based on Nuvio Arc ${{ steps.ver.outputs.base }} (github.com/ysosrs123/NuvioTV-Fork), itself built on official NuvioTV."
-          gh release create "${tag}" app/build/outputs/apk/full/release/*.apk --title "AsafNuvio TV ${{ steps.ver.outputs.name }}" --notes "${notes}" --prerelease --target "${GITHUB_SHA}"
+          gh release create "${tag}" app/build/outputs/apk/full/release/*.apk --title "AsafNuvio TV Arc (test) ${{ steps.ver.outputs.name }}" --notes "${notes}" --prerelease --target "${GITHUB_SHA}"
