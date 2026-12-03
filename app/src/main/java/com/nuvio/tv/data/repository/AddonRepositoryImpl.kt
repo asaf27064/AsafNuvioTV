@@ -88,6 +88,8 @@ class AddonRepositoryImpl(
     )
 
     companion object {
+        /** AsafNuvio TV: how long a source search waits for an add-on manifest that is not cached yet. */
+        private const val RESOLVE_WAIT_MS = 3_000L
         private const val TAG = "AddonRepository"
         private const val MANIFEST_CACHE_PREFS = "addon_manifest_cache"
         private const val MANIFEST_CACHE_KEY = "manifests_v2"
@@ -346,15 +348,29 @@ class AddonRepositoryImpl(
                             ?.copy(enabled = false)
                             ?: placeholderAddon(canonical, userNames, enabled = false)
                     }
-                    (getCachedManifest(canonical) ?: when (val result = fetchAddon(url)) {
-                        is NetworkResult.Success -> result.data
-                        else -> placeholderAddon(canonical, userNames, enabled)
-                    }).copy(enabled = enabled)
+                    // Lite 64b3d22a7: an add-on that drops connections must not hold every search for the connect
+                    // timeout. Wait a little for a missing manifest; past that, the search goes on without it and
+                    // the fetch finishes in the background (one fetch per add-on at a time).
+                    (getCachedManifest(canonical) ?: kotlinx.coroutines.withTimeoutOrNull(RESOLVE_WAIT_MS) {
+                        when (val result = manifestFetch(url, canonical).await()) {
+                            is NetworkResult.Success -> result.data
+                            else -> null
+                        }
+                    } ?: placeholderAddon(canonical, userNames, enabled)).copy(enabled = enabled)
                 }
             }.awaitAll()
         }
         applyDisplayNames(resolved, userNames, enabledByUrl)
     }
+
+    private val manifestFetches = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<NetworkResult<Addon>>>()
+
+    private fun manifestFetch(url: String, canonical: String): kotlinx.coroutines.Deferred<NetworkResult<Addon>> =
+        manifestFetches.computeIfAbsent(canonical) {
+            syncScope.async(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                try { fetchAddon(url) } finally { manifestFetches.remove(canonical) }
+            }
+        }.also { it.start() }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val installedAddonsFlow: kotlinx.coroutines.flow.StateFlow<List<Addon>> =
