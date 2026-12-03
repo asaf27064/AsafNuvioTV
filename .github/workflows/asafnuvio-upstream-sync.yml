@@ -42,3 +42,39 @@ jobs:
           else
             gh pr create --repo "${GITHUB_REPOSITORY}" --base asafnuvio --head sync/upstream --title "Official Nuvio: ${new} new commits (${ver})" --body "$body"
           fi
+
+  # The Arc-based line (branch arc-base): every morning, a pull request with what is new in Nuvio Arc
+  # (ysosrs123/NuvioTV-Fork, main). Same rules: merging it is a decision.
+  sync-arc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arc-base
+          fetch-depth: 0
+
+      - name: Fetch Nuvio Arc
+        run: |
+          git remote add arc https://github.com/ysosrs123/NuvioTV-Fork.git
+          git fetch --no-tags arc main
+
+      - name: Open or refresh the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          new=$(git rev-list --count arc-base..arc/main)
+          if [ "$new" = "0" ]; then echo "Up to date with Nuvio Arc."; exit 0; fi
+          head=$(git rev-parse --short arc/main)
+          git push -f origin arc/main:refs/heads/sync/arc
+          log=$(git log --no-merges --pretty='- %s (%h)' arc-base..arc/main | head -60)
+          body=$(printf 'What is new in Nuvio Arc (main, %s): %s commits.
+
+%s
+
+Merge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "$head" "$new" "$log")
+          if gh pr view sync/arc --repo "${GITHUB_REPOSITORY}" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit sync/arc --repo "${GITHUB_REPOSITORY}" --title "Nuvio Arc: ${new} new commits" --body "$body"
+          else
+            gh pr create --repo "${GITHUB_REPOSITORY}" --base arc-base --head sync/arc --title "Nuvio Arc: ${new} new commits" --body "$body"
+          fi
