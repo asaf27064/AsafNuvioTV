@@ -37,8 +37,8 @@ jobs:
           ver=$(git show upstream/dev:app/build.gradle.kts | grep -oP 'versionName = "\K[^"]+' | head -1)
           log=$(git log --no-merges --pretty='- %s (%h)' asafnuvio..upstream/dev | head -60)
           body=$(printf 'What is new in the official Nuvio TV (dev, %s, version %s): %s commits.\n\n%s\n\nMerge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "$head" "$ver" "$new" "$log")
-          if gh pr view sync/upstream --json state --jq .state 2>/dev/null | grep -q OPEN; then
-            gh pr edit sync/upstream --title "Official Nuvio: ${new} new commits (${ver})" --body "$body"
+          if gh pr view sync/upstream --repo "${GITHUB_REPOSITORY}" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit sync/upstream --repo "${GITHUB_REPOSITORY}" --title "Official Nuvio: ${new} new commits (${ver})" --body "$body"
           else
-            gh pr create --base asafnuvio --head sync/upstream --title "Official Nuvio: ${new} new commits (${ver})" --body "$body"
+            gh pr create --repo "${GITHUB_REPOSITORY}" --base asafnuvio --head sync/upstream --title "Official Nuvio: ${new} new commits (${ver})" --body "$body"
           fi
