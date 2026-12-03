@@ -134,8 +134,17 @@ class AddonRepositoryImpl(
     private var manifestRefreshJob: Job? = null
     private val manifestRefreshLock = Any()
 
+    // AsafNuvio TV, from NuvioTV-Lite e4a33a055: getResolvedInstalledAddons waits for the disk cache first.
+    private val manifestCacheLoaded = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     init {
-        syncScope.launch { loadManifestCacheFromDisk() }
+        syncScope.launch {
+            try {
+                loadManifestCacheFromDisk()
+            } finally {
+                manifestCacheLoaded.complete(Unit)
+            }
+        }
     }
 
     private fun isCacheStale(): Boolean =
@@ -294,6 +303,32 @@ class AddonRepositoryImpl(
         .stateIn(syncScope, SharingStarted.Eagerly, emptyList<Addon>())
 
     override fun getInstalledAddons(): Flow<List<Addon>> = installedAddonsFlow
+
+    override suspend fun getResolvedInstalledAddons(): List<Addon> = kotlinx.coroutines.withContext(dispatcher) {
+        manifestCacheLoaded.await()
+        val urls = preferences.installedAddonUrls.first()
+        if (urls.isEmpty()) return@withContext emptyList()
+        val userNames = preferences.userSetNames.first()
+        val enabledByUrl = preferences.addonEnabledStates.first().mapKeys { (url, _) -> canonicalizeUrl(url) }
+        val resolved = coroutineScope {
+            urls.map { url ->
+                async {
+                    val canonical = canonicalizeUrl(url)
+                    val enabled = enabledByUrl[canonical] ?: true
+                    if (!enabled) {
+                        return@async getCachedManifest(canonical)
+                            ?.copy(enabled = false)
+                            ?: placeholderAddon(canonical, userNames, enabled = false)
+                    }
+                    (getCachedManifest(canonical) ?: when (val result = fetchAddon(url)) {
+                        is NetworkResult.Success -> result.data
+                        else -> placeholderAddon(canonical, userNames, enabled)
+                    }).copy(enabled = enabled)
+                }
+            }.awaitAll()
+        }
+        applyDisplayNames(resolved, userNames, enabledByUrl)
+    }
 
     override suspend fun fetchAddon(baseUrl: String): NetworkResult<Addon> {
         val cleanBaseUrl = canonicalizeUrl(baseUrl)

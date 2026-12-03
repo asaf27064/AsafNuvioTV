@@ -16,11 +16,14 @@ internal class StreamFallbackSession(
     private val isEnabled: () -> Boolean = { false },
     /** Releases that already failed for good with these providers; trying them again only costs time. */
     private val isUnplayable: (Stream) -> Boolean = { false },
-    private val messages: StreamFallbackMessages = StreamFallbackMessages()
+    private val messages: StreamFallbackMessages = StreamFallbackMessages(),
+    /** AsafNuvio TV: direct (debrid / HTTP) sources may fall back too, among direct sources only. */
+    private val allowHttp: Boolean = false
 ) {
     private val selectedIsUsenet = selected.isUsenet()
+    private val selectedIsHttp = allowHttp && !selectedIsUsenet && selected.canHttpFallback()
     private var playbackUrl: String? = null
-    val enabled: Boolean get() = selectedIsUsenet && isEnabled()
+    val enabled: Boolean get() = (selectedIsUsenet || selectedIsHttp) && isEnabled()
     private val attempted = mutableSetOf<StreamFallbackKey>()
     private val remaining: ArrayDeque<Stream>
     private var preparationSpentMs = 0L
@@ -43,7 +46,7 @@ internal class StreamFallbackSession(
         get() = enabled && !engineFailed && preparationSpentMs < 120_000L && attempts < maxAttempts.coerceIn(0, 50) &&
             remaining.any { eligible(it) }
 
-    private fun eligible(stream: Stream) = stream.canAutoFallback() &&
+    private fun eligible(stream: Stream) = (if (selectedIsHttp) stream.canHttpFallback() else stream.canAutoFallback()) &&
         stream.fallbackKey() !in attempted && stream.servers.orEmpty().sorted() !in failedProviders &&
         !isUnplayable(stream)
 
@@ -75,7 +78,7 @@ internal class StreamFallbackSession(
 
     /** A normal torrent/HTTP failure must never reuse an earlier Usenet queue. */
     fun ownsPlayback(url: String): Boolean =
-        selectedIsUsenet && url.isNotBlank() && url == playbackUrl
+        (selectedIsUsenet || selectedIsHttp) && url.isNotBlank() && url == playbackUrl
 
     fun canFallbackFrom(url: String): Boolean =
         ownsPlayback(url) && canAdvance
@@ -208,6 +211,10 @@ internal fun redacted(message: String): String =
 
 private fun Stream.canAutoFallback(): Boolean =
     isUsenet() && !isExternal() && !isYouTube()
+
+/** AsafNuvio TV: a direct source with its own URL (debrid / HTTP); torrents and external players stay out. */
+private fun Stream.canHttpFallback(): Boolean =
+    !isUsenet() && !isExternal() && !isYouTube() && !getStreamUrl().isNullOrBlank()
 
 /** Presentation (addon name, badges, title) must not turn a duplicate into a new attempt. */
 private data class StreamFallbackKey(

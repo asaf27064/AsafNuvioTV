@@ -42,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -216,7 +217,7 @@ class StreamRepositoryImpl @Inject constructor(
     private suspend fun captureSourceConfiguration(): StreamSourceConfigurationSnapshot {
         while (true) {
             val profileId = profileManager.activeProfileId.value
-            val addons = addonRepository.getInstalledAddons().first().enabledAddons()
+            val addons = addonRepository.getResolvedInstalledAddons().enabledAddons() // AsafNuvio TV, from NuvioTV-Lite e4a33a055
             val pluginsEnabled = pluginManager.pluginsEnabled.first()
             val enabledScrapers = if (pluginsEnabled) pluginManager.enabledScrapers.first() else emptyList()
             val groupPluginsByRepository = pluginsEnabled && pluginManager.groupStreamsByRepository.first()
@@ -310,10 +311,13 @@ class StreamRepositoryImpl @Inject constructor(
                 }
 
                 // Launch addon jobs
+                // AsafNuvio TV, from NuvioTV-Lite 3b6a27030 (Md Afridi Sk): at most a few addon fetches at once
+                // (by device RAM), so a long addon list can't hold every response and parsed list in memory.
+                val addonFetchSemaphore = kotlinx.coroutines.sync.Semaphore(com.nuvio.tv.core.device.DeviceMemoryTier.streamFetchConcurrency)
                 streamAddons.forEach { addon ->
                     launch {
                         try {
-                            val streamsResult = getStreamsFromAddon(addon, type, videoId)
+                            val streamsResult = addonFetchSemaphore.withPermit { getStreamsFromAddon(addon, type, videoId) }
                             when (streamsResult) {
                                 is NetworkResult.Success -> {
                                     if (streamsResult.data.isNotEmpty()) {

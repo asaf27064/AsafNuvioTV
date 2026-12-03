@@ -16,9 +16,11 @@ import com.nuvio.tv.domain.model.ContentType
 import com.nuvio.tv.domain.repository.CatalogRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +34,45 @@ class CatalogRepositoryImpl @Inject constructor(
 ) : CatalogRepository {
     companion object {
         private const val TAG = "CatalogRepository"
+        // AsafNuvio TV, idea from NuvioTV-Lite c4d114ac6 (Md Afridi Sk): a short in-memory cache of raw catalog
+        // responses and one request per URL in flight. Back to Home or a rebuilt screen reuses the page instead of
+        // fetching it again. Only the server's answer is kept: posters and the rest are still mapped per call, so a
+        // settings change shows at once.
+        private const val CATALOG_TTL_MS = 5L * 60 * 1000
+        private const val MAX_CATALOG_CACHE_ENTRIES = 48
+    }
+
+    private class CachedCatalog(val body: com.nuvio.tv.data.remote.dto.CatalogResponseDto, val at: Long)
+
+    private val catalogCache = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, CachedCatalog>(MAX_CATALOG_CACHE_ENTRIES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedCatalog>?): Boolean =
+                size > MAX_CATALOG_CACHE_ENTRIES
+        }
+    )
+    private val catalogInFlight = java.util.concurrent.ConcurrentHashMap<
+        String, kotlinx.coroutines.Deferred<NetworkResult<com.nuvio.tv.data.remote.dto.CatalogResponseDto>>>()
+    private val catalogScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+    )
+
+    private suspend fun fetchCatalogShared(url: String): NetworkResult<com.nuvio.tv.data.remote.dto.CatalogResponseDto> {
+        catalogCache[url]?.let { cached ->
+            if (System.currentTimeMillis() - cached.at < CATALOG_TTL_MS) return NetworkResult.Success(cached.body)
+            catalogCache.remove(url)
+        }
+        val request = catalogInFlight.computeIfAbsent(url) {
+            catalogScope.async(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                try {
+                    safeApiCall(context) { api.getCatalog(url) }.also { result ->
+                        if (result is NetworkResult.Success) catalogCache[url] = CachedCatalog(result.data, System.currentTimeMillis())
+                    }
+                } finally {
+                    catalogInFlight.remove(url)
+                }
+            }
+        }
+        return request.await()
     }
 
     override fun getCatalog(
@@ -68,7 +109,7 @@ class CatalogRepositoryImpl @Inject constructor(
             "Fetching catalog addonId=$addonId addonName=$addonName type=$type catalogId=$catalogId skip=$skip skipStep=$skipStep supportsSkip=$supportsSkip url=$url"
         )
 
-        when (val result = safeApiCall(context) { api.getCatalog(url) }) {
+        when (val result = fetchCatalogShared(url)) {
             is NetworkResult.Success -> {
                 val rawItemCount = result.data.metas.size
                 val posterPattern = layoutPreferenceDataStore.customPosterUrlPattern
@@ -114,7 +155,7 @@ class CatalogRepositoryImpl @Inject constructor(
             }
             NetworkResult.Loading -> { /* Already emitted */ }
         }
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default) // AsafNuvio TV, from NuvioTV-Lite 4ac7784fe: map DTOs off the main thread
 
     private fun buildCatalogUrl(
         baseUrl: String,

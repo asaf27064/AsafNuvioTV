@@ -116,9 +116,16 @@ class AuthManager @Inject constructor(
                             }
                             if (user.email.isNullOrBlank()) {
                                 clearInvalidRemoteSession()
-                            } else if (validateAuthenticatedSession(force = false)) {
+                            } else {
+                                // AsafNuvio TV, from NuvioTV-Lite 7037b30d4 (Md Afridi Sk): publish the restored
+                                // session before validating it. Validation is a network round trip and every
+                                // screen waits on AuthState.Loading, so awaiting it first held cold start on a
+                                // blank frame. A dead session still self-corrects: the failure path runs
+                                // clearInvalidRemoteSession -> handleUnexpectedSignedOut (AuthState.SignedOut).
                                 _authState.value = AuthState.FullAccount(userId = user.id, email = user.email!!)
-                                authSessionNoticeDataStore.markNuvioAuthenticated()
+                                if (validateAuthenticatedSession(force = false)) {
+                                    authSessionNoticeDataStore.markNuvioAuthenticated()
+                                }
                             }
                         } else {
                             clearInvalidRemoteSession()

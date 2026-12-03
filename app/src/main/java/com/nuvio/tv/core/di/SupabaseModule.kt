@@ -36,8 +36,6 @@ import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.statement.request
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.KotlinxWebsocketSerializationConverter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
@@ -56,7 +54,9 @@ object SupabaseModule {
     @OptIn(SupabaseInternal::class)
     fun provideSupabaseClient(
         serverConfiguration: ServerConfiguration
-    ): SupabaseClient = runBlocking(Dispatchers.IO) {
+    ): SupabaseClient {
+        // AsafNuvio TV, from NuvioTV-Lite 53ea0a4b6 (Md Afridi Sk): no runBlocking on the main thread at startup;
+        // createSupabaseClient is synchronous, the wrapper only hopped threads.
         val userAgent = "NuvioTV/${BuildConfig.VERSION_NAME.ifBlank { "dev" }}"
         val rateLimitCoordinator = BackendRateLimitCoordinator()
         lateinit var client: SupabaseClient
@@ -126,7 +126,7 @@ object SupabaseModule {
                 }
             }
         }
-        client
+        return client
     }
 
 

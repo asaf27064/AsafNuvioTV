@@ -109,7 +109,8 @@ class HomeViewModel @Inject constructor(
         private const val MAX_RECENT_PROGRESS_ITEMS = 300
         private const val MAX_NEXT_UP_LOOKUPS = 24
         private const val MAX_NEXT_UP_CONCURRENCY = 4
-        private const val MAX_CATALOG_LOAD_CONCURRENCY = 3
+        // AsafNuvio TV, from NuvioTV-Lite 4ac7784fe: 4, so no eager above-the-fold row waits behind another.
+        private const val MAX_CATALOG_LOAD_CONCURRENCY = 4
 
         /** How long a home catalog is left alone before a return to Home re-requests it. */
         private const val HOME_CATALOG_REFRESH_TTL_MS = 15L * 60L * 1000L

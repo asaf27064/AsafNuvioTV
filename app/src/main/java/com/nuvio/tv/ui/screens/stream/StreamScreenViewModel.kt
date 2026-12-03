@@ -1409,9 +1409,26 @@ class StreamScreenViewModel @Inject constructor(
             // Normal HTTP/debrid/torrent selections never enter the Usenet fallback queue.
             streamResolutionJob?.cancel()
             streamResolutionJob = null
-            return resolveForPlayback(stream, saveLastLink) { failure ->
+            val directResult = resolveForPlayback(stream, saveLastLink) { failure ->
                 showDirectDebridPlaybackError(failure.message, failure.refreshStreams)
             }
+            // AsafNuvio TV: hand the player a fallback session for direct sources, as Usenet gets below.
+            if (directResult != null && com.nuvio.tv.asafnuvio.AsafNuvioFallback.enabled(context)) {
+                val session = com.nuvio.tv.core.player.StreamFallbackSession(
+                    stream, _uiState.value.filteredStreams.ifEmpty { _uiState.value.allStreams },
+                    maxAttempts = com.nuvio.tv.asafnuvio.AsafNuvioFallback.MAX_ATTEMPTS,
+                    isEnabled = { com.nuvio.tv.asafnuvio.AsafNuvioFallback.enabled(context) },
+                    messages = com.nuvio.tv.core.player.streamFallbackMessages(context),
+                    allowHttp = true
+                )
+                if (session.enabled) {
+                    session.resolved(stream.copy(url = directResult.url))
+                    com.nuvio.tv.core.player.StreamFallbackHandoff.put(
+                        streamCacheKey, playbackProfileId, playbackUrlFor(directResult), session
+                    )
+                }
+            }
+            return directResult
         }
         val selectionJob = kotlinx.coroutines.currentCoroutineContext()[Job]
         if (streamResolutionJob !== selectionJob) streamResolutionJob?.cancel()
