@@ -19,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -114,7 +115,7 @@ class CatalogRepositoryImpl @Inject constructor(
             }
             NetworkResult.Loading -> { /* Already emitted */ }
         }
-    }
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default) // AsafNuvio TV, from NuvioTV-Lite 4ac7784fe: map DTOs off the main thread
 
     private fun buildCatalogUrl(
         baseUrl: String,

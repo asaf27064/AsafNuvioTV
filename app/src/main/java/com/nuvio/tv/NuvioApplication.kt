@@ -94,6 +94,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
         // Before super.onCreate(): Hilt creates injected services there, and the budget is read once.
+        // AsafNuvio TV (from NuvioTV-Lite): resolve the device memory tier first; injected singletons read it.
+        com.nuvio.tv.core.device.DeviceMemoryTier.init(this)
         MemoryBudget.init(this)
         super.onCreate()
         registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())

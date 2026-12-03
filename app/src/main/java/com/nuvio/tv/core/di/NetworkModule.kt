@@ -158,6 +158,13 @@ object NetworkModule {
             init(null, arrayOf<TrustManager>(trustAllManager), SecureRandom())
         }
         return okHttpClient.newBuilder()
+            // AsafNuvio TV, from NuvioTV-Lite 4ac7784fe / 4c30a0e33 (Md Afridi Sk): more requests per host (OkHttp's
+            // default is 5), so many catalogs on one addon host (the AsafNuvio catalogs) load side by side instead of
+            // in a queue; a global cap below the default 64 bounds peak response buffering.
+            .dispatcher(okhttp3.Dispatcher().apply {
+                maxRequests = 32
+                maxRequestsPerHost = 12
+            })
             .cache(Cache(File(context.cacheDir, "addon_http_cache"), 50L * 1024 * 1024))
             .sslSocketFactory(sslContext.socketFactory, trustAllManager)
             .hostnameVerifier { _, _ -> true }
