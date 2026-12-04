@@ -44,7 +44,8 @@ import java.util.concurrent.ConcurrentHashMap
 class TelegramServerProvider(private val context: Context) : ServerProvider {
     override val id: String = ID
     override val displayName: String = "Telegram"
-    override val capabilities: Set<ServerCapability> = emptySet()
+    // SEARCH: the app's search asks Telegram with exactly what was typed.
+    override val capabilities: Set<ServerCapability> = setOf(ServerCapability.SEARCH)
     override val minimumVersion: String = "0"
     override val thumbnailFormat: ServerThumbnailFormat? = null
 
@@ -65,7 +66,9 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         val chats = TdClient.request(buildJsonObject {
             put("@type", "getChats"); put("chat_list", buildJsonObject { put("@type", "chatListMain") }); put("limit", 300)
         })["chat_ids"]?.jsonArray.orEmpty().mapNotNull { it.str()?.toLongOrNull() }
-        return chats.mapNotNull { chatId ->
+        // The viewer's Telegram folders first, then each group and channel.
+        val folders = TdClient.folders().map { (id, name) -> ServerLibrary(id = "f$id", name = "📁 $name", kind = ServerMediaKind.MOVIE, selected = false) }
+        return folders + chats.mapNotNull { chatId ->
             val chat = runCatching { TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) }) }.getOrNull() ?: return@mapNotNull null
             val type = chat["type"]?.jsonObject?.get("@type").str()
             // Groups and channels; private chats and bots stay out.
@@ -84,12 +87,61 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         filter: ServerLibraryFilter
     ): ServerPage<ServerTitle> {
         ready()
+        if (library.id.startsWith("f")) return folderPage(session, library.id.drop(1).toIntOrNull() ?: throw ServerException(ServerFailure.NOT_FOUND), start, limit)
         val chatId = library.id.toLongOrNull() ?: throw ServerException(ServerFailure.NOT_FOUND)
         var list = lists[chatId]
         if (list == null || (start == 0 && System.currentTimeMillis() - list.at > REFRESH_MS)) list = ChatList().also { lists[chatId] = it }
         while (list.items.size < start + limit && !(list.videoDone && list.docDone)) more(chatId, list)
         val page = list.items.drop(start).take(limit).map { title(session, it) }
         return ServerPage(page, if (list.videoDone && list.docDone) list.items.size else null)
+    }
+
+    /** A folder's videos, newest first: a search over the folder's chats (no words), then its chats one by one if Telegram wants words. */
+    private suspend fun folderPage(session: ServerSession, folderId: Int, start: Int, limit: Int): ServerPage<ServerTitle> {
+        val key = -1_000_000L - folderId
+        var list = lists[key]
+        if (list == null || (start == 0 && System.currentTimeMillis() - list.at > REFRESH_MS)) {
+            val items = runCatching { globalSearch("", 100, buildJsonObject { put("@type", "chatListFolder"); put("chat_folder_id", folderId) }) }.getOrNull()?.takeIf { it.isNotEmpty() }
+                ?: run {
+                    val chats = TdClient.request(buildJsonObject {
+                        put("@type", "getChats"); put("chat_list", buildJsonObject { put("@type", "chatListFolder"); put("chat_folder_id", folderId) }); put("limit", 30)
+                    })["chat_ids"]?.jsonArray.orEmpty().mapNotNull { it.str()?.toLongOrNull() }
+                    chats.flatMap { c -> runCatching { search(c, "searchMessagesFilterVideo", 0) + search(c, "searchMessagesFilterDocument", 0) }.getOrDefault(emptyList()) }
+                        .mapNotNull(::item).sortedByDescending { it.date }
+                }
+            list = ChatList(items.toMutableList(), videoDone = true, docDone = true).also { lists[key] = it }
+        }
+        return ServerPage(list.items.drop(start).take(limit).map { title(session, it) }, list.items.size)
+    }
+
+    /** Telegram's own message search over [chatList] (all chats when null): videos and video files. */
+    private suspend fun globalSearch(query: String, limit: Int, chatList: JsonObject? = null): List<Item> {
+        val seen = HashSet<Long>()
+        return listOf("searchMessagesFilterVideo", "searchMessagesFilterDocument").flatMap { filter ->
+            TdClient.request(buildJsonObject {
+                put("@type", "searchMessages")
+                put("chat_list", chatList ?: buildJsonObject { put("@type", "chatListMain") })
+                put("query", query)
+                put("offset", "")
+                put("limit", limit)
+                put("filter", buildJsonObject { put("@type", filter) })
+                put("chat_type_filter", kotlinx.serialization.json.JsonNull)
+                put("min_date", 0)
+                put("max_date", 0)
+            })["messages"]?.jsonArray.orEmpty().mapNotNull { item(it.jsonObject) }
+        }.filter { seen.add(it.chatId * 1_000_003L + it.messageId) }.sortedByDescending { it.date }
+    }
+
+    override suspend fun search(
+        session: ServerSession,
+        kind: ServerMediaKind,
+        libraries: List<ServerLibrary>,
+        query: String,
+        limit: Int
+    ): List<ServerTitle> {
+        if (kind != ServerMediaKind.MOVIE || query.isBlank()) return emptyList()
+        ready()
+        return globalSearch(query.trim(), 50).take(limit).map { title(session, it) }
     }
 
     /** One more batch of the chat's videos and video files, merged newest first. */

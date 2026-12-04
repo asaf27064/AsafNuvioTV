@@ -60,22 +60,54 @@ class TelegramStreams @Inject constructor(
         if (series && (s == null || e == null)) return emptyList()
         val title = titleNames(type, videoId) ?: return emptyList()
 
-        val found = withTimeoutOrNull(SEARCH_BUDGET_MS) {
+        // Tags: a reply "/tag tt0137523",
+        // "/tag tmdb:550" or "/tag tt0108778:1:1" to a video pins that video to the title. Found by its id, always first.
+        val ids = buildList {
+            val parent = videoId.split(':').let { if (it[0] == "tmdb") it.take(2).joinToString(":") else it[0] }
+            add(if (series) "$parent:$s:$e" else parent)
+            title.tmdbId?.let { add(if (series) "tmdb:$it:$s:$e" else "tmdb:$it") }
+        }
+        val (found, tagged) = withTimeoutOrNull(SEARCH_BUDGET_MS) {
             coroutineScope {
-                title.queries.flatMap { q -> FILTERS.map { f -> async { runCatching { searchAll(q, f, if (series) 2 else 1) }.getOrDefault(emptyList()) } } }
-                    .awaitAll()
-                    .flatten()
+                val byName = title.queries.flatMap { q -> FILTERS.map { f -> async { runCatching { searchAll(q, f, if (series) 2 else 1) }.getOrDefault(emptyList()) } } }
+                val byTag = ids.map { id -> async { runCatching { taggedVideos(id) }.getOrDefault(emptyList()) } }
+                byName.awaitAll().flatten() to byTag.awaitAll().flatten()
             }
-        }.orEmpty()
+        } ?: (emptyList<JsonObject>() to emptyList())
 
         val seen = HashSet<String>()
-        return found
+        val pinned = tagged.mapNotNull { candidate(it, minSize = 0) }.filter { c -> seen.add(c.uniqueId) }
+        val matched = found
             .mapNotNull { message -> candidate(message) }
             .filter { c -> seen.add(c.uniqueId) }
             .filter { c -> matches(c.text, title, series, s, e) }
             .sortedWith(compareByDescending<Candidate> { it.qualityValue }.thenByDescending { it.size })
-            .take(MAX_RESULTS)
-            .map { c -> toStream(c) }
+        return (pinned + matched).take(MAX_RESULTS).mapIndexed { i, c -> toStream(c, tagged = i < pinned.size) }
+    }
+
+    /** Videos a "/tag <id>" reply points to (the reply's text names exactly [id]). */
+    private suspend fun taggedVideos(id: String): List<JsonObject> {
+        val replies = TdClient.request(buildJsonObject {
+            put("@type", "searchMessages")
+            put("chat_list", buildJsonObject { put("@type", "chatListMain") })
+            put("query", id.substringBefore(':').let { if (it == "tmdb") id.split(':').take(2).joinToString(":") else it })
+            put("offset", "")
+            put("limit", 100)
+            put("filter", JsonNull)
+            put("chat_type_filter", JsonNull)
+            put("min_date", 0)
+            put("max_date", 0)
+        }, timeoutMs = SEARCH_BUDGET_MS)["messages"]?.jsonArray.orEmpty()
+        val want = Regex("(?:^|\\s)/tag\\s+" + Regex.escape(id) + "(?![:0-9])", RegexOption.IGNORE_CASE)
+        return replies.mapNotNull { m ->
+            val msg = m.jsonObject
+            val text = msg["content"]?.jsonObject?.get("text")?.jsonObject?.get("text").str().orEmpty()
+            if (!want.containsMatchIn(text)) return@mapNotNull null
+            val reply = msg["reply_to"]?.jsonObject ?: return@mapNotNull null
+            val chat = reply["chat_id"].str()?.toLongOrNull()?.takeIf { it != 0L } ?: msg["chat_id"].str()?.toLongOrNull() ?: return@mapNotNull null
+            val target = reply["message_id"].str()?.toLongOrNull() ?: return@mapNotNull null
+            runCatching { TdClient.request(buildJsonObject { put("@type", "getMessage"); put("chat_id", chat); put("message_id", target) }) }.getOrNull()
+        }
     }
 
     private suspend fun searchAll(query: String, filter: String, pages: Int): List<JsonObject> {
@@ -113,7 +145,7 @@ class TelegramStreams @Inject constructor(
         val qualityValue: Int
     )
 
-    private fun candidate(message: JsonObject): Candidate? {
+    private fun candidate(message: JsonObject, minSize: Long = MIN_SIZE_BYTES): Candidate? {
         val content = message["content"]?.jsonObject ?: return null
         val chatId = message["chat_id"].str()?.toLongOrNull() ?: return null
         val caption = content["caption"]?.jsonObject?.get("text").str().orEmpty()
@@ -138,18 +170,18 @@ class TelegramStreams @Inject constructor(
         val fileName = media["file_name"].str().orEmpty()
         val fileId = file["id"].str()?.toIntOrNull() ?: return null
         val size = file["size"].str()?.toLongOrNull()?.takeIf { it > 0 } ?: file["expected_size"].str()?.toLongOrNull() ?: 0L
-        if (size in 1 until MIN_SIZE_BYTES) return null // trailers, clips and samples
+        if (size in 1 until minSize) return null // trailers, clips and samples
         val uniqueId = file["remote"]?.jsonObject?.get("unique_id").str().orEmpty().ifEmpty { "$chatId:$fileId" }
         val text = "$fileName\n$caption"
         val (quality, value) = qualityOf(text, height)
         return Candidate(chatId, fileId, uniqueId, fileName, text, size, quality, value)
     }
 
-    private suspend fun toStream(c: Candidate): Stream {
+    private suspend fun toStream(c: Candidate, tagged: Boolean = false): Stream {
         val chat = chatTitle(c.chatId)
         val name = c.fileName.ifBlank { c.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(80) }
         return Stream(
-            name = listOfNotNull(SOURCE_NAME, c.quality).joinToString(" "),
+            name = listOfNotNull(if (tagged) "📌 $SOURCE_NAME" else SOURCE_NAME, c.quality).joinToString(" "),
             title = null,
             description = listOf(name, chat).filter { it.isNotBlank() }.joinToString("\n"),
             url = TgStreamServer.urlFor(context, c.fileId, c.fileName.ifBlank { "video.mp4" }),
@@ -180,8 +212,11 @@ class TelegramStreams @Inject constructor(
 
     // ------------------------------------------------------------------ the title's names
 
-    private class TitleNames(val names: List<String>, val year: Int?) {
-        val queries: List<String> = names.take(3)
+    private class TitleNames(val names: List<String>, val year: Int?, val tmdbId: Int? = null) {
+        // The full names first, then their short forms ("Name: Subtitle" -> "Name").
+        val queries: List<String> = (names.take(3) + names.mapNotNull { n ->
+            n.split(':', '–', '—').first().trim().takeIf { it.length >= 3 && it != n }
+        }).distinct().take(5)
         val normalized: List<String> = names.map(::normalize).filter { it.length >= 2 }.distinct()
     }
 
@@ -208,7 +243,7 @@ class TelegramStreams @Inject constructor(
         meta?.name?.let(collected::add)
         val usable = collected.map { it.trim() }.filter { it.length >= 2 && (HEBREW.containsMatchIn(it) || LATIN.containsMatchIn(it)) }
         if (usable.isEmpty()) return null
-        return TitleNames(usable.distinctBy(::normalize), year).also { synchronized(names) { names[key] = it } }
+        return TitleNames(usable.distinctBy(::normalize), year, tmdbId).also { synchronized(names) { names[key] = it } }
     }
 
     // ------------------------------------------------------------------ is it this movie / episode?

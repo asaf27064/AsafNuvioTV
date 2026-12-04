@@ -61,6 +61,10 @@ object TdClient {
     private val clients = ConcurrentHashMap<Int, Int>()          // profile -> TDLib client
     private val profileOfClient = ConcurrentHashMap<Int, Int>()  // TDLib client -> profile
     private val authOf = ConcurrentHashMap<Int, TgAuth>()        // profile -> its sign-in
+    private val foldersOf = ConcurrentHashMap<Int, List<Pair<Int, String>>>() // profile -> its chat folders (id, name)
+
+    /** The active profile's Telegram folders (id, name), as TDLib last sent them. */
+    fun folders(): List<Pair<Int, String>> = foldersOf[profile].orEmpty()
     @Volatile private var profile = 1
     @Volatile private var receiver: Thread? = null
     @Volatile private var watching = false
@@ -155,6 +159,14 @@ object TdClient {
             when (obj.type()) {
                 "updateAuthorizationState" -> if (client != null) obj["authorization_state"]?.jsonObject?.let { onAuthorizationState(client, it) }
                 "updateFile" -> obj["file"]?.jsonObject?.let(TgStreamServer::onFileUpdate)
+                "updateChatFolders" -> client?.let { profileOfClient[it] }?.let { p ->
+                    foldersOf[p] = obj["chat_folders"]?.let { it as? kotlinx.serialization.json.JsonArray }.orEmpty().mapNotNull { f ->
+                        val o = f.jsonObject
+                        val id = o["id"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: return@mapNotNull null
+                        val name = o["name"]?.jsonObject?.get("text")?.jsonObject?.get("text")?.jsonPrimitive?.contentOrNull.orEmpty()
+                        id to name.ifBlank { "Telegram" }
+                    }
+                }
             }
             _updates.tryEmit(obj)
         }
