@@ -54,4 +54,4 @@ jobs:
           if [ "$open" != "0" ]; then echo "${{ matrix.label }}: a pull request is open and follows the branch ($new new commits)."; exit 0; fi
           log=$(git log --no-merges --pretty='- %s (%h)' "HEAD..upstream/${{ matrix.ref }}" | head -60)
           body=$(printf 'What is new in %s: %s commits when this was opened (the pull request follows the branch from here on).\n\n%s\n\nMerge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "${{ matrix.label }}" "$new" "$log")
-          gh pr create --repo "${GITHUB_REPOSITORY}" --base "${{ matrix.base }}" --head "${{ matrix.head }}" --title "${{ matrix.label }}: new changes" --body "$body"
+          gh pr create --repo "${GITHUB_REPOSITORY}" --base "${{ matrix.base }}" --head "${{ matrix.head }}" --title "${{ matrix.label }}: new changes" --body "$body" --no-maintainer-edit
