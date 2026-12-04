@@ -1,0 +1,262 @@
+package com.nuvio.tv.asafnuvio.telegram
+
+import android.content.Context
+import com.nuvio.tv.data.mediaserver.ServerCandidate
+import com.nuvio.tv.data.mediaserver.ServerCapability
+import com.nuvio.tv.data.mediaserver.ServerException
+import com.nuvio.tv.data.mediaserver.ServerFailure
+import com.nuvio.tv.data.mediaserver.ServerItemDetails
+import com.nuvio.tv.data.mediaserver.ServerItemRef
+import com.nuvio.tv.data.mediaserver.ServerLibrary
+import com.nuvio.tv.data.mediaserver.ServerLibraryFilter
+import com.nuvio.tv.data.mediaserver.ServerMediaKind
+import com.nuvio.tv.data.mediaserver.ServerPage
+import com.nuvio.tv.data.mediaserver.ServerPlayMethod
+import com.nuvio.tv.data.mediaserver.ServerPlaybackRequest
+import com.nuvio.tv.data.mediaserver.ServerPlaybackSession
+import com.nuvio.tv.data.mediaserver.ServerPlaybackTarget
+import com.nuvio.tv.data.mediaserver.ServerProvider
+import com.nuvio.tv.data.mediaserver.ServerSession
+import com.nuvio.tv.data.mediaserver.ServerSort
+import com.nuvio.tv.data.mediaserver.ServerThumbnailFormat
+import com.nuvio.tv.data.mediaserver.ServerTitle
+import com.nuvio.tv.domain.model.ContentType
+import com.nuvio.tv.domain.model.Meta
+import com.nuvio.tv.domain.model.MetaPreview
+import com.nuvio.tv.domain.model.PosterShape
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * AsafNuvio TV: the viewer's Telegram groups and channels as a media server (Asaf, 2026-12-04: "קבוצות שיש לי בטלגרם
+ * יופיעו באפליקציה כמו שמופיע סרט וסדרה"). Each group or channel is a library the viewer can switch on, which becomes
+ * a row on Home; each video in it is a title that plays through [TgStreamServer]. The connection lives on this device
+ * only (never synced to the account): the Telegram session is this device's.
+ */
+class TelegramServerProvider(private val context: Context) : ServerProvider {
+    override val id: String = ID
+    override val displayName: String = "Telegram"
+    override val capabilities: Set<ServerCapability> = emptySet()
+    override val minimumVersion: String = "0"
+    override val thumbnailFormat: ServerThumbnailFormat? = null
+
+    private class Item(val chatId: Long, val messageId: Long, val fileId: Int, val name: String, val caption: String,
+                       val size: Long, val durationS: Int, val date: Long, val thumbFileId: Int?, val height: Int)
+
+    /** Per chat, the videos read so far, newest first, and where TDLib's search goes on from. */
+    private class ChatList(val items: MutableList<Item> = mutableListOf(), var fromVideo: Long = 0, var fromDoc: Long = 0,
+                           var videoDone: Boolean = false, var docDone: Boolean = false, val at: Long = System.currentTimeMillis())
+    private val lists = ConcurrentHashMap<Long, ChatList>()
+
+    private suspend fun ready() {
+        if (!TdClient.ensureReady(context, 8_000)) throw ServerException(ServerFailure.AUTH_REQUIRED, "Telegram is not signed in")
+    }
+
+    override suspend fun libraries(session: ServerSession): List<ServerLibrary> {
+        ready()
+        val chats = TdClient.request(buildJsonObject {
+            put("@type", "getChats"); put("chat_list", buildJsonObject { put("@type", "chatListMain") }); put("limit", 300)
+        })["chat_ids"]?.jsonArray.orEmpty().mapNotNull { it.str()?.toLongOrNull() }
+        return chats.mapNotNull { chatId ->
+            val chat = runCatching { TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) }) }.getOrNull() ?: return@mapNotNull null
+            val type = chat["type"]?.jsonObject?.get("@type").str()
+            // Groups and channels; private chats and bots stay out.
+            if (type != "chatTypeSupergroup" && type != "chatTypeBasicGroup") return@mapNotNull null
+            ServerLibrary(id = chatId.toString(), name = chat["title"].str().orEmpty().ifBlank { "Telegram" }, kind = ServerMediaKind.MOVIE, selected = false)
+        }
+    }
+
+    override suspend fun libraryPage(
+        session: ServerSession,
+        library: ServerLibrary,
+        start: Int,
+        limit: Int,
+        sort: ServerSort,
+        genreId: String?,
+        filter: ServerLibraryFilter
+    ): ServerPage<ServerTitle> {
+        ready()
+        val chatId = library.id.toLongOrNull() ?: throw ServerException(ServerFailure.NOT_FOUND)
+        var list = lists[chatId]
+        if (list == null || (start == 0 && System.currentTimeMillis() - list.at > REFRESH_MS)) list = ChatList().also { lists[chatId] = it }
+        while (list.items.size < start + limit && !(list.videoDone && list.docDone)) more(chatId, list)
+        val page = list.items.drop(start).take(limit).map { title(session, it) }
+        return ServerPage(page, if (list.videoDone && list.docDone) list.items.size else null)
+    }
+
+    /** One more batch of the chat's videos and video files, merged newest first. */
+    private suspend fun more(chatId: Long, list: ChatList) {
+        val got = mutableListOf<Item>()
+        if (!list.videoDone) {
+            val msgs = search(chatId, "searchMessagesFilterVideo", list.fromVideo)
+            if (msgs.isEmpty()) list.videoDone = true else list.fromVideo = msgs.last()["id"].str()?.toLongOrNull() ?: 0
+            got += msgs.mapNotNull(::item)
+        }
+        if (!list.docDone) {
+            val msgs = search(chatId, "searchMessagesFilterDocument", list.fromDoc)
+            if (msgs.isEmpty()) list.docDone = true else list.fromDoc = msgs.last()["id"].str()?.toLongOrNull() ?: 0
+            got += msgs.mapNotNull(::item)
+        }
+        val seen = list.items.map { it.messageId }.toHashSet()
+        list.items += got.filter { seen.add(it.messageId) }
+        list.items.sortByDescending { it.messageId }
+    }
+
+    private suspend fun search(chatId: Long, filter: String, from: Long): List<JsonObject> =
+        TdClient.request(buildJsonObject {
+            put("@type", "searchChatMessages")
+            put("chat_id", chatId)
+            put("query", "")
+            put("from_message_id", from)
+            put("offset", 0)
+            put("limit", 50)
+            put("filter", buildJsonObject { put("@type", filter) })
+        })["messages"]?.jsonArray.orEmpty().map { it.jsonObject }
+
+    private fun item(message: JsonObject): Item? {
+        val content = message["content"]?.jsonObject ?: return null
+        val chatId = message["chat_id"].str()?.toLongOrNull() ?: return null
+        val messageId = message["id"].str()?.toLongOrNull() ?: return null
+        val caption = content["caption"]?.jsonObject?.get("text").str().orEmpty()
+        val (media, file) = when (content["@type"].str()) {
+            "messageVideo" -> content["video"]?.jsonObject?.let { it to it["video"]?.jsonObject } ?: return null
+            "messageDocument" -> {
+                val doc = content["document"]?.jsonObject ?: return null
+                val mime = doc["mime_type"].str().orEmpty()
+                val ext = doc["file_name"].str().orEmpty().substringAfterLast('.', "").lowercase()
+                if (!mime.startsWith("video/") && ext !in VIDEO_EXT) return null
+                doc to doc["document"]?.jsonObject
+            }
+            else -> return null
+        }
+        file ?: return null
+        val size = file["size"].str()?.toLongOrNull()?.takeIf { it > 0 } ?: file["expected_size"].str()?.toLongOrNull() ?: 0L
+        if (size in 1 until MIN_BYTES) return null
+        return Item(
+            chatId = chatId,
+            messageId = messageId,
+            fileId = file["id"].str()?.toIntOrNull() ?: return null,
+            name = media["file_name"].str().orEmpty(),
+            caption = caption,
+            size = size,
+            durationS = media["duration"].str()?.toIntOrNull() ?: 0,
+            date = message["date"].str()?.toLongOrNull() ?: 0L,
+            thumbFileId = media["thumbnail"]?.jsonObject?.get("file")?.jsonObject?.get("id").str()?.toIntOrNull(),
+            height = media["height"].str()?.toIntOrNull() ?: 0
+        )
+    }
+
+    private fun shownName(it: Item): String =
+        it.caption.lineSequence().map { l -> l.trim() }.firstOrNull { l -> l.isNotEmpty() }?.take(90)
+            ?: it.name.substringBeforeLast('.').replace('.', ' ').replace('_', ' ').trim().ifBlank { "Telegram" }
+
+    private fun thumb(it: Item): String? = it.thumbFileId?.let { id -> TgStreamServer.thumbUrlFor(context, id) }
+
+    private fun released(it: Item): String? = it.date.takeIf { d -> d > 0 }?.let { d -> SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(d * 1000)) }
+
+    private fun title(session: ServerSession, it: Item): ServerTitle = ServerTitle(
+        MetaPreview(
+            id = ServerItemRef(session.connection.id, "${it.chatId}_${it.messageId}").encode(),
+            type = ContentType.MOVIE,
+            name = shownName(it),
+            poster = thumb(it),
+            posterShape = PosterShape.LANDSCAPE,
+            background = thumb(it),
+            logo = null,
+            description = it.caption.ifBlank { null },
+            releaseInfo = released(it)?.take(4),
+            imdbRating = null,
+            genres = emptyList()
+        )
+    )
+
+    private suspend fun message(itemId: String): Item {
+        val chatId = itemId.substringBefore('_').toLongOrNull()
+        val messageId = itemId.substringAfter('_', "").toLongOrNull()
+        if (chatId == null || messageId == null) throw ServerException(ServerFailure.NOT_FOUND)
+        ready()
+        val msg = runCatching { TdClient.request(buildJsonObject { put("@type", "getMessage"); put("chat_id", chatId); put("message_id", messageId) }) }
+            .getOrElse { throw ServerException(ServerFailure.NOT_FOUND) }
+        return item(msg) ?: throw ServerException(ServerFailure.NOT_FOUND)
+    }
+
+    override suspend fun details(session: ServerSession, itemId: String): ServerItemDetails {
+        val it = message(itemId)
+        val meta = Meta(
+            id = ServerItemRef(session.connection.id, itemId).encode(),
+            type = ContentType.MOVIE,
+            name = shownName(it),
+            poster = thumb(it),
+            posterShape = PosterShape.LANDSCAPE,
+            background = thumb(it),
+            logo = null,
+            description = listOf(it.caption, it.name).filter { s -> s.isNotBlank() }.distinct().joinToString("\n\n").ifBlank { null },
+            releaseInfo = released(it)?.take(4),
+            imdbRating = null,
+            genres = emptyList(),
+            runtime = it.durationS.takeIf { d -> d > 0 }?.let { d -> "${(d / 60).coerceAtLeast(1)} min" },
+            director = emptyList(),
+            cast = emptyList(),
+            videos = emptyList(),
+            country = null,
+            awards = null,
+            language = null,
+            links = emptyList(),
+            released = released(it)
+        )
+        return ServerItemDetails(meta, com.nuvio.tv.core.tracking.TrackingExternalIds())
+    }
+
+    override suspend fun candidates(session: ServerSession, itemId: String): List<ServerCandidate> {
+        val it = message(itemId)
+        return listOf(
+            ServerCandidate(
+                target = ServerPlaybackTarget(ServerItemRef(session.connection.id, itemId), it.fileId.toString()),
+                title = listOfNotNull("Telegram", quality(it)).joinToString(" "),
+                filename = it.name.ifBlank { null },
+                sizeBytes = it.size.takeIf { s -> s > 0 },
+                durationMs = it.durationS.takeIf { d -> d > 0 }?.times(1000L)
+            )
+        )
+    }
+
+    private fun quality(it: Item): String? {
+        val t = "${it.name} ${it.caption}".lowercase(Locale.ROOT)
+        return when {
+            it.height >= 1800 || "2160p" in t -> "4K"
+            it.height >= 1000 || "1080p" in t -> "1080p"
+            it.height >= 700 || "720p" in t -> "720p"
+            else -> null
+        }
+    }
+
+    override suspend fun preparePlayback(session: ServerSession, request: ServerPlaybackRequest): ServerPlaybackSession {
+        val it = message(request.target.item.itemId)
+        return ServerPlaybackSession(
+            target = request.target,
+            mediaSourceId = it.fileId.toString(),
+            url = TgStreamServer.urlFor(context, it.fileId, it.name.ifBlank { "video.mp4" }),
+            headers = emptyMap(),
+            subtitles = emptyList(),
+            playSessionId = null,
+            playMethod = ServerPlayMethod.DIRECT_PLAY
+        )
+    }
+
+    companion object {
+        const val ID = "asafnuvio-telegram"
+        private const val REFRESH_MS = 10 * 60_000L
+        private const val MIN_BYTES = 20L * 1024 * 1024
+        private val VIDEO_EXT = setOf("mkv", "mp4", "avi", "m4v", "ts", "webm", "mov", "wmv")
+    }
+}
+
+private fun JsonArray?.orEmpty(): JsonArray = this ?: JsonArray(emptyList())

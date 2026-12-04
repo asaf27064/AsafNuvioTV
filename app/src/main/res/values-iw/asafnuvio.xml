@@ -14,4 +14,9 @@
     <string name="asafnuvio_tg_close">סגירה</string>
     <string name="asafnuvio_tg_disconnect">ניתוק</string>
     <string name="asafnuvio_tg_starting">מתחבר לטלגרם…</string>
+    <string name="asafnuvio_tg_rows">הקבוצות שלי בדף הבית</string>
+    <string name="asafnuvio_tg_rows_pick">בחרו קבוצות וערוצים שיופיעו כשורות בדף הבית</string>
+    <string name="asafnuvio_tg_rows_loading">קורא את הקבוצות שלכם…</string>
+    <string name="asafnuvio_tg_rows_none">לא נמצאו קבוצות או ערוצים</string>
+    <string name="asafnuvio_tg_rows_failed">לא הצלחתי לקרוא את הקבוצות. נסו שוב.</string>
 </resources>

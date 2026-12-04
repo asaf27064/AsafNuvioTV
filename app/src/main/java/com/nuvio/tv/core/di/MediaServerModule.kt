@@ -85,7 +85,9 @@ object MediaServerModule {
                 SiloNativeProvider(http, clientIdentity) { kind ->
                     context.getString(if (kind == ServerMediaKind.SERIES) R.string.type_series else R.string.type_movies)
                 },
-                PlexProvider(http, clientIdentity)
+                PlexProvider(http, clientIdentity),
+                // AsafNuvio TV: the viewer's Telegram groups and channels (this device only).
+                com.nuvio.tv.asafnuvio.telegram.TelegramServerProvider(context)
             ),
             scope = scope,
             isOnCurrentNetwork = { host -> isOnCurrentNetwork(context, host) }

@@ -58,6 +58,12 @@ object TgStreamServer {
     }
 
     /** The player's address for a Telegram file. */
+    /** A video's cover image (its Telegram thumbnail), for the rows of the Telegram connection. */
+    fun thumbUrlFor(context: Context, fileId: Int): String {
+        val port = ensureStarted(context)
+        return "http://127.0.0.1:$port/tg/$key/thumb/$fileId.jpg"
+    }
+
     fun urlFor(context: Context, fileId: Int, fileName: String): String {
         val port = ensureStarted(context)
         val safeName = URLEncoder.encode(fileName.ifBlank { "video" }, "UTF-8").replace("+", "%20")
@@ -106,6 +112,10 @@ object TgStreamServer {
                 val path = parts.getOrNull(1).orEmpty().substringBefore('?').split('/').filter { it.isNotEmpty() }
                 if (method != "GET" && method != "HEAD") return status(out, 405, "Method Not Allowed")
                 if (path.size < 3 || path[0] != "tg" || path[1] != key) return status(out, 404, "Not Found")
+                if (path[2] == "thumb") {
+                    val thumbId = path.getOrNull(3)?.substringBefore('.')?.toIntOrNull() ?: return status(out, 404, "Not Found")
+                    return serveThumb(thumbId, method == "HEAD", out)
+                }
                 val fileId = path[2].toIntOrNull() ?: return status(out, 404, "Not Found")
                 serve(fileId, path.getOrNull(3).orEmpty(), headers["range"], method == "HEAD", out)
             } catch (_: IOException) {
@@ -157,6 +167,24 @@ object TgStreamServer {
         } finally {
             endReading(fileId)
         }
+    }
+
+    /** A small image file: downloaded whole (synchronously, low priority), then sent as it is. */
+    private fun serveThumb(fileId: Int, headOnly: Boolean, out: OutputStream) {
+        val file = runBlocking {
+            TdClient.request(buildJsonObject {
+                put("@type", "downloadFile"); put("file_id", fileId); put("priority", 1)
+                put("offset", 0); put("limit", 0); put("synchronous", true)
+            }, timeoutMs = 20_000)
+        }
+        val path = file.localPath()
+        val bytes = if (path.isNotEmpty()) runCatching { File(path).readBytes() }.getOrNull() else null
+        if (bytes == null || bytes.isEmpty()) return status(out, 404, "Not Found")
+        val type = if (bytes.size > 3 && bytes[0] == 0x89.toByte() && bytes[1] == 'P'.code.toByte()) "image/png"
+            else if (bytes.size > 11 && bytes[8] == 'W'.code.toByte() && bytes[9] == 'E'.code.toByte()) "image/webp" else "image/jpeg"
+        write(out, "HTTP/1.1 200 OK\r\nContent-Type: $type\r\nContent-Length: ${bytes.size}\r\nCache-Control: max-age=86400\r\nConnection: close\r\n\r\n")
+        if (!headOnly) out.write(bytes)
+        out.flush()
     }
 
     private fun pump(fileId: Int, start: Long, end: Long, out: OutputStream) {

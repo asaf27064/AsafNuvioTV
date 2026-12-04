@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,6 +45,20 @@ import com.nuvio.tv.R
 import com.nuvio.tv.core.qr.QrCodeGenerator
 import com.nuvio.tv.ui.screens.settings.SettingsActionRow
 import kotlinx.coroutines.launch
+import com.nuvio.tv.data.mediaserver.ServerRepository
+import com.nuvio.tv.data.mediaserver.ServerSignIn
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface TelegramServersEntryPoint {
+    fun servers(): ServerRepository
+}
 
 /** AsafNuvio TV: the Telegram row on the Integrations screen, and its sign-in window. */
 @Composable
@@ -72,6 +89,7 @@ private fun TelegramDialog(onDismiss: () -> Unit) {
     val auth by TdClient.auth.collectAsState()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
+    var picking by remember { mutableStateOf(false) }
 
     // Signed out: ask for a QR link straight away, so the code is on screen when the window opens.
     LaunchedEffect(auth) { if (auth == TgAuth.NeedLogin) TdClient.startQrLogin() }
@@ -120,9 +138,12 @@ private fun TelegramDialog(onDismiss: () -> Unit) {
                         }
                     }) { Text(stringResource(R.string.asafnuvio_tg_continue)) }
                 }
-                is TgAuth.Ready -> {
+                is TgAuth.Ready -> if (picking) {
+                    TelegramRowsPicker(onDone = { picking = false })
+                } else {
                     Text(stringResource(R.string.asafnuvio_tg_connected_as, a.name.ifBlank { "Telegram" }), color = Color.White)
                     Text(stringResource(R.string.asafnuvio_tg_ready_note), color = Color(0xFFB8C0CC), fontSize = 14.sp)
+                    Button(onClick = { picking = true }) { Text(stringResource(R.string.asafnuvio_tg_rows)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = onDismiss) { Text(stringResource(R.string.asafnuvio_tg_close)) }
                         Button(onClick = { TdClient.logOut() }) { Text(stringResource(R.string.asafnuvio_tg_disconnect)) }
@@ -135,4 +156,53 @@ private fun TelegramDialog(onDismiss: () -> Unit) {
             error?.let { Text(it, color = Color(0xFFFF8A8A), fontSize = 14.sp) }
         }
     }
+}
+
+/**
+ * The viewer's groups and channels, each switched on or off as a row on Home. The first time it saves the Telegram
+ * connection (a media server of this device only, [TelegramServerProvider]); then each choice is a library switch.
+ */
+@Composable
+private fun TelegramRowsPicker(onDone: () -> Unit) {
+    val context = LocalContext.current
+    val servers = remember { EntryPointAccessors.fromApplication(context.applicationContext, TelegramServersEntryPoint::class.java).servers() }
+    var connectionId by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    val state by servers.uiState.collectAsState()
+    LaunchedEffect(Unit) {
+        failed = false
+        connectionId = runCatching {
+            val provider = servers.providers.first { it.id == TelegramServerProvider.ID }
+            val existing = servers.enabledConnections().firstOrNull { it.providerId == TelegramServerProvider.ID }
+            if (existing != null) {
+                servers.refreshLibraries(existing.id)
+                existing.id
+            } else {
+                val me = TdClient.request(buildJsonObject { put("@type", "getMe") })
+                val id = me["id"].str().orEmpty().ifBlank { "me" }
+                val name = listOfNotNull(me["first_name"].str(), me["last_name"].str()).joinToString(" ").trim()
+                servers.connectWith(provider) {
+                    ServerSignIn(address = "telegram://device", serverName = "Telegram", serverId = "tg-$id", userId = id, userName = name.ifBlank { "Telegram" }, token = "tg")
+                }.id
+            }
+        }.getOrElse { failed = true; null }
+    }
+    val connection = connectionId?.let { id -> state.connections.firstOrNull { it.id == id } }
+    Text(stringResource(R.string.asafnuvio_tg_rows_pick), color = Color.White)
+    when {
+        failed -> Text(stringResource(R.string.asafnuvio_tg_rows_failed), color = Color(0xFFFF8A8A))
+        connection == null -> Text(stringResource(R.string.asafnuvio_tg_rows_loading), color = Color(0xFFB8C0CC))
+        connection.libraries.isEmpty() -> Text(stringResource(R.string.asafnuvio_tg_rows_none), color = Color(0xFFB8C0CC))
+        else -> LazyColumn(
+            modifier = Modifier.heightIn(max = 340.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(connection.libraries, key = { it.id }) { library ->
+                Button(onClick = { servers.setLibrarySelected(connection.id, library.id, !library.selected) }) {
+                    Text((if (library.selected) "✓  " else "") + library.name)
+                }
+            }
+        }
+    }
+    Button(onClick = onDone) { Text(stringResource(R.string.asafnuvio_tg_close)) }
 }

@@ -790,7 +790,8 @@ class ServerRepository(
         prefix + (0 until 15).joinToString("") { Random.nextInt(16).toString(16) }
 
     private val ServerConnection.syncsToAccount: Boolean
-        get() = providerId != SiloProvider.ID && providerId != SiloNativeProvider.ID && providerId != PlexProvider.ID
+        get() = providerId != SiloProvider.ID && providerId != SiloNativeProvider.ID && providerId != PlexProvider.ID &&
+            providerId != com.nuvio.tv.asafnuvio.telegram.TelegramServerProvider.ID // AsafNuvio TV: a Telegram session is this device's
 
     private class AddressChoice(val address: String, val atMs: Long)
 
