@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -42,18 +43,32 @@ sealed class TgAuth {
 class TdException(val code: Int, message: String) : Exception(message)
 
 /**
- * AsafNuvio TV: one TDLib client for the app (TDLib, Telegram's official library, through its JSON interface).
- * The session lives only on this device, in TDLib's own database under the app's files.
+ * AsafNuvio TV: TDLib (Telegram's official library) through its JSON interface, one client per Nuvio profile
+ * (Asaf, 2026-12-05: a Telegram signed in on one profile showed on every profile). Each profile keeps its own session
+ * in its own TDLib database on this device (profile 1 in "tdlib", as before, the others in "tdlib-p<id>"); the
+ * active profile's client answers [request], and [auth] is the active profile's sign-in.
  */
 object TdClient {
     private const val TAG = "AsafNuvioTd"
     private val json = Json { ignoreUnknownKeys = true }
 
-    @Volatile private var clientId = -1
+    @dagger.hilt.EntryPoint
+    @dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+    interface Profiles {
+        fun profiles(): com.nuvio.tv.core.profile.ProfileManager
+    }
+
+    private val clients = ConcurrentHashMap<Int, Int>()          // profile -> TDLib client
+    private val profileOfClient = ConcurrentHashMap<Int, Int>()  // TDLib client -> profile
+    private val authOf = ConcurrentHashMap<Int, TgAuth>()        // profile -> its sign-in
+    @Volatile private var profile = 1
     @Volatile private var receiver: Thread? = null
+    @Volatile private var watching = false
     private lateinit var appContext: Context
     private val nextExtra = AtomicLong(1)
     private val pending = ConcurrentHashMap<String, CompletableDeferred<JsonObject>>()
+
+    private val clientId: Int get() = clients[profile] ?: -1
 
     private val _auth = MutableStateFlow<TgAuth>(if (available()) TgAuth.Idle else TgAuth.Unavailable)
     val auth: StateFlow<TgAuth> = _auth.asStateFlow()
@@ -64,12 +79,19 @@ object TdClient {
 
     fun available(): Boolean = BuildConfig.TELEGRAM_API_ID != 0 && BuildConfig.TELEGRAM_API_HASH.isNotEmpty()
 
-    /** True when this device has signed in to Telegram before (TDLib keeps its database). */
-    fun hasSession(context: Context): Boolean = File(context.applicationContext.filesDir, "tdlib/td.binlog").exists()
+    private fun dbDir(context: Context, p: Int) = File(context.applicationContext.filesDir, if (p == 1) "tdlib" else "tdlib-p$p")
+    private fun filesDir(context: Context, p: Int) = File(context.applicationContext.cacheDir, if (p == 1) "tdlib-files" else "tdlib-files-p$p")
 
-    /** Starts a saved session if needed and waits until it is signed in; false when there is none. */
+    /** True when the active profile has signed in to Telegram on this device before. */
+    fun hasSession(context: Context): Boolean {
+        watchProfiles(context)
+        return File(dbDir(context, profile), "td.binlog").exists()
+    }
+
+    /** Starts the active profile's saved session if needed and waits until it is signed in; false when there is none. */
     suspend fun ensureReady(context: Context, timeoutMs: Long = 6_000): Boolean {
         if (!available()) return false
+        watchProfiles(context)
         if (auth.value is TgAuth.Ready) return true
         if (!hasSession(context)) return false
         start(context)
@@ -79,19 +101,45 @@ object TdClient {
         return settled is TgAuth.Ready
     }
 
-    /** Starts TDLib once; the sign-in state follows in [auth]. Safe to call again. */
+    /** Follows the active Nuvio profile: [auth] and every request move to that profile's Telegram. */
+    @Synchronized
+    private fun watchProfiles(context: Context) {
+        if (watching) return
+        watching = true
+        appContext = context.applicationContext
+        val manager = runCatching {
+            dagger.hilt.android.EntryPointAccessors.fromApplication(appContext, Profiles::class.java).profiles()
+        }.getOrNull() ?: return
+        profile = manager.activeProfileId.value
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
+            manager.activeProfileId.collect { p ->
+                if (p == profile) return@collect
+                profile = p
+                _auth.value = authOf[p] ?: if (available()) TgAuth.Idle else TgAuth.Unavailable
+                if (File(dbDir(appContext, p), "td.binlog").exists()) start(appContext)
+            }
+        }
+    }
+
+    /** Starts the active profile's TDLib client once; the sign-in state follows in [auth]. Safe to call again. */
     @Synchronized
     fun start(context: Context) {
-        if (!available() || clientId >= 0) return
+        if (!available()) return
         appContext = context.applicationContext
+        watchProfiles(appContext)
+        val p = profile
+        if (clients.containsKey(p)) return
+        authOf[p] = TgAuth.Starting
         _auth.value = TgAuth.Starting
         runCatching {
             JsonClient.td_execute("""{"@type":"setLogVerbosityLevel","new_verbosity_level":1}""")
         }
-        clientId = JsonClient.td_create_client_id()
-        receiver = Thread({ receiveLoop() }, "tdlib-receive").apply { isDaemon = true; start() }
+        val id = JsonClient.td_create_client_id()
+        clients[p] = id
+        profileOfClient[id] = p
+        if (receiver == null) receiver = Thread({ receiveLoop() }, "tdlib-receive").apply { isDaemon = true; start() }
         // Any request wakes the client; the authorization updates drive the rest.
-        send(buildJsonObject { put("@type", "getOption"); put("name", "version") })
+        JsonClient.td_send(id, buildJsonObject { put("@type", "getOption"); put("name", "version") }.toString())
     }
 
     private fun receiveLoop() {
@@ -103,47 +151,54 @@ object TdClient {
                 pending.remove(extra)?.complete(obj)
                 continue
             }
+            val client = obj["@client_id"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
             when (obj.type()) {
-                "updateAuthorizationState" -> obj["authorization_state"]?.jsonObject?.let(::onAuthorizationState)
+                "updateAuthorizationState" -> if (client != null) obj["authorization_state"]?.jsonObject?.let { onAuthorizationState(client, it) }
                 "updateFile" -> obj["file"]?.jsonObject?.let(TgStreamServer::onFileUpdate)
             }
             _updates.tryEmit(obj)
         }
     }
 
-    private fun onAuthorizationState(state: JsonObject) {
+    private fun setAuth(p: Int, value: TgAuth) {
+        authOf[p] = value
+        if (p == profile) _auth.value = value
+    }
+
+    private fun onAuthorizationState(client: Int, state: JsonObject) {
+        val p = profileOfClient[client] ?: return
         when (state.type()) {
-            "authorizationStateWaitTdlibParameters" -> send(tdlibParameters())
-            "authorizationStateWaitPhoneNumber" -> _auth.value = TgAuth.NeedLogin
+            "authorizationStateWaitTdlibParameters" -> JsonClient.td_send(client, tdlibParameters(p).toString())
+            "authorizationStateWaitPhoneNumber" -> setAuth(p, TgAuth.NeedLogin)
             "authorizationStateWaitOtherDeviceConfirmation" ->
-                _auth.value = TgAuth.Qr(state["link"]?.jsonPrimitive?.contentOrNull.orEmpty())
+                setAuth(p, TgAuth.Qr(state["link"]?.jsonPrimitive?.contentOrNull.orEmpty()))
             "authorizationStateWaitPassword" ->
-                _auth.value = TgAuth.Password(state["password_hint"]?.jsonPrimitive?.contentOrNull.orEmpty())
+                setAuth(p, TgAuth.Password(state["password_hint"]?.jsonPrimitive?.contentOrNull.orEmpty()))
             "authorizationStateReady" -> {
-                _auth.value = TgAuth.Ready("")
+                setAuth(p, TgAuth.Ready(""))
                 Thread {
                     runCatching {
-                        kotlinx.coroutines.runBlocking { request(buildJsonObject { put("@type", "getMe") }) }
+                        kotlinx.coroutines.runBlocking { requestOn(client, buildJsonObject { put("@type", "getMe") }) }
                     }.onSuccess { me ->
                         val first = me["first_name"]?.jsonPrimitive?.contentOrNull.orEmpty()
                         val last = me["last_name"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                        _auth.value = TgAuth.Ready("$first $last".trim())
+                        setAuth(p, TgAuth.Ready("$first $last".trim()))
                     }
                 }.start()
             }
-            "authorizationStateLoggingOut", "authorizationStateClosing" -> _auth.value = TgAuth.Starting
+            "authorizationStateLoggingOut", "authorizationStateClosing" -> setAuth(p, TgAuth.Starting)
             "authorizationStateClosed" -> {
-                synchronized(this) { clientId = -1 }
-                _auth.value = TgAuth.Idle
+                synchronized(this) { clients.remove(p, client); profileOfClient.remove(client) }
+                setAuth(p, TgAuth.Idle)
             }
         }
     }
 
-    private fun tdlibParameters(): JsonObject = buildJsonObject {
+    private fun tdlibParameters(p: Int): JsonObject = buildJsonObject {
         put("@type", "setTdlibParameters")
         put("use_test_dc", false)
-        put("database_directory", File(appContext.filesDir, "tdlib").absolutePath)
-        put("files_directory", File(appContext.cacheDir, "tdlib-files").absolutePath)
+        put("database_directory", dbDir(appContext, p).absolutePath)
+        put("files_directory", filesDir(appContext, p).absolutePath)
         put("database_encryption_key", "")
         put("use_file_database", true)
         put("use_chat_info_database", true)
@@ -165,8 +220,9 @@ object TdClient {
     }
 
     /** A request and its answer; an "error" answer throws [TdException]. */
-    suspend fun request(request: JsonObject, timeoutMs: Long = 30_000): JsonObject {
-        val id = clientId
+    suspend fun request(request: JsonObject, timeoutMs: Long = 30_000): JsonObject = requestOn(clientId, request, timeoutMs)
+
+    private suspend fun requestOn(id: Int, request: JsonObject, timeoutMs: Long = 30_000): JsonObject {
         if (id < 0) throw TdException(0, "Telegram is not started")
         val extra = nextExtra.getAndIncrement().toString()
         val waiter = CompletableDeferred<JsonObject>()

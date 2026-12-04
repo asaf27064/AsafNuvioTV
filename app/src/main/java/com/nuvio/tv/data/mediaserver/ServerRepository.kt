@@ -775,7 +775,8 @@ class ServerRepository(
         val selection = previous.associate { it.id to it.selected }
         val selectionByName = if (byName) previous.associate { it.name.lowercase() to it.selected } else emptyMap()
         return current.map { library ->
-            library.copy(selected = selection[library.id] ?: selectionByName[library.name.lowercase()] ?: true)
+            // AsafNuvio TV: a new library starts as its server says (Telegram: off; the others: on, as before).
+            library.copy(selected = selection[library.id] ?: selectionByName[library.name.lowercase()] ?: library.selected)
         }
     }
 

@@ -177,9 +177,9 @@ private fun TelegramRowsPicker(onDone: () -> Unit) {
         failed = false
         connectionId = runCatching {
             val provider = servers.providers.first { it.id == TelegramServerProvider.ID }
-            val existing = servers.enabledConnections().firstOrNull { it.providerId == TelegramServerProvider.ID }
+            val existing = servers.uiState.value.connections.firstOrNull { it.providerId == TelegramServerProvider.ID }
             if (existing != null) {
-                servers.refreshLibraries(existing.id)
+                if (existing.enabled) runCatching { servers.refreshLibraries(existing.id) }
                 existing.id
             } else {
                 val me = TdClient.request(buildJsonObject { put("@type", "getMe") })
@@ -192,18 +192,56 @@ private fun TelegramRowsPicker(onDone: () -> Unit) {
         }.getOrElse { failed = true; null }
     }
     val connection = connectionId?.let { id -> state.connections.firstOrNull { it.id == id } }
+    var query by remember { mutableStateOf("") }
     Text(stringResource(R.string.asafnuvio_tg_rows_pick), color = Color.White)
     when {
         failed -> Text(stringResource(R.string.asafnuvio_tg_rows_failed), color = Color(0xFFFF8A8A))
         connection == null -> Text(stringResource(R.string.asafnuvio_tg_rows_loading), color = Color(0xFFB8C0CC))
         connection.libraries.isEmpty() -> Text(stringResource(R.string.asafnuvio_tg_rows_none), color = Color(0xFFB8C0CC))
-        else -> LazyColumn(
-            modifier = Modifier.heightIn(max = 340.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(connection.libraries, key = { it.id }) { library ->
-                Button(onClick = { servers.setLibrarySelected(connection.id, library.id, !library.selected) }) {
-                    Text((if (library.selected) "✓  " else "") + library.name)
+        else -> {
+            // One switch for all of it: off, no Telegram row on Home (the choices stay for when it is on again).
+            Button(onClick = { servers.setEnabled(connection.id, !connection.enabled) }) {
+                Text(stringResource(if (connection.enabled) R.string.asafnuvio_tg_rows_on else R.string.asafnuvio_tg_rows_off))
+            }
+            if (connection.enabled) {
+                Box(
+                    modifier = Modifier
+                        .width(400.dp)
+                        .background(Color(0xFF232836), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    if (query.isEmpty()) Text(stringResource(R.string.asafnuvio_tg_rows_search), color = Color(0xFF7D8696), fontSize = 16.sp)
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                        cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier.width(376.dp)
+                    )
+                }
+                val q = query.trim().lowercase()
+                val shown = connection.libraries
+                    .filter { q.isEmpty() || it.name.lowercase().contains(q) }
+                    .sortedWith(compareByDescending<com.nuvio.tv.data.mediaserver.ServerLibrary> { it.selected }.thenBy { it.name.lowercase() })
+                Text(
+                    stringResource(R.string.asafnuvio_tg_rows_count, connection.libraries.count { it.selected }, connection.libraries.size),
+                    color = Color(0xFFB8C0CC), fontSize = 14.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { shown.filterNot { it.selected }.forEach { servers.setLibrarySelected(connection.id, it.id, true) } }) {
+                        Text(stringResource(R.string.asafnuvio_tg_rows_all))
+                    }
+                    Button(onClick = { shown.filter { it.selected }.forEach { servers.setLibrarySelected(connection.id, it.id, false) } }) {
+                        Text(stringResource(R.string.asafnuvio_tg_rows_clear))
+                    }
+                }
+                LazyColumn(modifier = Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(shown, key = { it.id }) { library ->
+                        Button(onClick = { servers.setLibrarySelected(connection.id, library.id, !library.selected) }) {
+                            Text((if (library.selected) "✓  " else "    ") + library.name)
+                        }
+                    }
                 }
             }
         }

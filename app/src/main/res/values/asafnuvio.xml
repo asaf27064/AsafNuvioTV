@@ -17,6 +17,12 @@
     <string name="asafnuvio_tg_starting">Connecting to Telegram…</string>
     <string name="asafnuvio_tg_rows">My groups on Home</string>
     <string name="asafnuvio_tg_live">Live now</string>
+    <string name="asafnuvio_tg_rows_on">Telegram rows on Home: on</string>
+    <string name="asafnuvio_tg_rows_off">Telegram rows on Home: off</string>
+    <string name="asafnuvio_tg_rows_search">Search a group or channel</string>
+    <string name="asafnuvio_tg_rows_all">Select all</string>
+    <string name="asafnuvio_tg_rows_clear">Clear all</string>
+    <string name="asafnuvio_tg_rows_count">%1$d of %2$d chosen</string>
     <string name="asafnuvio_tg_live_loading">Looking for live broadcasts…</string>
     <string name="asafnuvio_tg_live_none">None of your channels or groups is broadcasting right now</string>
     <string name="asafnuvio_tg_rows_pick">Choose the groups and channels to show as rows on Home</string>

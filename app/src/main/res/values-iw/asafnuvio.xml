@@ -16,6 +16,12 @@
     <string name="asafnuvio_tg_starting">מתחבר לטלגרם…</string>
     <string name="asafnuvio_tg_rows">הקבוצות שלי בדף הבית</string>
     <string name="asafnuvio_tg_live">שידורים חיים עכשיו</string>
+    <string name="asafnuvio_tg_rows_on">שורות טלגרם בדף הבית: פועל</string>
+    <string name="asafnuvio_tg_rows_off">שורות טלגרם בדף הבית: כבוי</string>
+    <string name="asafnuvio_tg_rows_search">חיפוש קבוצה או ערוץ</string>
+    <string name="asafnuvio_tg_rows_all">בחירת הכל</string>
+    <string name="asafnuvio_tg_rows_clear">ניקוי הכל</string>
+    <string name="asafnuvio_tg_rows_count">נבחרו %1$d מתוך %2$d</string>
     <string name="asafnuvio_tg_live_loading">מחפש שידורים חיים…</string>
     <string name="asafnuvio_tg_live_none">אף ערוץ או קבוצה שלכם לא משדרים עכשיו</string>
     <string name="asafnuvio_tg_rows_pick">בחרו קבוצות וערוצים שיופיעו כשורות בדף הבית</string>
