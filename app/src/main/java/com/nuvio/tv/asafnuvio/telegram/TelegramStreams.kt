@@ -163,6 +163,8 @@ class TelegramStreams @Inject constructor(
                 countryWhitelist = null,
                 proxyHeaders = null,
                 videoSize = c.size.takeIf { it > 0 },
+                // The site's mark for a Telegram play (src/tele.ts TELE_HASH_MARK): its AI translation row never starts by itself.
+                videoHash = "asafnuvio-telegram",
                 filename = c.fileName.ifBlank { null }
             ),
             addonName = SOURCE_NAME,
