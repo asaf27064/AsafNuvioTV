@@ -1,5 +1,11 @@
 # AsafNuvio TV: every morning, a pull request with what is new in the official Nuvio TV (NuvioMedia/NuvioTV, dev:
-# the newest code). Merging it is a decision; a conflict is resolved in that pull request.
+# the newest code) into `asafnuvio`, and one with what is new in Nuvio Arc (ysosrs123/NuvioTV-Fork, main) into
+# `arc-base`, the line the app is built from. Merging one is a decision; a conflict is resolved in that pull request.
+#
+# The pull requests come straight from those repositories (they are in this fork's network), so nothing is pushed
+# here: GitHub's own token may not push a branch that changes workflow files, and upstream changes them now and then
+# (2026-12-04: "refusing to allow a GitHub App to create or update workflow"). Such a pull request follows the
+# upstream branch by itself, so one is opened and then simply stays up to date.
 name: Upstream sync (official Nuvio)
 
 on:
@@ -8,69 +14,44 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Official Nuvio
+            upstream: https://github.com/NuvioMedia/NuvioTV.git
+            head: NuvioMedia:dev
+            ref: dev
+            base: asafnuvio
+          - label: Nuvio Arc
+            upstream: https://github.com/ysosrs123/NuvioTV-Fork.git
+            head: ysosrs123:main
+            ref: main
+            base: arc-base
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: asafnuvio
+          ref: ${{ matrix.base }}
           fetch-depth: 0
 
-      - name: Fetch the official dev branch
-        run: |
-          git remote add upstream https://github.com/NuvioMedia/NuvioTV.git
-          git fetch --no-tags upstream dev
-
-      - name: Open or refresh the pull request
+      - name: Open the pull request when there is something new
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          new=$(git rev-list --count asafnuvio..upstream/dev)
-          if [ "$new" = "0" ]; then echo "Up to date with the official Nuvio."; exit 0; fi
-          head=$(git rev-parse --short upstream/dev)
-          git push -f origin upstream/dev:refs/heads/sync/upstream
-          ver=$(git show upstream/dev:app/build.gradle.kts | grep -oP 'versionName = "\K[^"]+' | head -1)
-          log=$(git log --no-merges --pretty='- %s (%h)' asafnuvio..upstream/dev | head -60)
-          body=$(printf 'What is new in the official Nuvio TV (dev, %s, version %s): %s commits.\n\n%s\n\nMerge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "$head" "$ver" "$new" "$log")
-          if gh pr view sync/upstream --repo "${GITHUB_REPOSITORY}" --json state --jq .state 2>/dev/null | grep -q OPEN; then
-            gh pr edit sync/upstream --repo "${GITHUB_REPOSITORY}" --title "Official Nuvio: ${new} new commits (${ver})" --body "$body"
-          else
-            gh pr create --repo "${GITHUB_REPOSITORY}" --base asafnuvio --head sync/upstream --title "Official Nuvio: ${new} new commits (${ver})" --body "$body"
-          fi
-
-  # The Arc-based line (branch arc-base): every morning, a pull request with what is new in Nuvio Arc
-  # (ysosrs123/NuvioTV-Fork, main). Same rules: merging it is a decision.
-  sync-arc:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: arc-base
-          fetch-depth: 0
-
-      - name: Fetch Nuvio Arc
-        run: |
-          git remote add arc https://github.com/ysosrs123/NuvioTV-Fork.git
-          git fetch --no-tags arc main
-
-      - name: Open or refresh the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          new=$(git rev-list --count arc-base..arc/main)
-          if [ "$new" = "0" ]; then echo "Up to date with Nuvio Arc."; exit 0; fi
-          head=$(git rev-parse --short arc/main)
-          git push -f origin arc/main:refs/heads/sync/arc
-          log=$(git log --no-merges --pretty='- %s (%h)' arc-base..arc/main | head -60)
-          body=$(printf 'What is new in Nuvio Arc (main, %s): %s commits.\n\n%s\n\nMerge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "$head" "$new" "$log")
-          if gh pr view sync/arc --repo "${GITHUB_REPOSITORY}" --json state --jq .state 2>/dev/null | grep -q OPEN; then
-            gh pr edit sync/arc --repo "${GITHUB_REPOSITORY}" --title "Nuvio Arc: ${new} new commits" --body "$body"
-          else
-            gh pr create --repo "${GITHUB_REPOSITORY}" --base arc-base --head sync/arc --title "Nuvio Arc: ${new} new commits" --body "$body"
-          fi
+          git remote add upstream "${{ matrix.upstream }}"
+          git fetch --no-tags upstream "${{ matrix.ref }}"
+          new=$(git rev-list --count "HEAD..upstream/${{ matrix.ref }}")
+          if [ "$new" = "0" ]; then echo "${{ matrix.label }}: up to date."; exit 0; fi
+          owner="${{ matrix.head }}"; owner="${owner%%:*}"
+          open=$(gh pr list --repo "${GITHUB_REPOSITORY}" --base "${{ matrix.base }}" --state open --json number,headRepositoryOwner --jq "[.[] | select(.headRepositoryOwner.login == \"${owner}\")] | length")
+          if [ "$open" != "0" ]; then echo "${{ matrix.label }}: a pull request is open and follows the branch ($new new commits)."; exit 0; fi
+          log=$(git log --no-merges --pretty='- %s (%h)' "HEAD..upstream/${{ matrix.ref }}" | head -60)
+          body=$(printf 'What is new in %s: %s commits when this was opened (the pull request follows the branch from here on).\n\n%s\n\nMerge to take them. If GitHub shows a conflict, it is resolved in this pull request.' "${{ matrix.label }}" "$new" "$log")
+          gh pr create --repo "${GITHUB_REPOSITORY}" --base "${{ matrix.base }}" --head "${{ matrix.head }}" --title "${{ matrix.label }}: new changes" --body "$body"
