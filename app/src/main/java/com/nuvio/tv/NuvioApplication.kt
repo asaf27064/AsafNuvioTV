@@ -143,6 +143,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
             com.nuvio.tv.core.image.HomeLoadLevel.init(info.totalMem, am.isLowRamDevice, Runtime.getRuntime().availableProcessors())
         }
         super.onCreate()
+        com.nuvio.tv.asafnuvio.AsafNuvioFreeBuild.start(this) // AsafNuvio TV: the free build when started without an account
         com.nuvio.tv.core.util.StartupLatencyTrace.coldOnce("app_injected")
         com.nuvio.tv.data.repository.ArcCrashFile.install(this) { screensaverController.playbackActive.value }
         com.nuvio.tv.data.repository.ArcBuildLog.start(this)
