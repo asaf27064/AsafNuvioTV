@@ -1,0 +1,32 @@
+# AsafNuvio TV: once a week, what is new in the public forks we take ideas from, as one issue to read. Nothing is
+# merged by itself: a chosen change is brought in on purpose, with its credit (all GPL-3.0).
+name: Fork watch
+
+on:
+  schedule:
+    - cron: '30 5 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: New commits in the watched forks (last 8 days)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          since=$(date -u -d '8 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          out=""
+          for spec in "ysosrs123/NuvioTV-Fork|Arc" "DavidVamaiotu/NuvioTV-Reshaped|Reshaped" "hackerslash/NuvioTV-Lite|Lite" "9000000/NuvioTV-Fast|Fast" "abbaskip/Nuvio-ReSeq|ReSeq"; do
+            repo=${spec%%|*}; label=${spec##*|}
+            branch=$(gh api "repos/${repo}" --jq .default_branch)
+            lines=$(gh api "repos/${repo}/commits?sha=${branch}&since=${since}&per_page=60" --jq '.[] | select(.parents | length == 1) | "- " + (.commit.message | split("\n")[0]) + " ([" + .sha[0:7] + "](" + .html_url + "))"' || true)
+            if [ -n "$lines" ]; then out+=$'\n'"### ${label} (${repo})"$'\n'"${lines}"$'\n'; fi
+          done
+          if [ -z "$out" ]; then echo "Nothing new this week."; exit 0; fi
+          gh issue create --repo "${GITHUB_REPOSITORY}" --title "Fork watch: $(date -u +%Y-%m-%d)" --body "What is new in the forks this week. Pick what to bring in.${out}"
