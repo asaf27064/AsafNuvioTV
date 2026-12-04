@@ -58,6 +58,12 @@ object TgStreamServer {
     }
 
     /** The player's address for a Telegram file. */
+    /** A live broadcast (a group call's stream) as a live HLS list, see [TgLive]. */
+    fun liveUrlFor(context: Context, groupCallId: Int): String {
+        val port = ensureStarted(context)
+        return "http://127.0.0.1:$port/tg/$key/live/$groupCallId/index.m3u8"
+    }
+
     /** A video's cover image (its Telegram thumbnail), for the rows of the Telegram connection. */
     fun thumbUrlFor(context: Context, fileId: Int): String {
         val port = ensureStarted(context)
@@ -112,6 +118,11 @@ object TgStreamServer {
                 val path = parts.getOrNull(1).orEmpty().substringBefore('?').split('/').filter { it.isNotEmpty() }
                 if (method != "GET" && method != "HEAD") return status(out, 405, "Method Not Allowed")
                 if (path.size < 3 || path[0] != "tg" || path[1] != key) return status(out, 404, "Not Found")
+                if (path[2] == "live") {
+                    val gc = path.getOrNull(3)?.toIntOrNull() ?: return status(out, 404, "Not Found")
+                    return if (path.getOrNull(4) == "index.m3u8") serveLiveList(gc, out)
+                    else serveLiveSegment(gc, path.getOrNull(4)?.toIntOrNull(), path.getOrNull(5)?.toIntOrNull(), path.getOrNull(6)?.substringBefore('.')?.toLongOrNull(), out)
+                }
                 if (path[2] == "thumb") {
                     val thumbId = path.getOrNull(3)?.substringBefore('.')?.toIntOrNull() ?: return status(out, 404, "Not Found")
                     return serveThumb(thumbId, method == "HEAD", out)
@@ -167,6 +178,36 @@ object TgStreamServer {
         } finally {
             endReading(fileId)
         }
+    }
+
+    /** The last [TgLive.WINDOW] segments before where the broadcast is now, as a live HLS list. */
+    private fun serveLiveList(groupCallId: Int, out: OutputStream) {
+        val stream = runBlocking { TgLive.stream(groupCallId) } ?: return status(out, 404, "Not Found")
+        val durMs = (1000L shr stream.scale.coerceIn(0, 6)).coerceAtLeast(1)
+        val last = (stream.endMs / durMs) - 1 // the segment that ends where the stream is now
+        val first = last - TgLive.WINDOW + 1
+        val ext = if (TgLive.containers[groupCallId] == "mp4") "mp4" else "ts"
+        val list = StringBuilder()
+            .append("#EXTM3U\n#EXT-X-VERSION:3\n")
+            .append("#EXT-X-TARGETDURATION:").append(((durMs + 999) / 1000).coerceAtLeast(1)).append('\n')
+            .append("#EXT-X-MEDIA-SEQUENCE:").append(first).append('\n')
+        for (i in first..last) {
+            list.append("#EXTINF:").append(String.format(java.util.Locale.US, "%.3f", durMs / 1000.0)).append(",\n")
+                .append(stream.channel).append('/').append(stream.scale).append('/').append(i * durMs).append('.').append(ext).append('\n')
+        }
+        val bytes = list.toString().toByteArray(Charsets.UTF_8)
+        write(out, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.apple.mpegurl\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n")
+        out.write(bytes)
+        out.flush()
+    }
+
+    private fun serveLiveSegment(groupCallId: Int, channel: Int?, scale: Int?, offsetMs: Long?, out: OutputStream) {
+        if (channel == null || scale == null || offsetMs == null) return status(out, 404, "Not Found")
+        val seg = runBlocking { TgLive.segment(groupCallId, channel, scale, offsetMs) } ?: return status(out, 404, "Not Found")
+        val type = when (seg.first) { "mpegts" -> "video/mp2t"; "mp4", "mov" -> "video/mp4"; else -> "application/octet-stream" }
+        write(out, "HTTP/1.1 200 OK\r\nContent-Type: $type\r\nContent-Length: ${seg.second.size}\r\nCache-Control: max-age=60\r\nConnection: close\r\n\r\n")
+        out.write(seg.second)
+        out.flush()
     }
 
     /** A small image file: downloaded whole (synchronously, low priority), then sent as it is. */

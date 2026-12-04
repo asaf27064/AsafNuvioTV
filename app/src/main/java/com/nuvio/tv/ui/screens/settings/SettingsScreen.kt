@@ -1144,6 +1144,7 @@ private fun SettingsDetailPane(
             )
         }
         SettingsCategory.INTEGRATION -> IntegrationSettingsContent(
+            onOpenRoute = onNavigateToScoutRoute,
             selectedSection = integrationSection,
             onSelectSection = onSelectIntegrationSection,
             onBackFromSection = onIntegrationSectionBack,
@@ -1308,7 +1309,8 @@ private fun IntegrationSettingsContent(
     mdbListFocusRequester: FocusRequester,
     animeSkipFocusRequester: FocusRequester,
     autoFocusEnabled: Boolean,
-    backEnabled: Boolean = true
+    backEnabled: Boolean = true,
+    onOpenRoute: (String) -> Unit = {}
 ) {
     BackHandler(enabled = backEnabled && selectedSection != IntegrationSettingsSection.Hub) {
         onBackFromSection()
@@ -1420,7 +1422,7 @@ private fun IntegrationSettingsContent(
                             }
                             // AsafNuvio TV: Telegram (its own window, so this file only gains these lines).
                             item(key = "integration_hub_asafnuvio_telegram") {
-                                com.nuvio.tv.asafnuvio.telegram.TelegramHubEntry()
+                                com.nuvio.tv.asafnuvio.telegram.TelegramHubEntry(onOpenRoute = onOpenRoute)
                             }
                             item(key = "integration_hub_animeskip") {
                                 SettingsActionRow(

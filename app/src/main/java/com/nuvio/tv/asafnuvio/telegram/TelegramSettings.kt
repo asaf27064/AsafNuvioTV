@@ -62,7 +62,7 @@ interface TelegramServersEntryPoint {
 
 /** AsafNuvio TV: the Telegram row on the Integrations screen, and its sign-in window. */
 @Composable
-fun TelegramHubEntry() {
+fun TelegramHubEntry(onOpenRoute: (String) -> Unit = {}) {
     val context = LocalContext.current
     val auth by TdClient.auth.collectAsState()
     var open by remember { mutableStateOf(false) }
@@ -81,15 +81,16 @@ fun TelegramHubEntry() {
             open = true
         }
     )
-    if (open) TelegramDialog(onDismiss = { open = false })
+    if (open) TelegramDialog(onDismiss = { open = false }, onOpenRoute = { route -> open = false; onOpenRoute(route) })
 }
 
 @Composable
-private fun TelegramDialog(onDismiss: () -> Unit) {
+private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit = {}) {
     val auth by TdClient.auth.collectAsState()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
+    var live by remember { mutableStateOf(false) }
 
     // Signed out: ask for a QR link straight away, so the code is on screen when the window opens.
     LaunchedEffect(auth) { if (auth == TgAuth.NeedLogin) TdClient.startQrLogin() }
@@ -140,10 +141,13 @@ private fun TelegramDialog(onDismiss: () -> Unit) {
                 }
                 is TgAuth.Ready -> if (picking) {
                     TelegramRowsPicker(onDone = { picking = false })
+                } else if (live) {
+                    TelegramLiveList(onPlay = onOpenRoute, onDone = { live = false })
                 } else {
                     Text(stringResource(R.string.asafnuvio_tg_connected_as, a.name.ifBlank { "Telegram" }), color = Color.White)
                     Text(stringResource(R.string.asafnuvio_tg_ready_note), color = Color(0xFFB8C0CC), fontSize = 14.sp)
                     Button(onClick = { picking = true }) { Text(stringResource(R.string.asafnuvio_tg_rows)) }
+                    Button(onClick = { live = true }) { Text(stringResource(R.string.asafnuvio_tg_live)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = onDismiss) { Text(stringResource(R.string.asafnuvio_tg_close)) }
                         Button(onClick = { TdClient.logOut() }) { Text(stringResource(R.string.asafnuvio_tg_disconnect)) }
@@ -201,6 +205,31 @@ private fun TelegramRowsPicker(onDone: () -> Unit) {
                 Button(onClick = { servers.setLibrarySelected(connection.id, library.id, !library.selected) }) {
                     Text((if (library.selected) "✓  " else "") + library.name)
                 }
+            }
+        }
+    }
+    Button(onClick = onDone) { Text(stringResource(R.string.asafnuvio_tg_close)) }
+}
+
+/** The viewer's channels and groups broadcasting now; one press plays the broadcast ([TgLive], [TgStreamServer]). */
+@Composable
+private fun TelegramLiveList(onPlay: (String) -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    var chats by remember { mutableStateOf<List<TgLive.LiveChat>?>(null) }
+    LaunchedEffect(Unit) { chats = runCatching { TgLive.liveNow() }.getOrDefault(emptyList()) }
+    Text(stringResource(R.string.asafnuvio_tg_live), color = Color.White)
+    val list = chats
+    when {
+        list == null -> Text(stringResource(R.string.asafnuvio_tg_live_loading), color = Color(0xFFB8C0CC))
+        list.isEmpty() -> Text(stringResource(R.string.asafnuvio_tg_live_none), color = Color(0xFFB8C0CC))
+        else -> LazyColumn(modifier = Modifier.heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(list, key = { it.groupCallId }) { chat ->
+                Button(onClick = {
+                    onPlay(com.nuvio.tv.ui.navigation.Screen.Player.createRoute(
+                        streamUrl = TgStreamServer.liveUrlFor(context, chat.groupCallId),
+                        title = chat.title
+                    ))
+                }) { Text("🔴  " + chat.title) }
             }
         }
     }

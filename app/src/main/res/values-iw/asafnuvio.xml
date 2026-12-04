@@ -15,6 +15,9 @@
     <string name="asafnuvio_tg_disconnect">ניתוק</string>
     <string name="asafnuvio_tg_starting">מתחבר לטלגרם…</string>
     <string name="asafnuvio_tg_rows">הקבוצות שלי בדף הבית</string>
+    <string name="asafnuvio_tg_live">שידורים חיים עכשיו</string>
+    <string name="asafnuvio_tg_live_loading">מחפש שידורים חיים…</string>
+    <string name="asafnuvio_tg_live_none">אף ערוץ או קבוצה שלכם לא משדרים עכשיו</string>
     <string name="asafnuvio_tg_rows_pick">בחרו קבוצות וערוצים שיופיעו כשורות בדף הבית</string>
     <string name="asafnuvio_tg_rows_loading">קורא את הקבוצות שלכם…</string>
     <string name="asafnuvio_tg_rows_none">לא נמצאו קבוצות או ערוצים</string>
