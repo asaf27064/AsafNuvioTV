@@ -65,9 +65,9 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                 if (value == InterfaceExperience.ASAFNUVIO) com.nuvio.tv.asafnuvio.AsafNuvioLook.apply(context)
             }
         )
-        // Our look has no intro, so its switches only show for V2.
-        if (appearance != null && device.interfaceExperience != InterfaceExperience.ASAFNUVIO) {
-            SettingsToggleRow(
+        if (appearance != null) {
+            // Our look has no intro, so its switches only show for V2.
+            if (device.interfaceExperience != InterfaceExperience.ASAFNUVIO) SettingsToggleRow(
                 title = stringResource(R.string.v2_intro_animation_title),
                 subtitle = stringResource(R.string.v2_intro_animation_subtitle),
                 checked = appearance.introAnimationEnabled,
@@ -75,7 +75,7 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                     V2AppearancePreferenceStore.update(context) { it.copy(introAnimationEnabled = !it.introAnimationEnabled) }
                 } }
             )
-            if (appearance.introAnimationEnabled) {
+            if (appearance.introAnimationEnabled && device.interfaceExperience != InterfaceExperience.ASAFNUVIO) {
                 SettingsToggleRow(
                     title = stringResource(R.string.v2_intro_sound_title),
                     subtitle = stringResource(R.string.v2_intro_sound_subtitle),

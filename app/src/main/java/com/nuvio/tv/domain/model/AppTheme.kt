@@ -15,6 +15,6 @@ enum class AppTheme(val displayName: String) {
     COPPER("Copper"),
     ROSE("Rose"),
     WHITE("White"),
-    GLASS,
-    ASAFNUVIO("Glass")
+    GLASS("Glass"),
+    ASAFNUVIO("AsafNuvio")
 }
