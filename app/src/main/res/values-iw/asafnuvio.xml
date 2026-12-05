@@ -28,8 +28,4 @@
     <string name="asafnuvio_tg_rows_loading">קורא את הקבוצות שלכם…</string>
     <string name="asafnuvio_tg_rows_none">לא נמצאו קבוצות או ערוצים</string>
     <string name="asafnuvio_tg_rows_failed">לא הצלחתי לקרוא את הקבוצות. נסו שוב.</string>
-    <string name="asafnuvio_signin_email">התחברות עם אימייל וסיסמה של Nuvio</string>
-    <string name="asafnuvio_signin_qr">חזרה לקוד ה-QR</string>
-    <string name="asafnuvio_signin_open_here">פתיחה במכשיר הזה</string>
-    <string name="asafnuvio_signin_email_note">נרשמתם ל-Nuvio רק עם גוגל? אין לכם סיסמה, אז התחברו עם קוד ה-QR.</string>
 </resources>
