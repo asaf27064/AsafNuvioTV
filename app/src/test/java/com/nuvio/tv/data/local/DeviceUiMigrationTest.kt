@@ -19,7 +19,7 @@ class DeviceUiMigrationTest {
             val value = DeviceUiPreferenceCodec.decode(migrated)
             assertEquals(saved, value.manualUiScalePercent)
             assertEquals(UiScaleMode.MANUAL, value.uiScaleMode)
-            assertEquals(InterfaceExperience.NUVIO_V2, value.interfaceExperience)
+            assertEquals(InterfaceExperience.ASAFNUVIO, value.interfaceExperience)
             assertFalse(migration.shouldMigrate(migrated))
         }
     }
@@ -43,7 +43,7 @@ class DeviceUiMigrationTest {
             DeviceUiPreferenceCodec.fineTune to 999
         )
         val decoded = DeviceUiPreferenceCodec.decode(p)
-        assertEquals(InterfaceExperience.NUVIO_V2, decoded.interfaceExperience)
+        assertEquals(InterfaceExperience.ASAFNUVIO, decoded.interfaceExperience)
         assertEquals(UiScaleMode.AUTOMATIC, decoded.uiScaleMode)
         assertEquals(75, decoded.manualUiScalePercent)
         assertEquals(10, decoded.autoScaleFineTunePercent)
