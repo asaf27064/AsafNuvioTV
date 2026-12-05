@@ -29,4 +29,8 @@
     <string name="asafnuvio_tg_rows_loading">Reading your groups…</string>
     <string name="asafnuvio_tg_rows_none">No groups or channels found</string>
     <string name="asafnuvio_tg_rows_failed">Could not read your groups. Try again.</string>
+    <string name="asafnuvio_signin_email">Sign in with Nuvio email and password</string>
+    <string name="asafnuvio_signin_qr">Back to the QR code</string>
+    <string name="asafnuvio_signin_open_here">Open on this device</string>
+    <string name="asafnuvio_signin_email_note">Signed up to Nuvio with Google only? There is no password: use the QR code.</string>
 </resources>

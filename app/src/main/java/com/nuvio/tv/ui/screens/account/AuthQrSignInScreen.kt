@@ -105,7 +105,9 @@ fun AuthQrSignInScreen(
     val fullAccount = uiState.authState as? AuthState.FullAccount
     val isSignedIn = fullAccount != null
     val isOnboardingMode = onContinue != null
-    val useEmailLogin = viewModel.usesEmailPasswordLogin
+    // AsafNuvio TV: Nuvio's email and password next to the QR (Arc keeps it for private servers only); a phone cannot scan its own screen.
+    var emailChosen by rememberSaveable { mutableStateOf(false) }
+    val useEmailLogin = viewModel.usesEmailPasswordLogin || emailChosen
     val useQrLogin = !useEmailLogin
     val isApproved = remember(uiState.qrLoginStatus) {
         uiState.qrLoginStatus?.contains("approved", ignoreCase = true) == true
@@ -152,7 +154,7 @@ fun AuthQrSignInScreen(
         }
     }
 
-    LaunchedEffect(uiState.authState, isSignedIn, uiState.qrLoginCode, uiState.isLoading, uiState.error, exitRequested) {
+    LaunchedEffect(uiState.authState, isSignedIn, uiState.qrLoginCode, uiState.isLoading, uiState.error, exitRequested, useQrLogin) {
         if (
             useQrLogin &&
             !exitRequested &&
@@ -246,7 +248,8 @@ fun AuthQrSignInScreen(
                 initialFocusRequester = loginFocusRequester,
                 showSupportButton = supportState.showSupportButton && !(isSignedIn && isOnboardingMode),
                 supporterTier = supportState.tier.takeIf { supportState.status == SupportStatus.SUPPORTER },
-                onSupport = { showSupportDialog = true }
+                onSupport = { showSupportDialog = true },
+                onSwitchLogin = if (viewModel.usesEmailPasswordLogin || isSignedIn) null else ({ emailChosen = !emailChosen })
             )
         }
 
@@ -414,7 +417,8 @@ private fun AuthQrLoginPane(
     initialFocusRequester: FocusRequester,
     showSupportButton: Boolean,
     supporterTier: MemberTier?,
-    onSupport: () -> Unit
+    onSupport: () -> Unit,
+    onSwitchLogin: (() -> Unit)? = null
 ) {
     val focusEmail = useEmailLogin && !isSignedIn
     val focusMainAction = !focusEmail && !uiState.isLoading
@@ -525,6 +529,32 @@ private fun AuthQrLoginPane(
                         } else {
                             stringResource(R.string.auth_qr_back)
                         }
+                    )
+                }
+            }
+            if (onSwitchLogin != null) {
+                Button(
+                    onClick = onSwitchLogin,
+                    colors = ButtonDefaults.colors(
+                        containerColor = AuthSecondaryButtonBackground,
+                        focusedContainerColor = Color.White,
+                        contentColor = AuthTextPrimary,
+                        focusedContentColor = Color.Black
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        stringResource(if (useEmailLogin) R.string.asafnuvio_signin_qr else R.string.asafnuvio_signin_email),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (useEmailLogin) {
+                    Text(
+                        stringResource(R.string.asafnuvio_signin_email_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AuthTextSecondary,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -683,6 +713,28 @@ private fun AuthQrCodeBlock(
                 color = AuthTextSecondary,
                 textAlign = TextAlign.Center
             )
+        }
+    }
+
+    // AsafNuvio TV: on a touch screen (a phone or tablet) the QR cannot be scanned by the device showing it: open the link here.
+    val qrContext = LocalContext.current
+    val qrLink = uiState.qrLoginUrl?.takeIf { it.isNotBlank() }
+    if (qrLink != null && qrContext.packageManager.hasSystemFeature("android.hardware.touchscreen")) {
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(
+            onClick = {
+                runCatching {
+                    qrContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(qrLink)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            },
+            colors = ButtonDefaults.colors(
+                containerColor = AuthSecondaryButtonBackground,
+                focusedContainerColor = Color.White,
+                contentColor = AuthTextPrimary,
+                focusedContentColor = Color.Black
+            )
+        ) {
+            Text(stringResource(R.string.asafnuvio_signin_open_here))
         }
     }
 
