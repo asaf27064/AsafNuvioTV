@@ -1,6 +1,7 @@
 package com.nuvio.tv.domain.model
 
-enum class InterfaceExperience { ORIGINAL_NUVIO, NUVIO_V2 }
+// ASAFNUVIO: V2 everywhere, without the profile-entry intro, in our colours (Asaf, 2026-12-05).
+enum class InterfaceExperience { ORIGINAL_NUVIO, NUVIO_V2, ASAFNUVIO }
 enum class VisualStyle { CINEMATIC_GLASS, PURE_LIQUID_DARK }
 enum class NavigationStyle { FLOATING_SIDEBAR, TOP_NAVIGATION, MINIMAL }
 enum class FocusStyle { GLASS_LIFT, CINEMATIC_FOCUS }
@@ -28,8 +29,8 @@ data class V2AppearancePreferences(
     val settingsPresentation: SettingsPresentation = SettingsPresentation.GLASS,
     val settingsBackground: SettingsBackground = SettingsBackground.POSTERS,
     val playerChromeStyle: PlayerChromeStyle = PlayerChromeStyle.INVISIBLE,
-    val introAnimationEnabled: Boolean = true,
-    val introSoundEnabled: Boolean = true,
+    val introAnimationEnabled: Boolean = false,
+    val introSoundEnabled: Boolean = false,
     val glassPreset: GlassPreset = GlassPreset.BALANCED,
     val glassTransparencyPercent: Int = glassPreset.transparencyPercent,
     val glassBlurStrengthPercent: Int = glassPreset.blurStrengthPercent,
@@ -48,7 +49,7 @@ data class V2AppearancePreferences(
 
 /** Device-local, excluded from profile sync. Unset installations use Nuvio v2; explicit choices are retained. */
 data class DeviceUiPreferences(
-    val interfaceExperience: InterfaceExperience = InterfaceExperience.NUVIO_V2,
+    val interfaceExperience: InterfaceExperience = InterfaceExperience.ASAFNUVIO,
     val uiScaleMode: UiScaleMode = UiScaleMode.AUTOMATIC,
     val manualUiScalePercent: Int = 100,
     val autoScaleFineTunePercent: Int = 0,

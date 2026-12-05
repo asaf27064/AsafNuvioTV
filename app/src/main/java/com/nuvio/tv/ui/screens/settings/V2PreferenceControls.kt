@@ -55,14 +55,18 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
             initialFocusRequester = initialFocusRequester,
             selected = device.interfaceExperience,
             options = listOf(
+                InterfaceExperience.ASAFNUVIO to "AsafNuvio",
                 InterfaceExperience.NUVIO_V2 to stringResource(R.string.v2_experience_v2),
                 InterfaceExperience.ORIGINAL_NUVIO to stringResource(R.string.v2_experience_original)
             ),
             onSelect = { value ->
                 DeviceUiPreferenceStore.update(context) { it.copy(interfaceExperience = value) }
+                // Our look brings our colours with it (they can still be changed under Theme).
+                if (value == InterfaceExperience.ASAFNUVIO) com.nuvio.tv.asafnuvio.AsafNuvioLook.apply(context)
             }
         )
-        if (appearance != null) {
+        // Our look has no intro, so its switches only show for V2.
+        if (appearance != null && device.interfaceExperience != InterfaceExperience.ASAFNUVIO) {
             SettingsToggleRow(
                 title = stringResource(R.string.v2_intro_animation_title),
                 subtitle = stringResource(R.string.v2_intro_animation_subtitle),

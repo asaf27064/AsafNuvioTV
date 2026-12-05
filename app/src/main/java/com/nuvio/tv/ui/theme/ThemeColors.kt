@@ -36,6 +36,19 @@ object ThemeColors {
         backgroundCard = Color(0xFF241A1A)
     )
 
+    // AsafNuvio: the site's blue to purple.
+    val AsafNuvio = ThemeColorPalette(
+        secondary = Color(0xFF38A8FF),
+        secondaryVariant = Color(0xFF7B6CFF),
+        accentGradient = listOf(Color(0xFF38A8FF), Color(0xFF7B6CFF)),
+        focusRing = Color(0xFF8FD0FF),
+        focusRingGradient = listOf(Color(0xFF8FD0FF), Color(0xFFA99CFF)),
+        focusBackground = Color(0xFF17213A),
+        background = Color(0xFF0A0C13),
+        backgroundElevated = Color(0xFF151927),
+        backgroundCard = Color(0xFF161B2B)
+    )
+
     val Ocean = ThemeColorPalette(
         secondary = NuvioPrimitives.blue500,
         secondaryVariant = NuvioPrimitives.blue700,
@@ -121,6 +134,7 @@ object ThemeColors {
             AppTheme.GRAPHITE -> SupporterThemeColors.Graphite
             AppTheme.CRIMSON -> Crimson
             AppTheme.OCEAN -> Ocean
+            AppTheme.ASAFNUVIO -> AsafNuvio
             AppTheme.VIOLET -> Violet
             AppTheme.EMERALD -> Emerald
             AppTheme.AMBER -> Amber

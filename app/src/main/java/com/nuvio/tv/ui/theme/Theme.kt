@@ -86,7 +86,7 @@ fun NuvioTheme(
     content: @Composable () -> Unit
 ) {
     val appearance = presentation?.appearance?.takeIf {
-        presentation.device.interfaceExperience == InterfaceExperience.NUVIO_V2
+        presentation.device.interfaceExperience != InterfaceExperience.ORIGINAL_NUVIO
     }
     val originalPalette = remember(appTheme, customThemeColors) {
         ThemeColors.getColorPalette(appTheme, customThemeColors)

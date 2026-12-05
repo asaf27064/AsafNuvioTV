@@ -733,7 +733,11 @@ open class MainActivity : ComponentActivity() {
             val appearancePreferences by remember { V2AppearancePreferenceStore.flow(applicationContext) }
                 .collectAsState(initial = null)
             val device = devicePreferences
-            val appearance = appearancePreferences
+            // Our look (AsafNuvio): V2 without the profile-entry intro.
+            val appearance = appearancePreferences?.let { a ->
+                if (devicePreferences?.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.ASAFNUVIO)
+                    a.copy(introAnimationEnabled = false, introSoundEnabled = false) else a
+            }
             val originalScale = uiScalePercent
             // Resolve the device snapshot before profile selection's first themed frame.
             if (device == null || appearance == null || originalScale == null) {
@@ -967,7 +971,7 @@ open class MainActivity : ComponentActivity() {
                         DisposableEffect(Unit) { onDispose { com.nuvio.tv.ui.brand.ArcIntroPrep.leftEarlyScreen() } }
                         LaunchedEffect(pickerPalette, mainUiPrefs.experienceModeLoaded, device.interfaceExperience, appearance.introAnimationEnabled) {
                             if (mainUiPrefs.experienceModeLoaded && appearance.introAnimationEnabled && !profileEntry.hasRunThisSession &&
-                                device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2) {
+                                device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO) {
                                 // After the page's own first frames, and at background priority, so the page is not held up.
                                 repeat(3) { withFrameNanos { } }
                                 com.nuvio.tv.ui.brand.ArcIntroPrep.warm(context, pickerPalette, pickerView.width, pickerView.height, early = true)
@@ -976,7 +980,7 @@ open class MainActivity : ComponentActivity() {
                         ProfileSelectionScreen(
                             onProfileSelected = {
                                 v2ProfilePickerRequested = false
-                                if (device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2) {
+                                if (device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO) {
                                     profileEntry.start(appearance.introAnimationEnabled)
                                 }
                                 hasSelectedProfileThisSession = true
@@ -993,7 +997,7 @@ open class MainActivity : ComponentActivity() {
                     val rootView = LocalView.current
                     LaunchedEffect(introPalette, mainUiPrefs.experienceModeLoaded, device.interfaceExperience, appearance.introAnimationEnabled) {
                         if (mainUiPrefs.experienceModeLoaded && appearance.introAnimationEnabled && !profileEntry.hasRunThisSession &&
-                            device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2) {
+                            device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO) {
                             com.nuvio.tv.ui.brand.ArcIntroPrep.warm(context, introPalette, rootView.width, rootView.height)
                             com.nuvio.tv.ui.brand.ArcIntroPrep.hurry()
                         }
@@ -1068,7 +1072,7 @@ open class MainActivity : ComponentActivity() {
                     // A handoff that loses Home (profiles arriving after the first sign-in) must not keep holding the keys.
                     DisposableEffect(profileEntry) { onDispose { profileEntry.finish() } }
                     LaunchedEffect(device.interfaceExperience) {
-                        if (device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2 &&
+                        if (device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO &&
                             profileEntry.shouldStartOnEntry() && !playbackUiActive) profileEntry.start(appearance.introAnimationEnabled)
                     }
                     val v2Appearance = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current
@@ -1385,7 +1389,7 @@ open class MainActivity : ComponentActivity() {
                     SideEffect {
                         qualityGovernor.context(
                             now = System.nanoTime(),
-                            allowed = device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2 &&
+                            allowed = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO &&
                                 device.visualQualityMode == com.nuvio.tv.domain.model.VisualQualityMode.AUTOMATIC &&
                                 actualRoute in rootRoutes &&
                                 !isPlayerUiVisible(actualRoute, visibleEntries.map { it.destination.route }) &&
@@ -1528,7 +1532,7 @@ open class MainActivity : ComponentActivity() {
                                         navigateToDrawerRoute(navController, currentRoute, route)
                                     },
                                     onSwitchProfile = {
-                                        v2ProfilePickerRequested = device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2
+                                        v2ProfilePickerRequested = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO
                                         hasSelectedProfileThisSession = false
                                     },
                                     onExit = handleExitApp
@@ -1554,7 +1558,7 @@ open class MainActivity : ComponentActivity() {
                                     activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
                                     showProfileSelector = activeProfile != null,
                                     onSwitchProfile = {
-                                        v2ProfilePickerRequested = device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2
+                                        v2ProfilePickerRequested = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO
                                         hasSelectedProfileThisSession = false
                                     },
                                     onNavigate = { optimisticRoute = it },
@@ -1576,7 +1580,7 @@ open class MainActivity : ComponentActivity() {
                                     activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
                                     showProfileSelector = activeProfile != null,
                                     onSwitchProfile = {
-                                        v2ProfilePickerRequested = device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2
+                                        v2ProfilePickerRequested = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO
                                         hasSelectedProfileThisSession = false
                                     },
                                     onNavigate = { optimisticRoute = it },
@@ -1644,7 +1648,7 @@ open class MainActivity : ComponentActivity() {
                             } else if (
                                 startPicture.showing && com.nuvio.tv.ui.v2.profile.EntryIdentPolicy.introComing(
                                     pending = profileEntry.pending,
-                                    nuvioV2 = device.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.NUVIO_V2,
+                                    nuvioV2 = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO,
                                     introEnabled = appearance.introAnimationEnabled,
                                     startsOnEntry = profileEntry.shouldStartOnEntry(),
                                     playbackUiActive = playbackUiActive
