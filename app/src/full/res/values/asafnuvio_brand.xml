@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AsafNuvio TV: texts of ours over Arc's (the flavour's resources override main's, so Arc's files stay as they are). -->
+<resources>
+    <string name="about_made_with_love">AsafNuvio TV by Asaf · built on Nuvio by Tapframe and friends and on Nuvio Arc by ysosrs123 ❤️</string>
+</resources>
