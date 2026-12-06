@@ -29,4 +29,13 @@
     <string name="asafnuvio_tg_rows_loading">Reading your groups…</string>
     <string name="asafnuvio_tg_rows_none">No groups or channels found</string>
     <string name="asafnuvio_tg_rows_failed">Could not read your groups. Try again.</string>
+    <!-- AsafNuvio TV: subtitles made clearer (2026-12-06) -->
+    <string name="asafnuvio_sub_match">Match %1$d%%</string>
+    <string name="asafnuvio_ai_progress">🤖 AI translation: %1$d%% ready</string>
+    <string name="asafnuvio_ai_queued">🤖 AI translation: waiting in line</string>
+    <string name="asafnuvio_ai_done">🤖 AI translation ready ✓</string>
+    <string name="asafnuvio_sub_chosen">Subtitle chosen: %1$s</string>
+    <string name="asafnuvio_sub_chosen_ai">Subtitle chosen: 🤖 AsafNuvio AI translation</string>
+    <string name="asafnuvio_sub_builtin">built into the file</string>
+    <string name="asafnuvio_sub_none">No subtitle chosen</string>
 </resources>

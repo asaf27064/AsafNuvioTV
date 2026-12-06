@@ -28,4 +28,13 @@
     <string name="asafnuvio_tg_rows_loading">קורא את הקבוצות שלכם…</string>
     <string name="asafnuvio_tg_rows_none">לא נמצאו קבוצות או ערוצים</string>
     <string name="asafnuvio_tg_rows_failed">לא הצלחתי לקרוא את הקבוצות. נסו שוב.</string>
+    <!-- AsafNuvio TV: כתוביות ברורות יותר (2026-12-06) -->
+    <string name="asafnuvio_sub_match">התאמה %1$d%%</string>
+    <string name="asafnuvio_ai_progress">🤖 תרגום AI: %1$d%% מוכן</string>
+    <string name="asafnuvio_ai_queued">🤖 תרגום AI: ממתין בתור</string>
+    <string name="asafnuvio_ai_done">🤖 תרגום AI מוכן ✓</string>
+    <string name="asafnuvio_sub_chosen">נבחרה כתובית: %1$s</string>
+    <string name="asafnuvio_sub_chosen_ai">נבחרה כתובית: 🤖 תרגום AI של AsafNuvio</string>
+    <string name="asafnuvio_sub_builtin">מובנית בקובץ</string>
+    <string name="asafnuvio_sub_none">לא נבחרה כתובית</string>
 </resources>

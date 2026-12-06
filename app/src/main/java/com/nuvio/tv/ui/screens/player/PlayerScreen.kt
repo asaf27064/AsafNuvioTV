@@ -2523,6 +2523,16 @@ fun PlayerScreen(
                 StreamSourceIndicator(text = uiState.streamSourceIndicatorText)
             }
 
+            // AsafNuvio TV: the AI translation's progress, and which subtitle was chosen at an episode's start.
+            com.nuvio.tv.asafnuvio.AsafNuvioSubtitleNotices(
+                uiState = uiState,
+                onReload = { viewModel.onEvent(PlayerEvent.OnSelectAddonSubtitle(it, openPanel = false)) },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 40.dp, end = 48.dp)
+                    .zIndex(2.2f)
+            )
+
             AnimatedVisibility(
                 visible = uiState.showPlayerEngineSwitchInfo && uiState.error == null,
                 enter = fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.fast)),

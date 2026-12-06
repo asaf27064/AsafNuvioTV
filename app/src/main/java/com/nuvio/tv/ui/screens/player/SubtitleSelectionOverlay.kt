@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.LayoutDirection
 import com.nuvio.tv.ui.util.keepLtr
 import androidx.compose.ui.unit.Dp
@@ -197,6 +198,8 @@ internal fun SubtitleSelectionOverlay(
         languageFocusKey = shownLanguageKey
         shownLanguageKey = null
     }
+    // AsafNuvio TV: a tapped AI row tells the site about the tap first, so it is the translation at once.
+    val asafNuvioScope = androidx.compose.runtime.rememberCoroutineScope()
     fun select(item: SubtitleOptionRailItem) {
         when (item.kind) {
             SubtitleOptionKind.INTERNAL -> item.internalTrackIndex?.let { trackIndex ->
@@ -205,7 +208,14 @@ internal fun SubtitleSelectionOverlay(
             }
             SubtitleOptionKind.ADDON -> item.addonSubtitle?.let { subtitle ->
                 currentSelectedOptionId = item.id
-                onAddonSubtitleSelected(subtitle)
+                if (com.nuvio.tv.asafnuvio.AsafNuvioSubs.isAiRow(subtitle.url)) {
+                    asafNuvioScope.launch {
+                        com.nuvio.tv.asafnuvio.AsafNuvioSubs.tapped(subtitle.url)
+                        onAddonSubtitleSelected(subtitle)
+                    }
+                } else {
+                    onAddonSubtitleSelected(subtitle)
+                }
             }
         }
     }
@@ -380,9 +390,11 @@ internal fun SubtitleSelectionOverlay(
                                     !title.equals(shownLanguage.label, ignoreCase = true) &&
                                     !title.equals(shownLanguage.key, ignoreCase = true)
                             }
+                            // AsafNuvio TV: the match percentage as a badge, out of the row's text.
+                            val matchPercent = com.nuvio.tv.asafnuvio.AsafNuvioSubs.matchPercent(item.meta)
                             PlayerPanelRow(
                                 title = if (variant != null) "$variant - ${item.sourceLabel}" else item.sourceLabel,
-                                subtitle = item.meta,
+                                subtitle = if (matchPercent != null) com.nuvio.tv.asafnuvio.AsafNuvioSubs.withoutPercent(item.meta) else item.meta,
                                 titleMaxLines = 2,
                                 selected = item.id == currentSelectedOptionId,
                                 onClick = { select(item) },
@@ -395,7 +407,15 @@ internal fun SubtitleSelectionOverlay(
                                 focusRequester = if (item.id == focusOptionId) listFocusRequester else null,
                                 modifier = Modifier.panelRadioSemantics(item.id == currentSelectedOptionId),
                                 trailing = item.addonSubtitle?.let { subtitle ->
-                                    @Composable { _: Boolean -> AutoSyncedChip(subtitle.url, item.id == currentSelectedOptionId) }
+                                    @Composable { _: Boolean ->
+                                        androidx.compose.foundation.layout.Row(
+                                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            matchPercent?.let { com.nuvio.tv.asafnuvio.AsafNuvioMatchBadge(it) }
+                                            AutoSyncedChip(subtitle.url, item.id == currentSelectedOptionId)
+                                        }
+                                    }
                                 }
                             )
                         }
