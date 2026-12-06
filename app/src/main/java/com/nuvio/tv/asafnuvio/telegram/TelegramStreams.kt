@@ -89,7 +89,7 @@ class TelegramStreams @Inject constructor(
     private suspend fun taggedVideos(id: String): List<JsonObject> {
         val replies = TdClient.request(buildJsonObject {
             put("@type", "searchMessages")
-            put("chat_list", buildJsonObject { put("@type", "chatListMain") })
+            put("chat_list", kotlinx.serialization.json.JsonNull)
             put("query", id.substringBefore(':').let { if (it == "tmdb") id.split(':').take(2).joinToString(":") else it })
             put("offset", "")
             put("limit", 100)
@@ -116,7 +116,7 @@ class TelegramStreams @Inject constructor(
         repeat(pages) {
             val answer = TdClient.request(buildJsonObject {
                 put("@type", "searchMessages")
-                put("chat_list", buildJsonObject { put("@type", "chatListMain") })
+                put("chat_list", kotlinx.serialization.json.JsonNull)
                 put("query", query)
                 put("offset", offset)
                 put("limit", 100)
