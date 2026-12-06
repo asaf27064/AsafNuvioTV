@@ -1,0 +1,40 @@
+# AsafNuvio TV: once a week, what the official Nuvio TV (NuvioMedia/NuvioTV, dev) has that our app (arc-base, built on
+# Nuvio Arc) does not have yet, as one issue to read (Asaf, 2026-12-06: "מה עם עדכוני נוביו הרגיל?"). Arc takes official
+# changes in its own time and the daily Arc pull request brings them; this lists what is still missing meanwhile, so
+# a worthwhile fix can be brought in by hand. A whole merge of the official code into arc-base does not apply (Arc
+# rewrote too much). Translations are left out of the list.
+name: Official Nuvio watch
+
+on:
+  schedule:
+    - cron: '45 5 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arc-base
+          fetch-depth: 0
+
+      - name: Official changes the app does not have
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git remote add official https://github.com/NuvioMedia/NuvioTV.git
+          git fetch --no-tags official dev
+          since=$(date -u -d '8 days ago' +%s)
+          lines=$(git log --no-merges --cherry-pick --right-only --format='%ct|%s|%h' HEAD...official/dev \
+            | grep -viE 'i18n|l10n|translat|locale|strings|crowdin|\((ar|de|el|es|fr|hr|hu|it|sk|sl|sv)\)' \
+            | awk -F'|' -v s="$since" '$1 >= s { print "- " $2 " ([" $3 "](https://github.com/NuvioMedia/NuvioTV/commit/" $3 "))" }' || true)
+          total=$(git log --no-merges --cherry-pick --right-only --oneline HEAD...official/dev | wc -l)
+          if [ -z "$lines" ]; then echo "Nothing new this week ($total older official commits still not in the app)."; exit 0; fi
+          gh issue create --repo "${GITHUB_REPOSITORY}" --title "Official Nuvio watch: $(date -u +%Y-%m-%d)" \
+            --body "$(printf 'New this week in the official Nuvio TV, not in our app yet (%s official commits missing in all, translations included). Pick what to bring in.\n\n%s' "$total" "$lines")"
