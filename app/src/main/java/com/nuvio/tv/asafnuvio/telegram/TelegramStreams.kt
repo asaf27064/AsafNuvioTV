@@ -46,6 +46,7 @@ class TelegramStreams @Inject constructor(
     fun sources(type: String, videoId: String, season: Int?, episode: Int?): List<ServerStreamSource> {
         if (!TdClient.available() || !TdClient.hasSession(context)) return emptyList()
         if (!videoId.startsWith("tt") && !videoId.startsWith("tmdb:")) return emptyList()
+        TgIndex.kick(context)
         return listOf(ServerStreamSource(SOURCE_NAME, preferred = false) { search(type, videoId, season, episode) })
     }
 
@@ -71,7 +72,9 @@ class TelegramStreams @Inject constructor(
             coroutineScope {
                 val byName = title.queries.flatMap { q -> FILTERS.map { f -> async { runCatching { searchAll(q, f, if (series) 2 else 1) }.getOrDefault(emptyList()) } } }
                 val byTag = ids.map { id -> async { runCatching { taggedVideos(id) }.getOrDefault(emptyList()) } }
-                byName.awaitAll().flatten() to byTag.awaitAll().flatten()
+                // The local index (TgIndex): videos Telegram's search does not find by their words.
+                val byIndex = async { runCatching { fromIndex(title, series, s, e) }.getOrDefault(emptyList()) }
+                (byIndex.await() + byName.awaitAll().flatten()) to byTag.awaitAll().flatten()
             }
         } ?: (emptyList<JsonObject>() to emptyList())
 
@@ -108,6 +111,18 @@ class TelegramStreams @Inject constructor(
             val target = reply["message_id"].str()?.toLongOrNull() ?: return@mapNotNull null
             runCatching { TdClient.request(buildJsonObject { put("@type", "getMessage"); put("chat_id", chat); put("message_id", target) }) }.getOrNull()
         }
+    }
+
+    /** The index's videos that are this movie or episode, read back as messages (deleted ones drop out). */
+    private suspend fun fromIndex(title: TitleNames, series: Boolean, season: Int?, episode: Int?): List<JsonObject> = coroutineScope {
+        TgIndex.find(context, title.normalized, limit = 60) { text -> matches(text, title, series, season, episode) }
+            .map { entry ->
+                async {
+                    runCatching {
+                        TdClient.request(buildJsonObject { put("@type", "getMessage"); put("chat_id", entry.chatId); put("message_id", entry.messageId) }, timeoutMs = 8_000)
+                    }.getOrNull()
+                }
+            }.awaitAll().filterNotNull()
     }
 
     private suspend fun searchAll(query: String, filter: String, pages: Int): List<JsonObject> {

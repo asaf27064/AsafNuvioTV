@@ -86,6 +86,9 @@ object TdClient {
     private fun dbDir(context: Context, p: Int) = File(context.applicationContext.filesDir, if (p == 1) "tdlib" else "tdlib-p$p")
     private fun filesDir(context: Context, p: Int) = File(context.applicationContext.cacheDir, if (p == 1) "tdlib-files" else "tdlib-files-p$p")
 
+    /** A file kept next to the active profile's Telegram session (the local index); [profile] says whose it is. */
+    fun profileFile(context: Context, name: String): Pair<Int, File> = profile to File(dbDir(context, profile), name)
+
     /** True when the active profile has signed in to Telegram on this device before. */
     fun hasSession(context: Context): Boolean {
         watchProfiles(context)
