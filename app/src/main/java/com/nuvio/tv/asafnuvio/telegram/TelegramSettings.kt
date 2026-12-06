@@ -85,7 +85,7 @@ fun TelegramHubEntry(onOpenRoute: (String) -> Unit = {}) {
 }
 
 @Composable
-private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit = {}) {
+private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit = {}, firstRun: Boolean = false) {
     val auth by TdClient.auth.collectAsState()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
@@ -104,7 +104,10 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(stringResource(R.string.asafnuvio_tg_title), fontSize = 22.sp, color = Color.White)
+            Text(stringResource(if (firstRun && auth !is TgAuth.Ready) R.string.asafnuvio_tg_first_title else R.string.asafnuvio_tg_title), fontSize = 22.sp, color = Color.White)
+            if (firstRun && auth !is TgAuth.Ready) {
+                Text(stringResource(R.string.asafnuvio_tg_first_subtitle), color = Color(0xFFB8C0CC), fontSize = 15.sp)
+            }
             when (val a = auth) {
                 is TgAuth.Qr -> {
                     val bitmap: Bitmap? = remember(a.link) { runCatching { QrCodeGenerator.generate(a.link, 420, margin = 1) }.getOrNull() }
@@ -158,8 +161,39 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
                 else -> Text(stringResource(R.string.asafnuvio_tg_starting), color = Color.White)
             }
             error?.let { Text(it, color = Color(0xFFFF8A8A), fontSize = 14.sp) }
+            if (firstRun && auth !is TgAuth.Ready) {
+                Button(onClick = onDismiss) { Text(stringResource(R.string.asafnuvio_tg_later)) }
+            }
         }
     }
+}
+
+/**
+ * AsafNuvio TV: Telegram offered once per profile (Asaf, 2026-12-06: "אחרי שבוחרים פרופיל זה ישר יקפיץ גם את החיבור
+ * לטלגרם"). A few seconds after a profile's Home opens (not over the profile intro or a video), if this build has
+ * Telegram, the profile has no Telegram on this device and it was never offered to this profile here, the Telegram window
+ * opens with its QR code and a "Later" button. Once per profile, whatever the answer; Telegram stays in Settings.
+ */
+@Composable
+fun TelegramFirstRun(blocked: Boolean, onOpenRoute: (String) -> Unit = {}) {
+    val context = LocalContext.current
+    val profileId by remember {
+        runCatching {
+            EntryPointAccessors.fromApplication(context.applicationContext, TdClient.Profiles::class.java).profiles().activeProfileId
+        }.getOrNull() ?: kotlinx.coroutines.flow.MutableStateFlow(1)
+    }.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(profileId, blocked) {
+        if (blocked || open) return@LaunchedEffect
+        kotlinx.coroutines.delay(3_000) // Home settles first
+        val prefs = context.getSharedPreferences("asafnuvio_telegram", android.content.Context.MODE_PRIVATE)
+        val key = "offered_$profileId"
+        if (!TdClient.available() || TdClient.hasSession(context) || prefs.getBoolean(key, false)) return@LaunchedEffect
+        prefs.edit().putBoolean(key, true).apply()
+        TdClient.start(context)
+        open = true
+    }
+    if (open) TelegramDialog(onDismiss = { open = false }, onOpenRoute = { route -> open = false; onOpenRoute(route) }, firstRun = true)
 }
 
 /**

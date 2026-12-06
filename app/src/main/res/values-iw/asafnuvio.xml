@@ -37,4 +37,7 @@
     <string name="asafnuvio_sub_chosen_ai">נבחרה כתובית: 🤖 תרגום AI של AsafNuvio</string>
     <string name="asafnuvio_sub_builtin">מובנית בקובץ</string>
     <string name="asafnuvio_sub_none">לא נבחרה כתובית</string>
+    <string name="asafnuvio_tg_first_title">לחבר גם את טלגרם?</string>
+    <string name="asafnuvio_tg_first_subtitle">מקורות צפייה מהקבוצות והערוצים שלך, לצד המקורות הרגילים. סורקים את הקוד בטלפון, והחיבור נשמר רק בטלוויזיה הזו.</string>
+    <string name="asafnuvio_tg_later">אחר כך</string>
 </resources>

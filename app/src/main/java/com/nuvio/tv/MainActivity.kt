@@ -1075,6 +1075,8 @@ open class MainActivity : ComponentActivity() {
                         if (device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO &&
                             profileEntry.shouldStartOnEntry() && !playbackUiActive) profileEntry.start(appearance.introAnimationEnabled)
                     }
+                    // AsafNuvio TV: Telegram offered once per profile, after its Home opens.
+                    com.nuvio.tv.asafnuvio.telegram.TelegramFirstRun(blocked = playbackUiActive || profileEntry.pending || profileEntry.revealing)
                     val v2Appearance = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current
                     val sidebarCollapsed = v2Appearance?.navigationStyle == com.nuvio.tv.domain.model.NavigationStyle.MINIMAL || mainUiPrefs.sidebarCollapsed
                     val modernSidebarEnabled = v2Appearance != null || mainUiPrefs.modernSidebarEnabled

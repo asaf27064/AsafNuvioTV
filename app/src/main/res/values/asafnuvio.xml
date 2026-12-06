@@ -38,4 +38,7 @@
     <string name="asafnuvio_sub_chosen_ai">Subtitle chosen: 🤖 AsafNuvio AI translation</string>
     <string name="asafnuvio_sub_builtin">built into the file</string>
     <string name="asafnuvio_sub_none">No subtitle chosen</string>
+    <string name="asafnuvio_tg_first_title">Connect Telegram too?</string>
+    <string name="asafnuvio_tg_first_subtitle">Sources from your own groups and channels, next to the usual ones. Scan the code with your phone; the sign-in stays on this TV only.</string>
+    <string name="asafnuvio_tg_later">Later</string>
 </resources>
