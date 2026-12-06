@@ -49,6 +49,8 @@ class ThemeDataStore @Inject constructor(
     private val screensaverEnabledKey = booleanPreferencesKey("oled_screensaver_enabled")
     private val screensaverTimeoutKey = intPreferencesKey("oled_screensaver_timeout_min")
     private val screensaverDimKey = intPreferencesKey("oled_screensaver_dim_percent")
+    // AsafNuvio TV: the one-time switch to our theme (Asaf, 2026-12-06: the AsafNuvio theme was not chosen).
+    private val asafNuvioThemeOnceKey = booleanPreferencesKey("asafnuvio_theme_v1")
 
     val themeSelection: Flow<ThemeSelection> = profileManager.activeProfileId.flatMapLatest { pid ->
         profileData(pid).map { prefs ->
@@ -162,6 +164,18 @@ class ThemeDataStore @Inject constructor(
     suspend fun setSettingsUiStyle(style: SettingsUiStyle) {
         store().edit { prefs ->
             prefs[settingsUiStyleKey] = style.name
+        }
+    }
+
+    /**
+     * AsafNuvio TV: once per profile, the AsafNuvio theme, whatever was saved before (the old default, white, stayed on
+     * devices that had saved it). A custom theme the viewer made is kept. After this, every choice stays as chosen.
+     */
+    suspend fun asafNuvioThemeOnce(profileId: Int) {
+        factory.get(profileId, FEATURE).edit { prefs ->
+            if (prefs[asafNuvioThemeOnceKey] == true) return@edit
+            if (prefs[themeKey] != AppTheme.CUSTOM.name) prefs[themeKey] = AppTheme.ASAFNUVIO.name
+            prefs[asafNuvioThemeOnceKey] = true
         }
     }
 

@@ -38,7 +38,7 @@ class ThemeAccessTest {
         assertFalse(AppTheme.ROSE_GOLD in availableThemes)
         assertFalse(AppTheme.ARCTIC_BLUE in availableThemes)
         assertFalse(AppTheme.GRAPHITE in availableThemes)
-        assertEquals(AppTheme.WHITE, resolveAppTheme(AppTheme.GOLD, CosmeticEntitlements.None))
+        assertEquals(AppTheme.ASAFNUVIO, resolveAppTheme(AppTheme.GOLD, CosmeticEntitlements.None))
     }
 
     @Test

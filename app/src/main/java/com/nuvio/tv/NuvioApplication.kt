@@ -144,6 +144,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         }
         super.onCreate()
         com.nuvio.tv.asafnuvio.AsafNuvioFreeBuild.start(this) // AsafNuvio TV: the free build when started without an account
+        com.nuvio.tv.asafnuvio.AsafNuvioLook.themeOnceForEveryProfile(this) // AsafNuvio TV: our theme, once per profile
         com.nuvio.tv.core.util.StartupLatencyTrace.coldOnce("app_injected")
         com.nuvio.tv.data.repository.ArcCrashFile.install(this) { screensaverController.playbackActive.value }
         com.nuvio.tv.data.repository.ArcBuildLog.start(this)

@@ -33,7 +33,7 @@ fun resolveAppTheme(
     return if (selectedTheme in availableAppThemes(entitlements)) {
         selectedTheme
     } else {
-        AppTheme.WHITE
+        AppTheme.ASAFNUVIO // AsafNuvio TV: our theme, not white, when the saved one is not available
     }
 }
 
