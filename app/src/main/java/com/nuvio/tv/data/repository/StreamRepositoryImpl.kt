@@ -147,6 +147,8 @@ class StreamRepositoryImpl @Inject constructor(
     // outcome never adds latency to the fetch or delays the channel close.
     private val healthScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private val boxTotalMemBytes by lazy { StreamAddonFanOut.totalMemBytes(context) }
+
     /**
      * Fire-and-forget a passive health sample for one addon stream fetch.
      * Maps the ADDON_MS outcome vocabulary onto HealthOutcome; cancelled
@@ -257,7 +259,8 @@ class StreamRepositoryImpl @Inject constructor(
                     serverSources = if (continuePluginOnly) {
                         emptyList()
                     } else {
-                        serverStreams.sources(type, videoId, season, episode, forceRefresh) +
+                        serverStreams.sources(type, videoId, season, episode, forceRefresh,
+                            sourceConfiguration.debridSettings) +
                             if (isNativeServerRequest) emptyList() else telegramStreams.sources(type, videoId, season, episode)
                     },
                     priorityBingeGroup = priorityBingeGroup,
@@ -316,7 +319,7 @@ class StreamRepositoryImpl @Inject constructor(
             config.debridSettings,
             UsenetSourceConfiguration(),
             !isNativeServerRequest && config.pluginsEnabled && config.enabledScrapers.any { it.supportsType(type) },
-            serverStreams.sources(type, videoId, season, episode),
+            serverStreams.sources(type, videoId, season, episode, debridSettings = config.debridSettings),
             priorityBingeGroup = null,
             preferredPluginOnly = false,
             continuePluginOnly = false,
@@ -515,7 +518,8 @@ class StreamRepositoryImpl @Inject constructor(
                         if (!searchesUsenet) return@launch
                         usenetSearches.started(searchKey)
                         counted = true
-                        builtInUsenetService.get().search(usenetSources, type, videoId, season, episode, contentId).collect { result ->
+                        builtInUsenetService.get().search(usenetSources, type, videoId, season, episode, contentId,
+                            debridSettings).collect { result ->
                             result.group?.let { resultChannel.send(it) }
                             result.failure?.let {
                                 attemptedFailures += StreamAttemptFailure(BuiltInUsenetService.GROUP_NAME,
@@ -539,6 +543,10 @@ class StreamRepositoryImpl @Inject constructor(
                 }
 
                 val serverAddonId = resolveAddonVideoId?.takeIf { streamAddons.isNotEmpty() }?.let { lookup -> async { lookup() } }
+                val addonLanes = StreamAddonFanOut.limit(boxTotalMemBytes, streamAddons.size)?.let { lanes ->
+                    Log.i(TAG, "ADDON_FANOUT lanes=$lanes addons=${streamAddons.size}")
+                    AddonLanes(lanes)
+                }
 
                 // Launch addon jobs
                 streamAddons.forEach { addon ->
@@ -558,7 +566,15 @@ class StreamRepositoryImpl @Inject constructor(
                             finishJob(otherSource = true)
                             return@launch
                         }
-                        // Timing: per-addon wall time, from job launch to
+                        val laneT0 = android.os.SystemClock.elapsedRealtime()
+                        val lane = try {
+                            addonLanes?.acquire(this)
+                        } catch (e: Throwable) {
+                            finishJob(otherSource = true)
+                            throw e
+                        }
+                        val laneWaitMs = android.os.SystemClock.elapsedRealtime() - laneT0
+                        // Timing: per-addon wall time, from the request (after any lane wait) to
                         // completion, timeout, error or cancellation. Grep anchor:
                         // ADDON_MS. Logged in the finally so every exit path,
                         // including the rethrown cancellation, produces a line.
@@ -647,12 +663,14 @@ class StreamRepositoryImpl @Inject constructor(
                                 detail = e.message ?: context.getString(com.nuvio.tv.R.string.stream_error_detail_addon_request_failed)
                             )
                         } finally {
+                            lane?.release()
                             val addonMs = android.os.SystemClock.elapsedRealtime() - addonT0
                             Log.i(
                                 TAG,
                                 "ADDON_MS name=${addon.displayName} " +
                                     "ms=$addonMs " +
-                                    "streams=$addonStreamCount outcome=$addonOutcome"
+                                    "streams=$addonStreamCount outcome=$addonOutcome" +
+                                    if (lane != null) " laneWaitMs=$laneWaitMs" else ""
                             )
                             recordAddonHealth(addon.baseUrl, addonOutcome, addonMs)
                             finishJob(otherSource = true)
@@ -964,7 +982,8 @@ class StreamRepositoryImpl @Inject constructor(
             )
             accumulatedResults[existingIndex] = keptPerSource(presentStreams(merged, debridSettings))
         } else {
-            accumulatedResults.add(keptPerSource(presentStreams(result, debridSettings)))
+            val group = result.copy(streams = result.streams.withoutExactDuplicates())
+            accumulatedResults.add(keptPerSource(presentStreams(group, debridSettings)))
         }
     }
 

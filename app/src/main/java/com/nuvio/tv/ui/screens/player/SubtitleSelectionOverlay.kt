@@ -61,7 +61,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +72,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.LayoutDirection
+import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.util.keepLtr
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
@@ -162,7 +162,7 @@ internal fun SubtitleSelectionOverlay(
             secondaryPreferredLanguage = subtitleStyle.secondaryPreferredLanguage,
             tertiaryPreferredLanguage = subtitleStyle.tertiaryPreferredLanguage,
             preferredLanguageBeforeOff = subtitleStyle.preferredLanguageBeforeOff,
-            showOnlyPreferredLanguages = subtitleStyle.showOnlyPreferredLanguages,
+            showOnlyPreferredLanguages = subtitleStyle.filtersToPreferredLanguages,
             currentLanguageKey = openLanguageKey,
             noneLabel = noneLabel,
             unknownLabel = unknownLabel
@@ -370,6 +370,11 @@ internal fun SubtitleSelectionOverlay(
                                 focusRequester = if (language.key == focusLanguage) listFocusRequester else null
                             )
                         }
+                        if (languageItems.isEmpty() && !sessionIsLoadingAddons) {
+                            item(key = "subtitle_none_found") {
+                                OverlayEmptyCard(text = stringResource(R.string.subtitle_no_subtitles_found))
+                            }
+                        }
                     } else {
                         item(key = "subtitle_languages") {
                             PlayerPanelRow(
@@ -454,7 +459,7 @@ private fun SubtitleStyleRail(
         assTrack -> PlayerEvent.OnSetSubtitleAssSize(value)
         else -> PlayerEvent.OnSetSubtitleSize(value)
     }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
     // libass and MPV render ASS/SSA styling themselves, so the user style controls
     // are inert for those tracks: events are dropped and cards dimmed. Cards stay
@@ -935,7 +940,7 @@ private fun StepperButton(
     onFocused: ((String) -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
 
     IconButton(
@@ -997,7 +1002,7 @@ private fun ToggleChip(
     onFocused: ((String) -> Unit)? = null,
     onClick: () -> Unit
 ) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
     val switchSemantics = Modifier.semantics {
         role = Role.Switch
@@ -1108,7 +1113,7 @@ private fun ColorChip(
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
 
     val swatchLabel = stringResource(R.string.cd_color_swatch, overlaySwatchColorLabel(color))
@@ -1344,7 +1349,9 @@ internal fun buildSubtitleLanguageRailItems(
     val languageEntries = if (showOnlyPreferredLanguages) {
         val preferredKeys = preferredOrder.toSet()
         counts.entries.filter { entry ->
-            entry.key in preferredKeys || entry.key == currentLanguageKey
+            entry.key in preferredKeys ||
+                entry.key == currentLanguageKey ||
+                entry.key == SubtitleUnknownLanguageKey
         }
     } else {
         counts.entries
@@ -1535,7 +1542,7 @@ private const val OverlayLanguageKeyCacheLimit = 512
 private val overlayLanguageKeyCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
 internal fun normalizeOverlayLanguageKey(language: String?): String {
-    if (language.isNullOrBlank()) return SubtitleUnknownLanguageKey
+    if (language == null || PlayerSubtitleUtils.isUnknownLanguage(language)) return SubtitleUnknownLanguageKey
     overlayLanguageKeyCache[language]?.let { return it }
     val normalized = PlayerSubtitleUtils.normalizeLanguageCode(language)
     val key = when (normalized) {
@@ -1564,6 +1571,7 @@ private fun normalizeOverlayLanguageKeyForTrack(track: TrackInfo): String {
         name = track.name,
         trackId = track.trackId
     )
+    if (PlayerSubtitleUtils.isUnknownLanguage(variant)) return SubtitleUnknownLanguageKey
     return when (variant) {
         "pt-br", "es-419", "sr-me" -> variant
         else -> variant

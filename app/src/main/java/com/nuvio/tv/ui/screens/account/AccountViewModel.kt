@@ -752,12 +752,15 @@ class AccountViewModel @Inject constructor(
             providerCredentialSyncService.syncFromRemote(profileId).getOrElse { throw it }
 
             addonRepository.isSyncingFromRemote = true
-            val remoteAddonUrls = addonSyncService.fetchAndApplyRemoteAddonUrls().getOrElse { throw it }
-            addonRepository.reconcileWithRemoteAddonUrls(
-                remoteUrls = remoteAddonUrls,
-                removeMissingLocal = true
-            )
-            addonRepository.isSyncingFromRemote = false
+            try {
+                val remoteAddonUrls = addonSyncService.fetchAndApplyRemoteAddonUrls().getOrElse { throw it }
+                addonRepository.reconcileWithRemoteAddonUrls(
+                    remoteUrls = remoteAddonUrls,
+                    removeMissingLocal = true
+                )
+            } finally {
+                addonRepository.isSyncingFromRemote = false
+            }
 
             val isTraktConnected = traktAuthDataStore.isEffectivelyAuthenticated.first()
             val shouldUseSupabaseWatchProgressSync = watchProgressSyncService.shouldUseSupabaseWatchProgressSync(profileId)
@@ -827,7 +830,6 @@ class AccountViewModel @Inject constructor(
             return Result.success(Unit)
         } catch (e: Exception) {
             pluginManager.isSyncingFromRemote = false
-            addonRepository.isSyncingFromRemote = false
             watchProgressRepository.isSyncingFromRemote = false
             libraryRepository.isSyncingFromRemote = false
             return Result.failure(e)
