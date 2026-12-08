@@ -111,8 +111,29 @@ object TgLive {
         }
         containers[groupCallId] = parsed.first
         report("segment", mapOf("container" to parsed.first, "size" to parsed.second.size.toString(),
-            "head" to parsed.second.take(12).joinToString("") { "%02x".format(it) }))
+            "head" to parsed.second.take(12).joinToString("") { "%02x".format(it) }, "boxes" to boxes(parsed.second)))
         return parsed
+    }
+
+    /** The file's top-level MP4 boxes and those inside moov/moof (whether it is fragmented, where time starts). */
+    private fun boxes(d: ByteArray): String {
+        fun walk(from: Int, to: Int, depth: Int): String {
+            val out = mutableListOf<String>()
+            var p = from
+            while (p + 8 <= to && out.size < 12) {
+                val size = ByteBuffer.wrap(d, p, 4).int.toLong() and 0xffffffffL
+                val type = String(d, p + 4, 4, Charsets.ISO_8859_1)
+                val end = if (size < 8) to else minOf(to.toLong(), p + size).toInt()
+                out += if (depth == 0 && (type == "moov" || type == "moof" || type == "traf")) "$type(${walk(p + 8, end, 1)})"
+                    else if (depth == 1 && type == "traf") "$type(${walk(p + 8, end, 2)})"
+                    else if (type == "tfdt" && p + 16 <= end) "tfdt=" + (if (d[p + 8].toInt() == 1 && p + 20 <= end) ByteBuffer.wrap(d, p + 12, 8).long else (ByteBuffer.wrap(d, p + 12, 4).int.toLong() and 0xffffffffL))
+                    else type
+                if (size < 8) break
+                p = end
+            }
+            return out.joinToString(",")
+        }
+        return runCatching { walk(0, d.size, 0) }.getOrDefault("?").take(280)
     }
 
     /** tgcalls consumeVideoStreamInfo, every event read. */

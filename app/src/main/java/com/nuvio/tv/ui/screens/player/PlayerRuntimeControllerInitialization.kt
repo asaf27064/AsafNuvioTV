@@ -2504,6 +2504,11 @@ internal fun PlayerRuntimeController.initializePlayer(
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
+                        // AsafNuvio: a Telegram live broadcast that will not play tells the site why (anonymous).
+                        if ("/live/" in currentStreamUrl && "127.0.0.1" in currentStreamUrl) {
+                            com.nuvio.tv.asafnuvio.telegram.TgLive.report("player_error", mapOf(
+                                "code" to error.errorCodeName, "error" to (error.cause?.toString() ?: error.message ?: "?").take(280)))
+                        }
                         if (streamFallbackSession != null &&
                             (_exoPlayer !== this@apply || streamFallbackJob?.isActive == true)) return
                         if (isReleasingPlayer && error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) return
