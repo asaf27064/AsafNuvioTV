@@ -69,10 +69,13 @@ jobs:
           WETRAKR_CLIENT_ID: ${{ secrets.WETRAKR_CLIENT_ID }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TVDB_API_KEY: ${{ secrets.TVDB_API_KEY }}
+          # Arc's problem reports go to the AsafNuvio site's relay (src/appreports.ts there), signed with this key.
+          REPORTS_SIGNING_KEY: ${{ secrets.REPORTS_SIGNING_KEY }}
         run: |
           set -euo pipefail
           echo "" >> local.properties
-          for k in TRAKT_CLIENT_ID TRAKT_CLIENT_SECRET SIMKL_CLIENT_ID SIMKL_APP_NAME MDBLIST_CLIENT_ID WETRAKR_CLIENT_ID TMDB_API_KEY TVDB_API_KEY; do
+          echo "PLAYBACK_REPORTS_BASE_URL=https://asafnuvio.asaf27064.workers.dev/" >> local.properties
+          for k in TRAKT_CLIENT_ID TRAKT_CLIENT_SECRET SIMKL_CLIENT_ID SIMKL_APP_NAME MDBLIST_CLIENT_ID WETRAKR_CLIENT_ID TMDB_API_KEY TVDB_API_KEY REPORTS_SIGNING_KEY; do
             v=$(printf '%s' "${!k}" | tr -d '[:space:]')
             if [ -n "$v" ]; then echo "$k=$v" >> local.properties; echo "$k: set"; else echo "$k: not set"; fi
           done
