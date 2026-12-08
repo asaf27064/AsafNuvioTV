@@ -132,5 +132,6 @@ jobs:
         run: |
           set -euo pipefail
           tag="v${{ steps.ver.outputs.name }}"
-          notes="AsafNuvio TV ${{ steps.ver.outputs.name }}, based on Nuvio Arc ${{ steps.ver.outputs.base }} (github.com/ysosrs123/NuvioTV-Fork), itself built on official NuvioTV."
+          # The in-app update screen shows these notes: Hebrew only (credits live in ASAFNUVIO.md and the About screen).
+          notes="גרסה חדשה של האפליקציה."
           gh release create "${tag}" app/build/outputs/apk/full/release/*.apk --title "AsafNuvio TV ${{ steps.ver.outputs.name }}" --notes "${notes}" --latest
