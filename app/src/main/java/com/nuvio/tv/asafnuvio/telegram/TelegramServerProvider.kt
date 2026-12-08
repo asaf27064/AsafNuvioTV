@@ -54,7 +54,8 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
 
     /** Per chat, the videos read so far, newest first, and where TDLib's search goes on from. */
     private class ChatList(val items: MutableList<Item> = mutableListOf(), var fromVideo: Long = 0, var fromDoc: Long = 0,
-                           var videoDone: Boolean = false, var docDone: Boolean = false, val at: Long = System.currentTimeMillis())
+                           var videoDone: Boolean = false, var docDone: Boolean = false, val at: Long = System.currentTimeMillis(),
+                           @Volatile var live: TgLive.LiveChat? = null)
     private val lists = ConcurrentHashMap<Long, ChatList>()
 
     private suspend fun ready() {
@@ -66,7 +67,9 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         val chats = TdClient.allChatIds()
         // The viewer's Telegram folders first, then each group and channel.
         val folders = TdClient.folders().map { (id, name) -> ServerLibrary(id = "f$id", name = "📁 $name", kind = ServerMediaKind.MOVIE, selected = false) }
-        return folders + chats.mapNotNull { chatId ->
+        // The broadcasts going on now in all the viewer's chats, as on the phone.
+        val live = ServerLibrary(id = LIVE_LIBRARY, name = "🔴 שידורים חיים עכשיו", kind = ServerMediaKind.MOVIE, selected = false)
+        return listOf(live) + folders + chats.mapNotNull { chatId ->
             val chat = runCatching { TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) }) }.getOrNull() ?: return@mapNotNull null
             val type = chat["type"]?.jsonObject?.get("@type").str()
             // Groups and channels; private chats and bots stay out.
@@ -85,13 +88,26 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         filter: ServerLibraryFilter
     ): ServerPage<ServerTitle> {
         ready()
+        if (library.id == LIVE_LIBRARY) {
+            val live = if (start == 0) TgLive.liveNow() else emptyList()
+            return ServerPage(live.map { liveTitle(session, it) }, live.size)
+        }
         if (library.id.startsWith("f")) return folderPage(session, library.id.drop(1).toIntOrNull() ?: throw ServerException(ServerFailure.NOT_FOUND), start, limit)
         val chatId = library.id.toLongOrNull() ?: throw ServerException(ServerFailure.NOT_FOUND)
         var list = lists[chatId]
         if (list == null || (start == 0 && System.currentTimeMillis() - list.at > REFRESH_MS)) list = ChatList().also { lists[chatId] = it }
-        while (list.items.size < start + limit && !(list.videoDone && list.docDone)) more(chatId, list)
-        val page = list.items.drop(start).take(limit).map { title(session, it) }
-        return ServerPage(page, if (list.videoDone && list.docDone) list.items.size else null)
+        // A channel's broadcast stands first in its own row, and a channel with neither a broadcast now nor videos
+        // shows one tile that says so (D Av, 2026-12-08: sports channels switched on in the Home layout never showed
+        // on Home, because Home drops an empty row). Asked again at the row's first page; later pages keep the count.
+        if (start == 0) list.live = runCatching { TgLive.liveChat(chatId) }.getOrNull()
+        val shift = if (list.live != null) 1 else 0
+        val from = (start - shift).coerceAtLeast(0)
+        val want = if (start == 0) limit - shift else limit
+        while (list.items.size < from + want && !(list.videoDone && list.docDone)) more(chatId, list)
+        val page = list.items.drop(from).take(want).map { title(session, it) }
+        val head = if (start == 0) listOfNotNull(list.live?.let { liveTitle(session, it) }) else emptyList()
+        if (start == 0 && head.isEmpty() && page.isEmpty()) return ServerPage(listOf(idleTitle(session, chatId, library.name)), 1)
+        return ServerPage(head + page, if (list.videoDone && list.docDone) list.items.size + shift else null)
     }
 
     /** A folder's videos, newest first: a search over the folder's chats (no words), then its chats one by one if Telegram wants words. */
@@ -228,6 +244,67 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         )
     )
 
+    private fun liveTitle(session: ServerSession, chat: TgLive.LiveChat): ServerTitle = ServerTitle(
+        MetaPreview(
+            id = ServerItemRef(session.connection.id, "live_${chat.chatId}").encode(),
+            type = ContentType.MOVIE,
+            name = "🔴 ${chat.title}",
+            poster = null,
+            posterShape = PosterShape.LANDSCAPE,
+            background = null,
+            logo = null,
+            description = LIVE_TEXT,
+            releaseInfo = null,
+            imdbRating = null,
+            genres = emptyList()
+        )
+    )
+
+    private fun idleTitle(session: ServerSession, chatId: Long, name: String): ServerTitle = ServerTitle(
+        MetaPreview(
+            id = ServerItemRef(session.connection.id, "live_$chatId").encode(),
+            type = ContentType.MOVIE,
+            name = name,
+            poster = null,
+            posterShape = PosterShape.LANDSCAPE,
+            background = null,
+            logo = null,
+            description = IDLE_TEXT,
+            releaseInfo = null,
+            imdbRating = null,
+            genres = emptyList()
+        )
+    )
+
+    private suspend fun chatTitle(chatId: Long): String =
+        runCatching { TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) })["title"].str() }
+            .getOrNull().orEmpty().ifBlank { "Telegram" }
+
+    private fun liveChatId(itemId: String): Long = itemId.removePrefix("live_").toLongOrNull() ?: throw ServerException(ServerFailure.NOT_FOUND)
+
+    private fun simpleMeta(id: String, name: String, description: String): Meta = Meta(
+        id = id,
+        type = ContentType.MOVIE,
+        name = name,
+        poster = null,
+        posterShape = PosterShape.LANDSCAPE,
+        background = null,
+        logo = null,
+        description = description,
+        releaseInfo = null,
+        imdbRating = null,
+        genres = emptyList(),
+        runtime = null,
+        director = emptyList(),
+        cast = emptyList(),
+        videos = emptyList(),
+        country = null,
+        awards = null,
+        language = null,
+        links = emptyList(),
+        released = null
+    )
+
     private suspend fun message(itemId: String): Item {
         val chatId = itemId.substringBefore('_').toLongOrNull()
         val messageId = itemId.substringAfter('_', "").toLongOrNull()
@@ -239,6 +316,14 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
     }
 
     override suspend fun details(session: ServerSession, itemId: String): ServerItemDetails {
+        if (itemId.startsWith("live_")) {
+            ready()
+            val chatId = liveChatId(itemId)
+            val id = ServerItemRef(session.connection.id, itemId).encode()
+            val chat = TgLive.liveChat(chatId)
+            val meta = if (chat != null) simpleMeta(id, "🔴 ${chat.title}", LIVE_TEXT) else simpleMeta(id, chatTitle(chatId), IDLE_TEXT)
+            return ServerItemDetails(meta, com.nuvio.tv.core.tracking.TrackingExternalIds())
+        }
         val it = message(itemId)
         val meta = Meta(
             id = ServerItemRef(session.connection.id, itemId).encode(),
@@ -266,6 +351,19 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
     }
 
     override suspend fun candidates(session: ServerSession, itemId: String): List<ServerCandidate> {
+        if (itemId.startsWith("live_")) {
+            ready()
+            val chat = TgLive.liveChat(liveChatId(itemId)) ?: return emptyList()
+            return listOf(
+                ServerCandidate(
+                    target = ServerPlaybackTarget(ServerItemRef(session.connection.id, itemId), "live:${chat.groupCallId}"),
+                    title = "🔴 Telegram",
+                    filename = null,
+                    sizeBytes = null,
+                    durationMs = null
+                )
+            )
+        }
         val it = message(itemId)
         return listOf(
             ServerCandidate(
@@ -289,7 +387,21 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
     }
 
     override suspend fun preparePlayback(session: ServerSession, request: ServerPlaybackRequest): ServerPlaybackSession {
-        val it = message(request.target.item.itemId)
+        val itemId = request.target.item.itemId
+        if (itemId.startsWith("live_")) {
+            ready()
+            val chat = TgLive.liveChat(liveChatId(itemId)) ?: throw ServerException(ServerFailure.NOT_FOUND, "The broadcast has ended")
+            return ServerPlaybackSession(
+                target = request.target,
+                mediaSourceId = "live:${chat.groupCallId}",
+                url = TgStreamServer.liveUrlFor(context, chat.groupCallId),
+                headers = emptyMap(),
+                subtitles = emptyList(),
+                playSessionId = null,
+                playMethod = ServerPlayMethod.DIRECT_PLAY
+            )
+        }
+        val it = message(itemId)
         return ServerPlaybackSession(
             target = request.target,
             mediaSourceId = it.fileId.toString(),
@@ -303,6 +415,9 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
 
     companion object {
         const val ID = "asafnuvio-telegram"
+        private const val LIVE_LIBRARY = "live"
+        private const val LIVE_TEXT = "שידור חי בטלגרם"
+        private const val IDLE_TEXT = "הערוץ לא משדר כרגע. כשיתחיל שידור, הוא יופיע כאן ראשון."
         private const val REFRESH_MS = 10 * 60_000L
         private const val MIN_BYTES = 20L * 1024 * 1024
         private val VIDEO_EXT = setOf("mkv", "mp4", "avi", "m4v", "ts", "webm", "mov", "wmv")

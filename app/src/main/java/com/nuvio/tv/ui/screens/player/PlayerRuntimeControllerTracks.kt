@@ -1009,7 +1009,9 @@ internal fun PlayerRuntimeController.applyPersistedTrackPreference(
         pendingEngineSwitchTrackPreference = null
     }
     val usingSwitchPending = switchPending != null
-    val pendingCandidate = switchPending?.preference ?: persistedTrackPreference
+    // A Telegram source keeps the remembered audio but not a remembered subtitle (see isTelegramPlay).
+    val pendingCandidate = (switchPending?.preference ?: persistedTrackPreference)
+        ?.let { if (!usingSwitchPending && isTelegramPlay) it.copy(subtitle = null) else it }
     logSwitchTrace(
         stage = "restore-enter",
         message = "usingSwitchPending=$usingSwitchPending switchPending=${switchPending != null} persisted=${persistedTrackPreference != null} " +
@@ -1312,6 +1314,15 @@ internal fun PlayerRuntimeController.applyPersistedTrackPreference(
         persistedTrackPreference = normalizedPending
     }
 }
+
+/**
+ * AsafNuvio: a Telegram source (our built-in Telegram, or the site's Telegram rows: both carry this videoHash, src/tele.ts
+ * TELE_HASH_MARK) starts with no subtitle chosen for it (Asaf, 2026-12-08: "אם אני לוחץ על מקור טלגרם זה בוחר כתוביות
+ * למה?"). Hebrew Telegram uploads mostly have the Hebrew burned in, so a chosen subtitle stood on top of it. The
+ * subtitle list stays there to pick from by hand.
+ */
+internal val PlayerRuntimeController.isTelegramPlay: Boolean
+    get() = currentVideoHash == "asafnuvio-telegram"
 
 internal fun PlayerRuntimeController.subtitleLanguageTargets(): List<String> =
     subtitleLanguageTargets(_uiState.value.subtitleStyle)
@@ -1731,6 +1742,11 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
     }
     if (hasBurnedInServerSubtitle) {
         Log.d(PlayerRuntimeController.TAG, "AUTO_SUB stop: server is burning in a subtitle")
+        return
+    }
+    if (isTelegramPlay) {
+        autoSubtitleSelected = true
+        Log.d(PlayerRuntimeController.TAG, "AUTO_SUB stop: Telegram source")
         return
     }
     val state = _uiState.value

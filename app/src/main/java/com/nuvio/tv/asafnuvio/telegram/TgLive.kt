@@ -39,16 +39,16 @@ object TgLive {
     private val joined = ConcurrentHashMap.newKeySet<Int>()
 
     /** The viewer's chats that are broadcasting right now. */
-    suspend fun liveNow(): List<LiveChat> {
-        val ids = TdClient.allChatIds()
-        return ids.mapNotNull { chatId ->
-            val chat = runCatching { TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) }) }.getOrNull() ?: return@mapNotNull null
-            val gc = chat["video_chat"]?.jsonObject?.get("group_call_id").str()?.toIntOrNull() ?: 0
-            if (gc == 0) return@mapNotNull null
-            val call = runCatching { TdClient.request(buildJsonObject { put("@type", "getGroupCall"); put("group_call_id", gc) }) }.getOrNull() ?: return@mapNotNull null
-            if (call["is_active"].str() != "true") return@mapNotNull null
-            LiveChat(chatId, chat["title"].str().orEmpty().ifBlank { "Telegram" }, gc, call["is_rtmp_stream"].str() == "true")
-        }
+    suspend fun liveNow(): List<LiveChat> = TdClient.allChatIds().mapNotNull { chatId -> liveChat(chatId) }
+
+    /** The chat's broadcast, when it has one going now. */
+    suspend fun liveChat(chatId: Long): LiveChat? {
+        val chat = runCatching { TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) }) }.getOrNull() ?: return null
+        val gc = chat["video_chat"]?.jsonObject?.get("group_call_id").str()?.toIntOrNull() ?: 0
+        if (gc == 0) return null
+        val call = runCatching { TdClient.request(buildJsonObject { put("@type", "getGroupCall"); put("group_call_id", gc) }) }.getOrNull() ?: return null
+        if (call["is_active"].str() != "true") return null
+        return LiveChat(chatId, chat["title"].str().orEmpty().ifBlank { "Telegram" }, gc, call["is_rtmp_stream"].str() == "true")
     }
 
     /** Where the call's stream is now; joins as a listener once if Telegram asks for it. */
