@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.screens.stream
 
+import coil3.request.transformations
+import com.nuvio.tv.ui.util.RoundedKeepSizeTransformation
 import com.nuvio.tv.core.util.TtffTrace
 import com.nuvio.tv.ui.util.directedFor
 import com.nuvio.tv.ui.util.towardEnd
@@ -350,7 +352,7 @@ fun StreamScreen(
 
     LaunchedEffect(uiState.playbackErrorMessage) {
         val message = uiState.playbackErrorMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        com.nuvio.tv.ui.components.ArcNotice.makeText(context, message, Toast.LENGTH_SHORT).show()
         viewModel.onPlaybackErrorShown()
     }
 
@@ -815,7 +817,7 @@ private fun LeftContentSection(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth(0.8f)
         ) {
-            if (logoModel != null && !logoLoadFailed) {
+            if (logoModel != null && !logoLoadFailed && !com.nuvio.tv.ui.components.titlesAsText()) {
                 AsyncImage(
                     model = logoModel,
                     contentDescription = title,
@@ -829,7 +831,7 @@ private fun LeftContentSection(
             } else {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.displaySmall,
+                    style = com.nuvio.tv.ui.components.titleStyle(MaterialTheme.typography.displaySmall),
                     color = NuvioTheme.colors.TextPrimary,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -1061,7 +1063,9 @@ private fun RightStreamSection(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(NuvioTheme.radii.xl))
-                    .then(if (LocalV2Appearance.current != null) Modifier.nuvioGlass(GlassRole.PANEL) else Modifier
+                    .then(if (LocalV2Appearance.current != null) Modifier.nuvioGlass(GlassRole.PANEL, shape = RoundedCornerShape(NuvioTheme.radii.xl), stoneCard = true)
+                    else if (com.nuvio.tv.ui.v2.components.ObsidianGlass.originalObsidian()) with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.obsidianPane(RoundedCornerShape(NuvioTheme.radii.xl), still = true) }
+                    else Modifier
                     .then(
                         if (hazeState != null) {
                             Modifier.hazeEffect(state = hazeState) {
@@ -1539,7 +1543,8 @@ private fun StreamCard(
             ImageRequest.Builder(context)
                 .data(logo)
                 .size(width = logoDecodeSize, height = logoDecodeSize)
-                .memoryCacheKey("${logo}_${logoDecodeSize}x${logoDecodeSize}")
+                .transformations(RoundedKeepSizeTransformation(logoDecodeSize / 8f))
+                .memoryCacheKey("${logo}_${logoDecodeSize}x${logoDecodeSize}_r")
                 .crossfade(false)
                 .build()
         }
@@ -1645,7 +1650,7 @@ private fun StreamCard(
 
                 streamDescription?.let { description ->
                     if (description.isNotBlank() && description != streamName) {
-                        Text(
+                        com.nuvio.tv.ui.components.EmojiHeavyText(
                             text = description,
                             modifier = Modifier.align(description.contentTextDirection().toAbsoluteAlignment()),
                             style = MaterialTheme.typography.bodySmall.directedFor(description),
@@ -1681,9 +1686,7 @@ private fun StreamCard(
                             // Decorative: the addon name is announced by the sibling Text below,
                             // so naming the logo too would duplicate it in the merged card.
                             contentDescription = null,
-                            modifier = Modifier
-                                .size(NuvioTheme.spacing.xxl)
-                                .clip(RoundedCornerShape(NuvioTheme.radii.xs)),
+                            modifier = Modifier.size(NuvioTheme.spacing.xxl),
                             contentScale = ContentScale.Fit
                         )
                     }
@@ -1714,7 +1717,8 @@ internal fun StreamResultSurface(
         val shape = remember { RoundedCornerShape(18.dp) }
         Box(
             modifier.nuvioV2Focus(focused, shape, stationary = true)
-                .nuvioGlass(GlassRole.CONTROL, focused, shape)
+                // Everything in a result row sits inside its padding, so only the rim needs the outline.
+                .nuvioGlass(GlassRole.CONTROL, focused, shape, clipContent = false)
                 .nuvioRemoteClick(onClick)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         ) { content() }
@@ -1773,7 +1777,7 @@ internal fun PlayerChoiceDialog(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(NuvioTheme.radii.xl))
-                .background(NuvioTheme.colors.BackgroundCard)
+                .then(with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.panelOr(RoundedCornerShape(NuvioTheme.radii.xl)) { background(NuvioTheme.colors.BackgroundCard) } })
         ) {
             Column(
                 modifier = Modifier
