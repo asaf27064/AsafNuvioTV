@@ -140,7 +140,8 @@ fun SynopsisDescription(
     ) {
         Text(
             text = description,
-            style = MaterialTheme.typography.bodyMedium.copy(
+            // AsafNuvio: one size up, Hebrew read on a TV across the room (a viewer, 2026-12-09).
+            style = MaterialTheme.typography.bodyLarge.copy(
                 textDirection = description.contentTextDirection()
             ),
             color = NuvioTheme.colors.TextPrimary,

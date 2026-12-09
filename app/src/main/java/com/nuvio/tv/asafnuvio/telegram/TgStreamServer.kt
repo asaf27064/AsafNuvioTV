@@ -49,6 +49,8 @@ object TgStreamServer {
     private val readers = ConcurrentHashMap<Int, AtomicInteger>()
     private val idleCancels = ConcurrentHashMap<Int, ScheduledFuture<*>>()
     private val signals = ConcurrentHashMap<Int, Object>()
+    /** The newest reader of each file: an older one that is still waiting for bytes leaves (see [pump]). */
+    private val generations = ConcurrentHashMap<Int, AtomicInteger>()
     @Volatile private var lastTidy = 0L
 
     /** Wakes readers waiting for bytes when TDLib reports progress. */
@@ -120,8 +122,12 @@ object TgStreamServer {
                 if (path.size < 3 || path[0] != "tg" || path[1] != key) return status(out, 404, "Not Found")
                 if (path[2] == "live") {
                     val gc = path.getOrNull(3)?.toIntOrNull() ?: return status(out, 404, "Not Found")
-                    return if (path.getOrNull(4) == "index.m3u8") serveLiveList(gc, out)
-                    else serveLiveSegment(gc, path.getOrNull(4)?.toIntOrNull(), path.getOrNull(5)?.toIntOrNull(), path.getOrNull(6)?.substringBefore('.')?.toLongOrNull(), out)
+                    return when {
+                        path.getOrNull(4) == "index.m3u8" -> serveLiveList(gc, out)
+                        path.getOrNull(4) == "init.mp4" -> serveLiveInit(gc, out)
+                        else -> serveLiveSegment(gc, path.getOrNull(4)?.toIntOrNull(), path.getOrNull(5)?.toIntOrNull(),
+                            path.getOrNull(6)?.substringBefore('.')?.toLongOrNull(), path.getOrNull(6)?.substringAfter('.', "") == "m4s", out)
+                    }
                 }
                 if (path[2] == "thumb") {
                     val thumbId = path.getOrNull(3)?.substringBefore('.')?.toIntOrNull() ?: return status(out, 404, "Not Found")
@@ -170,7 +176,10 @@ object TgStreamServer {
             .apply { if (ranged) append("Content-Range: bytes ").append(start).append('-').append(end).append('/').append(size).append("\r\n") }
             .append("Connection: close\r\n\r\n")
         write(out, head.toString())
-        if (headOnly) { out.flush(); return }
+        // At once, not with the first bytes: while Telegram was slow the player saw no answer at all and gave up after
+        // 15 s (a 4K film on a Shield, 2026-12-09).
+        out.flush()
+        if (headOnly) return
 
         beginReading(fileId)
         try {
@@ -186,9 +195,12 @@ object TgStreamServer {
         val durMs = (1000L shr stream.scale.coerceIn(0, 6)).coerceAtLeast(1)
         val last = (stream.endMs / durMs) - 1 // the segment that ends where the stream is now
         val first = last - TgLive.WINDOW + 1
-        val ext = if (TgLive.containers[groupCallId] == "mp4") "mp4" else "ts"
+        // An ordinary MP4 per second (what channels' broadcasts send) is rewritten as fragmented MP4 behind one init
+        // file (Mp4Frag); anything else is listed as it comes.
+        val fragmented = runBlocking { liveInit(groupCallId, stream, first * durMs) } != null
+        val ext = if (fragmented) "m4s" else if (TgLive.containers[groupCallId] == "mp4") "mp4" else "ts"
         val list = StringBuilder()
-            .append("#EXTM3U\n#EXT-X-VERSION:3\n")
+            .append(if (fragmented) "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-MAP:URI=\"init.mp4\"\n" else "#EXTM3U\n#EXT-X-VERSION:3\n")
             .append("#EXT-X-TARGETDURATION:").append(((durMs + 999) / 1000).coerceAtLeast(1)).append('\n')
             .append("#EXT-X-MEDIA-SEQUENCE:").append(first).append('\n')
         for (i in first..last) {
@@ -201,10 +213,33 @@ object TgStreamServer {
         out.flush()
     }
 
-    private fun serveLiveSegment(groupCallId: Int, channel: Int?, scale: Int?, offsetMs: Long?, out: OutputStream) {
+    /** The init file of a broadcast, made once from one of its seconds (the tracks and codecs do not change). */
+    private val liveInits = ConcurrentHashMap<Int, ByteArray>()
+
+    private suspend fun liveInit(groupCallId: Int, stream: TgLive.Stream, offsetMs: Long): ByteArray? {
+        liveInits[groupCallId]?.let { return it }
+        val seg = TgLive.segment(groupCallId, stream.channel, stream.scale, offsetMs) ?: return null
+        if (seg.first != "mp4" && seg.first != "mov") return null
+        val movie = Mp4Frag.parse(seg.second) ?: return null
+        return Mp4Frag.init(movie).also { liveInits[groupCallId] = it }
+    }
+
+    private fun serveLiveInit(groupCallId: Int, out: OutputStream) {
+        val init = liveInits[groupCallId] ?: return status(out, 404, "Not Found")
+        write(out, "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: ${init.size}\r\nCache-Control: max-age=3600\r\nConnection: close\r\n\r\n")
+        out.write(init)
+        out.flush()
+    }
+
+    private fun serveLiveSegment(groupCallId: Int, channel: Int?, scale: Int?, offsetMs: Long?, fragmented: Boolean, out: OutputStream) {
         if (channel == null || scale == null || offsetMs == null) return status(out, 404, "Not Found")
-        val seg = runBlocking { TgLive.segment(groupCallId, channel, scale, offsetMs) } ?: return status(out, 404, "Not Found")
-        val type = when (seg.first) { "mpegts" -> "video/mp2t"; "mp4", "mov" -> "video/mp4"; else -> "application/octet-stream" }
+        val got = runBlocking { TgLive.segment(groupCallId, channel, scale, offsetMs) } ?: return status(out, 404, "Not Found")
+        val seg = if (!fragmented) got else {
+            val movie = Mp4Frag.parse(got.second) ?: return status(out, 404, "Not Found")
+            val durMs = (1000L shr scale.coerceIn(0, 6)).coerceAtLeast(1)
+            "fmp4" to Mp4Frag.fragment(got.second, movie, (offsetMs / durMs % Int.MAX_VALUE).toInt(), offsetMs)
+        }
+        val type = when (seg.first) { "mpegts" -> "video/mp2t"; "mp4", "mov", "fmp4" -> "video/mp4"; else -> "application/octet-stream" }
         write(out, "HTTP/1.1 200 OK\r\nContent-Type: $type\r\nContent-Length: ${seg.second.size}\r\nCache-Control: max-age=60\r\nConnection: close\r\n\r\n")
         out.write(seg.second)
         out.flush()
@@ -230,6 +265,7 @@ object TgStreamServer {
 
     private fun pump(fileId: Int, start: Long, end: Long, out: OutputStream) {
         val lock = signals.getOrPut(fileId) { Object() }
+        val gen = generations.getOrPut(fileId) { AtomicInteger() }.incrementAndGet()
         var file = download(fileId, start)
         var pos = start
         var raf: RandomAccessFile? = null
@@ -243,6 +279,9 @@ object TgStreamServer {
                     })
                 }.long("size")
                 if (ready <= 0) {
+                    // A newer reader (the player seeked and opened another connection): this one's player is gone, and
+                    // asking TDLib for this offset again would pull the download away from the new one (2026-12-09).
+                    if (generations[fileId]?.get() != gen) throw IOException("a newer reader took over")
                     if (waitedMs >= STALL_LIMIT_MS) throw IOException("Telegram download stalled")
                     // TDLib may have moved to another reader's offset or stopped: ask again for ours.
                     if (waitedMs > 0 && waitedMs % 4_000 < WAIT_STEP_MS) file = download(fileId, pos)
@@ -267,6 +306,7 @@ object TgStreamServer {
                 val n = reader.read(buffer, 0, want)
                 if (n <= 0) { synchronized(lock) { lock.wait(WAIT_STEP_MS) }; continue }
                 out.write(buffer, 0, n)
+                out.flush()
                 pos += n
             }
             out.flush()
