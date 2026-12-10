@@ -41,4 +41,9 @@
     <string name="asafnuvio_tg_first_title">Connect Telegram too?</string>
     <string name="asafnuvio_tg_first_subtitle">Sources from your own groups and channels, next to the usual ones. Scan the code with your phone; the sign-in stays on this TV only.</string>
     <string name="asafnuvio_tg_later">Later</string>
+    <string name="asafnuvio_sub_bg_per_line">Background per line</string>
+    <string name="asafnuvio_sub_bg_per_line_sub">A box behind each line. Off: one box around the whole subtitle</string>
+    <string name="asafnuvio_sub_bg_roundness">Rounded corners</string>
+    <string name="asafnuvio_sub_outline_blur">Soft outline</string>
+    <string name="asafnuvio_sub_outline_blur_sub">Blurs the outline into a soft glow, easier on the eyes</string>
 </resources>

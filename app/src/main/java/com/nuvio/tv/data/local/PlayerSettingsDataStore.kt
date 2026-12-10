@@ -184,7 +184,11 @@ data class SubtitleStyleSettings(
     val hdrStyleEnabled: Boolean = false,
     val hdrTextColor: Int = Color.White.toArgb(),
     val hdrBrightness: Int = HDR_BRIGHTNESS_DEFAULT, // 0-100, see hdrBrightnessFactor
-    val hdrDimPlayerControls: Boolean = false
+    val hdrDimPlayerControls: Boolean = false,
+    // AsafNuvio (2026-12-10): the phone app's background and outline choices, on the TV too.
+    val backgroundPerLine: Boolean = true, // false = one box around the whole subtitle
+    val backgroundRadius: Int = 0, // rounded corners of a per-line background, 0-24
+    val outlineBlur: Int = 0 // a soft outline, 0-10
 ) {
     /** What the players use: Prefer SDH sets Strip SDH aside without changing its saved value. */
     val effectiveStripSdh: Boolean
@@ -1078,6 +1082,9 @@ class PlayerSettingsDataStore @Inject constructor(
     private val subtitleShadowEnabledKey = booleanPreferencesKey("subtitle_shadow_enabled")
     private val subtitleShadowOpacityKey = intPreferencesKey("subtitle_shadow_opacity")
     private val subtitleShadowSizeKey = intPreferencesKey("subtitle_shadow_size")
+    private val subtitleBackgroundPerLineKey = booleanPreferencesKey("asafnuvio_subtitle_background_per_line")
+    private val subtitleBackgroundRadiusKey = intPreferencesKey("asafnuvio_subtitle_background_radius")
+    private val subtitleOutlineBlurKey = intPreferencesKey("asafnuvio_subtitle_outline_blur")
     private val subtitleImportedFontKey = stringPreferencesKey("subtitle_font_id")
     private val subtitleHdrStyleEnabledKey = booleanPreferencesKey("subtitle_hdr_style_enabled")
     private val subtitleHdrTextColorKey = intPreferencesKey("subtitle_hdr_text_color")
@@ -1695,7 +1702,10 @@ class PlayerSettingsDataStore @Inject constructor(
                         hdrStyleEnabled = prefs.typed(subtitleHdrStyleEnabledKey) ?: (prefs.typed(dimHdrOverlaysKey) ?: false),
                         hdrTextColor = prefs.typed(subtitleHdrTextColorKey) ?: Color.White.toArgb(),
                         hdrBrightness = prefs.typed(subtitleHdrBrightnessKey) ?: SubtitleStyleSettings.HDR_BRIGHTNESS_DEFAULT,
-                        hdrDimPlayerControls = prefs.typed(subtitleHdrDimPlayerControlsKey) ?: false
+                        hdrDimPlayerControls = prefs.typed(subtitleHdrDimPlayerControlsKey) ?: false,
+                        backgroundPerLine = prefs.typed(subtitleBackgroundPerLineKey) ?: true,
+                        backgroundRadius = (prefs.typed(subtitleBackgroundRadiusKey) ?: 0).coerceIn(0, 24),
+                        outlineBlur = (prefs.typed(subtitleOutlineBlurKey) ?: 0).coerceIn(0, 10)
                     )
                 },
                 bufferSettings = BufferSettings(
@@ -2804,6 +2814,15 @@ class PlayerSettingsDataStore @Inject constructor(
     suspend fun forgetSubtitleImportedFont(id: String) {
         store().edit { prefs -> if (prefs.typed(subtitleImportedFontKey) == id) prefs.remove(subtitleImportedFontKey) }
     }
+    suspend fun setSubtitleBackgroundPerLine(perLine: Boolean) {
+        store().edit { it[subtitleBackgroundPerLineKey] = perLine }
+    }
+    suspend fun setSubtitleBackgroundRadius(radius: Int) {
+        store().edit { it[subtitleBackgroundRadiusKey] = radius.coerceIn(0, 24) }
+    }
+    suspend fun setSubtitleOutlineBlur(level: Int) {
+        store().edit { it[subtitleOutlineBlurKey] = level.coerceIn(0, 10) }
+    }
     suspend fun setSubtitleShadowSize(size: Int) {
         store().edit { it[subtitleShadowSizeKey] = normalizeSubtitleShadowSize(size) }
     }
@@ -2836,6 +2855,9 @@ class PlayerSettingsDataStore @Inject constructor(
             prefs.remove(subtitleFontKey)
             prefs.remove(subtitleImportedFontKey)
             prefs[subtitleShadowSizeKey] = DEFAULT_SUBTITLE_SHADOW_SIZE
+            prefs.remove(subtitleBackgroundPerLineKey)
+            prefs.remove(subtitleBackgroundRadiusKey)
+            prefs.remove(subtitleOutlineBlurKey)
             writeSubtitleEdges(prefs, DEFAULT_SUBTITLE_EDGE_STYLE.toOutlineSize(), DEFAULT_SUBTITLE_EDGE_STYLE.hasShadow())
             prefs[subtitleShadowOpacityKey] = DEFAULT_SUBTITLE_SHADOW_OPACITY
             prefs[subtitleSizeKey] = defaults.size

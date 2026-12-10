@@ -790,6 +790,8 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setPropertyInt("sub-margin-y", subMarginY)
         mpv.setPropertyDouble("sub-shadow-offset", edges.shadowOffset)
         mpv.setPropertyString("sub-border-style", edges.borderStyle)
+        // AsafNuvio: a soft outline, the same scale as the phone app's (level x 1.5).
+        mpv.setPropertyString("sub-blur", (if (edges.outlineSize > 0.0) style.outlineBlur.coerceIn(0, 10) * 1.5 else 0.0).toString())
         mpv.setPropertyString("sub-color", toMpvColor(style.textColor))
         mpv.setPropertyString("sub-back-color", toMpvColor(edges.backColor))
         mpv.setPropertyString("sub-outline-color", toMpvColor(style.outlineColor))

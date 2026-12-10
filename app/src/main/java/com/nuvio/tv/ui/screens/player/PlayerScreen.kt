@@ -3489,7 +3489,7 @@ internal fun PlayerView.applySubtitleStyleIfNeeded(
             androidx.media3.ui.CaptionStyleCompat(
                 subtitleStyle.textColor,
                 edges.background,
-                android.graphics.Color.TRANSPARENT,
+                edges.window,
                 edges.edgeType,
                 edges.edgeColor,
                 typeface

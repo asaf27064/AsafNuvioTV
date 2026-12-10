@@ -724,7 +724,7 @@ private fun SubtitleView.applySecondLineStyle(style: SubtitleStyleSettings) {
         CaptionStyleCompat(
             style.textColor,
             edges.background,
-            android.graphics.Color.TRANSPARENT,
+            edges.window,
             edges.edgeType,
             edges.edgeColor,
             resolvedSubtitleTypeface(context, style)

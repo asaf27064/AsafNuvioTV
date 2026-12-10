@@ -211,6 +211,28 @@ internal fun PlaybackSubtitlesSection(
         onClick = { onOpenDialog(PlaybackDialog.SUBTITLE_BACKGROUND_COLOR) },
         enabled = enabled
     )
+    // AsafNuvio (2026-12-10): the phone app's background choices.
+    if ((style.backgroundColor ushr 24) > 0) {
+        SettingsToggleRow(
+            title = stringResource(R.string.asafnuvio_sub_bg_per_line),
+            subtitle = stringResource(R.string.asafnuvio_sub_bg_per_line_sub),
+            checked = style.backgroundPerLine,
+            onToggle = { onUpdate { setSubtitleBackgroundPerLine(!style.backgroundPerLine) } },
+            enabled = enabled
+        )
+        if (style.backgroundPerLine) {
+            SliderSettingsItem(
+                title = stringResource(R.string.asafnuvio_sub_bg_roundness),
+                value = style.backgroundRadius,
+                valueText = style.backgroundRadius.toString(),
+                minValue = 0,
+                maxValue = 24,
+                step = 2,
+                onValueChange = { radius -> onUpdate { setSubtitleBackgroundRadius(radius) } },
+                enabled = enabled
+            )
+        }
+    }
     var showOutlinePicker by remember { mutableStateOf(false) }
     SettingsActionRow(
         title = stringResource(R.string.subtitle_style_outline),
@@ -229,6 +251,17 @@ internal fun PlaybackSubtitlesSection(
             title = stringResource(R.string.sub_outline_color),
             currentColor = Color(style.outlineColor),
             onClick = { onOpenDialog(PlaybackDialog.SUBTITLE_OUTLINE_COLOR) },
+            enabled = enabled
+        )
+        SliderSettingsItem(
+            title = stringResource(R.string.asafnuvio_sub_outline_blur),
+            subtitle = stringResource(R.string.asafnuvio_sub_outline_blur_sub),
+            value = style.outlineBlur,
+            valueText = style.outlineBlur.toString(),
+            minValue = 0,
+            maxValue = 10,
+            step = 1,
+            onValueChange = { level -> onUpdate { setSubtitleOutlineBlur(level) } },
             enabled = enabled
         )
     }

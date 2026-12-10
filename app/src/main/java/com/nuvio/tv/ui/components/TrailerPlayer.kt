@@ -467,7 +467,7 @@ private fun SubtitleView.applyTrailerSubtitleStyle(style: SubtitleStyleSettings,
         CaptionStyleCompat(
             style.textColor,
             edges.background,
-            android.graphics.Color.TRANSPARENT,
+            edges.window,
             edges.edgeType,
             edges.edgeColor,
             typeface

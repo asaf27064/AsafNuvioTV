@@ -40,4 +40,9 @@
     <string name="asafnuvio_tg_first_title">לחבר גם את טלגרם?</string>
     <string name="asafnuvio_tg_first_subtitle">מקורות צפייה מהקבוצות והערוצים שלך, לצד המקורות הרגילים. סורקים את הקוד בטלפון, והחיבור נשמר רק בטלוויזיה הזו.</string>
     <string name="asafnuvio_tg_later">אחר כך</string>
+    <string name="asafnuvio_sub_bg_per_line">רקע לכל שורה</string>
+    <string name="asafnuvio_sub_bg_per_line_sub">קופסה מאחורי כל שורה. כבוי: קופסה אחת סביב כל הכתובית</string>
+    <string name="asafnuvio_sub_bg_roundness">פינות מעוגלות</string>
+    <string name="asafnuvio_sub_outline_blur">קו מתאר רך</string>
+    <string name="asafnuvio_sub_outline_blur_sub">מטשטש את קו המתאר לזוהר רך, נעים יותר לעין</string>
 </resources>

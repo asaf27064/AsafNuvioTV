@@ -503,6 +503,9 @@ class PlaybackSettingsViewModel @Inject constructor(
 
     suspend fun setSubtitleShadowOpacity(opacity: Int) { playerSettingsDataStore.setSubtitleShadowOpacity(opacity) }
     suspend fun setSubtitleShadowSize(size: Int) { playerSettingsDataStore.setSubtitleShadowSize(size) }
+    suspend fun setSubtitleBackgroundPerLine(perLine: Boolean) { playerSettingsDataStore.setSubtitleBackgroundPerLine(perLine) }
+    suspend fun setSubtitleBackgroundRadius(radius: Int) { playerSettingsDataStore.setSubtitleBackgroundRadius(radius) }
+    suspend fun setSubtitleOutlineBlur(level: Int) { playerSettingsDataStore.setSubtitleOutlineBlur(level) }
     suspend fun setSubtitleImportedFont(id: String) { playerSettingsDataStore.setSubtitleImportedFont(id) }
 
     suspend fun setSubtitleOutlineColor(color: Int) {
