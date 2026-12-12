@@ -1,6 +1,8 @@
 package com.nuvio.tv.core.player
 
 import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -94,6 +96,12 @@ class ScreensaverController @Inject constructor(
         if (_overlayVisible.value) {
             _overlayVisible.value = false
             trailerPlayerPool.setScreensaverSuppressed(false)
+            // The page under a pop-up goes back to its soft still only once the black has faded out (250 ms),
+            // so the still is never taken of a dark page.
+            ScreensaverPage.wakeHandler.removeCallbacksAndMessages(null)
+            ScreensaverPage.wakeHandler.postDelayed({
+                if (!_overlayVisible.value) ScreensaverPage.black = false
+            }, 400L)
         }
     }
 
@@ -143,6 +151,8 @@ class ScreensaverController @Inject constructor(
             )
         ) return
         _overlayVisible.value = true
+        ScreensaverPage.wakeHandler.removeCallbacksAndMessages(null)
+        ScreensaverPage.black = true
         trailerPlayerPool.setScreensaverSuppressed(true)
         trailerPlayerPool.stop()
     }
@@ -156,3 +166,12 @@ internal fun screensaverMayEngage(
     idleMs: Long,
     timeoutMs: Long
 ): Boolean = !overlayVisible && windowFocused && !playbackActive && !trailerWatched && idleMs >= timeoutMs
+
+/**
+ * AsafNuvio: while the screen is black the page under a pop-up is drawn live, not as Arc's soft still of it
+ * (PopupGlassSource), so the black layer on the page is what shows.
+ */
+object ScreensaverPage {
+    var black by androidx.compose.runtime.mutableStateOf(false)
+    internal val wakeHandler = android.os.Handler(android.os.Looper.getMainLooper())
+}

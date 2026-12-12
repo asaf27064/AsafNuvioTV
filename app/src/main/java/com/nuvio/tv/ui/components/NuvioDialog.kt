@@ -107,7 +107,7 @@ fun NuvioDialog(
         properties = DialogProperties(usePlatformDefaultWidth = usePlatformDefaultWidth && !v2)
     ) {
         AmbientDialogEffect(onDismiss)
-        if (allowScreensaver) com.nuvio.tv.ui.screens.ambient.ScreensaverDialogEffect()
+        com.nuvio.tv.ui.screens.ambient.ScreensaverDialogEffect(engage = allowScreensaver)
         // Dialog creates a new Android window and resets LocalDensity. Keep V2 geometry
         // consistent with the activity; Original retains its existing dialog behavior.
         CompositionLocalProvider(

@@ -66,7 +66,8 @@ fun PopupGlassSource(content: @Composable () -> Unit) {
     }
     // A moving trailer would freeze in the still, and the player keeps its own picture, so neither is softened.
     val softPage = backdrop != null && backdrop.covers > 0 && backdrop.liveTrailers == 0 &&
-        LocalResolvedAppearance.current?.playbackActive != true
+        LocalResolvedAppearance.current?.playbackActive != true &&
+        !com.nuvio.tv.core.player.ScreensaverPage.black
     Box(
         modifier = Modifier.softWhenCovered(softPage).then(if (enabled && backdrop != null) Modifier.hazeSource(backdrop.state).drawWithContent {
             // TextureView frames do not invalidate an ancestor's captured layer.
