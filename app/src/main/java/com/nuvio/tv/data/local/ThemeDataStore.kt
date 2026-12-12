@@ -49,6 +49,7 @@ class ThemeDataStore @Inject constructor(
     private val screensaverEnabledKey = booleanPreferencesKey("oled_screensaver_enabled")
     private val screensaverTimeoutKey = intPreferencesKey("oled_screensaver_timeout_min")
     private val screensaverDimKey = intPreferencesKey("oled_screensaver_dim_percent")
+    private val screensaverClockKey = booleanPreferencesKey("asafnuvio_screensaver_clock")
     // AsafNuvio TV: the one-time switch to our theme (Asaf, 2026-12-06: the AsafNuvio theme was not chosen).
     private val asafNuvioThemeOnceKey = booleanPreferencesKey("asafnuvio_theme_v1")
 
@@ -99,6 +100,13 @@ class ThemeDataStore @Inject constructor(
     val screensaverDimPercent: Flow<Int> = profileManager.activeProfileId.flatMapLatest { pid ->
         profileData(pid).map { prefs ->
             prefs[screensaverDimKey] ?: DEFAULT_SCREENSAVER_DIM_PERCENT
+        }
+    }
+
+    /** AsafNuvio: a small clock that moves around the dimmed screen. Off unless chosen. */
+    val screensaverClock: Flow<Boolean> = profileManager.activeProfileId.flatMapLatest { pid ->
+        profileData(pid).map { prefs ->
+            prefs[screensaverClockKey] ?: false
         }
     }
 
@@ -158,6 +166,12 @@ class ThemeDataStore @Inject constructor(
     suspend fun setScreensaverDimPercent(percent: Int) {
         store().edit { prefs ->
             prefs[screensaverDimKey] = percent
+        }
+    }
+
+    suspend fun setScreensaverClock(enabled: Boolean) {
+        store().edit { prefs ->
+            prefs[screensaverClockKey] = enabled
         }
     }
 

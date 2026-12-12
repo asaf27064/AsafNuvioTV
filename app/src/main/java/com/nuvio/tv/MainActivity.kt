@@ -872,9 +872,11 @@ open class MainActivity : ComponentActivity() {
                     val screensaverDimPercent by themeDataStore.screensaverDimPercent.collectAsState(
                         initial = ThemeDataStore.DEFAULT_SCREENSAVER_DIM_PERCENT
                     )
+                    val screensaverClock by themeDataStore.screensaverClock.collectAsState(initial = false)
                     ScreensaverOverlay(
                         visible = screensaverVisible,
-                        dimPercent = screensaverDimPercent
+                        dimPercent = screensaverDimPercent,
+                        showClock = screensaverClock
                     )
 
                     if (hasSeenAuthQrOnFirstLaunch == null) {

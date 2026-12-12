@@ -45,4 +45,8 @@
     <string name="asafnuvio_sub_bg_roundness">פינות מעוגלות</string>
     <string name="asafnuvio_sub_outline_blur">קו מתאר רך</string>
     <string name="asafnuvio_sub_outline_blur_sub">מטשטש את קו המתאר לזוהר רך, נעים יותר לעין</string>
+    <string name="asafnuvio_screensaver_black">כיבוי מסך (שחור מלא)</string>
+    <string name="asafnuvio_screensaver_black_sub">במסך OLED כל הפיקסלים כבים, כמו כיבוי המסך של הטלוויזיה. כל כפתור מחזיר את התמונה</string>
+    <string name="asafnuvio_screensaver_clock">שעון זז</string>
+    <string name="asafnuvio_screensaver_clock_sub">שעון קטן ועמום על המסך הכהה שזז כל דקה, כך ששום דבר לא נשאר באותו מקום</string>
 </resources>

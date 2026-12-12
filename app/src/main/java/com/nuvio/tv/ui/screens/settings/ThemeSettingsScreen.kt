@@ -58,6 +58,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -428,23 +429,32 @@ fun ThemeSettingsContent(
                         SettingsActionRow(
                             title = stringResource(R.string.appearance_screensaver_timeout),
                             subtitle = stringResource(R.string.appearance_screensaver_timeout_subtitle),
-                            value = stringResource(R.string.appearance_screensaver_timeout_option, uiState.screensaverTimeoutMinutes),
+                            value = pluralStringResource(R.plurals.ambient_mode_timeout_minutes, uiState.screensaverTimeoutMinutes, uiState.screensaverTimeoutMinutes),
                             onClick = { showScreensaverTimeoutDialog = true }
                         )
                         SettingsActionRow(
                             title = stringResource(R.string.appearance_screensaver_dim),
                             subtitle = stringResource(R.string.appearance_screensaver_dim_subtitle),
-                            value = stringResource(R.string.appearance_screensaver_dim_option, uiState.screensaverDimPercent),
+                            value = if (uiState.screensaverDimPercent >= 100) stringResource(R.string.asafnuvio_screensaver_black)
+                                else stringResource(R.string.appearance_screensaver_dim_option, uiState.screensaverDimPercent),
                             onClick = { showScreensaverDimDialog = true }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.asafnuvio_screensaver_clock),
+                            subtitle = stringResource(R.string.asafnuvio_screensaver_clock_sub),
+                            checked = uiState.screensaverClock,
+                            onToggle = {
+                                viewModel.onEvent(ThemeSettingsEvent.ToggleScreensaverClock(!uiState.screensaverClock))
+                            }
                         )
                     }
                     if (showScreensaverTimeoutDialog) {
                         SettingsSingleChoiceDialog(
                             title = stringResource(R.string.appearance_screensaver_timeout),
-                            options = listOf(2, 5, 10).map { minutes ->
+                            options = listOf(1, 2, 5, 10).map { minutes ->
                                 SettingsPickerOption(
                                     minutes,
-                                    stringResource(R.string.appearance_screensaver_timeout_option, minutes)
+                                    pluralStringResource(R.plurals.ambient_mode_timeout_minutes, minutes, minutes)
                                 )
                             },
                             selectedValue = uiState.screensaverTimeoutMinutes,
@@ -473,6 +483,11 @@ fun ThemeSettingsContent(
                                     85,
                                     stringResource(R.string.appearance_screensaver_dim_option, 85),
                                     stringResource(R.string.appearance_screensaver_dim_strong)
+                                ),
+                                SettingsPickerOption(
+                                    100,
+                                    stringResource(R.string.asafnuvio_screensaver_black),
+                                    stringResource(R.string.asafnuvio_screensaver_black_sub)
                                 )
                             ),
                             selectedValue = uiState.screensaverDimPercent,
