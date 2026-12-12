@@ -27,7 +27,7 @@ class ThemeDataStore @Inject constructor(
 ) {
     companion object {
         private const val FEATURE = "theme_settings"
-        const val DEFAULT_SCREENSAVER_TIMEOUT_MINUTES = 5
+        const val DEFAULT_SCREENSAVER_TIMEOUT_MINUTES = 1 // AsafNuvio (Asaf, 2026-12-13): one minute, was 5
         const val DEFAULT_SCREENSAVER_DIM_PERCENT = 70
         /** AsafNuvio: the 'screen off (pure black)' strength. */
         const val SCREENSAVER_BLACK_PERCENT = 100
