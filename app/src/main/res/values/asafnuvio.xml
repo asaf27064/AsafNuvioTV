@@ -47,7 +47,7 @@
     <string name="asafnuvio_sub_outline_blur">Soft outline</string>
     <string name="asafnuvio_sub_outline_blur_sub">Blurs the outline into a soft glow, easier on the eyes</string>
     <string name="asafnuvio_screensaver_black">Screen off (pure black)</string>
-    <string name="asafnuvio_screensaver_black_sub">Every pixel turns off on OLED, like the TV's own screen-off. Any button brings the picture back</string>
+    <string name="asafnuvio_screensaver_black_sub">Every pixel turns off on OLED, like the TV\'s own screen-off. Any button brings the picture back</string>
     <string name="asafnuvio_screensaver_clock">Moving clock</string>
     <string name="asafnuvio_screensaver_clock_sub">A small dim clock on the dark screen that moves every minute, so nothing stays in one place</string>
 </resources>
