@@ -13,6 +13,9 @@ const val AMBIENT_BEFORE_OLED_DIM = true
  * and the OLED dimmer count idle time from the same last input.
  */
 class AmbientIdleController(private val idleClock: ScreensaverController) {
+    /** AsafNuvio: the screensaver, for ScreensaverDialogEffect. */
+    val screensaver: ScreensaverController get() = idleClock
+
     val lastInteractionAt: StateFlow<Long>
         get() = idleClock.lastInteractionAt
 

@@ -67,6 +67,8 @@ fun NuvioDialog(
     solidWithoutBlur: Boolean = true,
     /** Another pop-up is open on top of this one: show this one soft until it closes. */
     covered: Boolean = false,
+    /** AsafNuvio: a plain choice list; the idle screensaver may run while it is open (see ScreensaverDialogEffect). */
+    allowScreensaver: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     var isReady by remember { mutableStateOf(!suppressFirstKeyUp) }
@@ -105,6 +107,7 @@ fun NuvioDialog(
         properties = DialogProperties(usePlatformDefaultWidth = usePlatformDefaultWidth && !v2)
     ) {
         AmbientDialogEffect(onDismiss)
+        if (allowScreensaver) com.nuvio.tv.ui.screens.ambient.ScreensaverDialogEffect()
         // Dialog creates a new Android window and resets LocalDensity. Keep V2 geometry
         // consistent with the activity; Original retains its existing dialog behavior.
         CompositionLocalProvider(

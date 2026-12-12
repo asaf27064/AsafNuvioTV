@@ -1033,6 +1033,7 @@ internal fun <T> SettingsSingleChoiceDialog(
     }
 
     NuvioDialog(
+        allowScreensaver = true,
         onDismiss = onDismiss,
         title = title,
         subtitle = subtitle,
@@ -1166,6 +1167,7 @@ internal fun <T> SettingsMultiChoiceDialog(
     }
 
     NuvioDialog(
+        allowScreensaver = true,
         onDismiss = onDismiss,
         title = title,
         subtitle = subtitle,
