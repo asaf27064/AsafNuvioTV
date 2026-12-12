@@ -50,4 +50,10 @@
     <string name="asafnuvio_screensaver_black_sub">Every pixel turns off on OLED, like the TV\'s own screen-off. Any button brings the picture back</string>
     <string name="asafnuvio_screensaver_clock">Moving clock</string>
     <string name="asafnuvio_screensaver_clock_sub">A small dim clock on the dark screen that moves every minute, so nothing stays in one place</string>
+    <string name="asafnuvio_screen_ask_title">Which screen is connected to this device?</string>
+    <string name="asafnuvio_screen_ask_sub">For the screensaver. You can change it later in Settings > Appearance > Screensaver</string>
+    <string name="asafnuvio_screen_ask_oled">OLED</string>
+    <string name="asafnuvio_screen_ask_oled_sub">The screen goes fully black when idle, every pixel off</string>
+    <string name="asafnuvio_screen_ask_regular">Regular screen</string>
+    <string name="asafnuvio_screen_ask_regular_sub">The screen dims when idle</string>
 </resources>

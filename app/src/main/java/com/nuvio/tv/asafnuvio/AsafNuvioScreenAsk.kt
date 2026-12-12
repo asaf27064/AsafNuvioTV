@@ -1,0 +1,82 @@
+package com.nuvio.tv.asafnuvio
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.nuvio.tv.R
+import com.nuvio.tv.data.local.ThemeDataStore
+import com.nuvio.tv.ui.screens.settings.SettingsPickerOption
+import com.nuvio.tv.ui.screens.settings.SettingsSingleChoiceDialog
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/**
+ * AsafNuvio (Asaf, 2026-12-13): one question per device, "which screen is connected": OLED -> the screensaver turns
+ * the screen fully black; a regular screen -> the usual dim. Asked once, on the home screen, only while nobody on this
+ * profile has picked a dim strength and the screensaver is on. The answer goes to every profile on this device that has
+ * not picked its own strength; Back counts as an answer (regular, never asked again). The screensaver settings do not
+ * sync between devices, so each box gets its own question.
+ */
+private const val PREFS = "asafnuvio_device"
+private const val KEY_ASKED = "screen_kind_asked"
+
+private fun asked(context: Context): Boolean =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ASKED, false)
+
+private fun markAsked(context: Context) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
+}
+
+@Composable
+fun AsafNuvioScreenAsk(
+    context: Context,
+    themeDataStore: ThemeDataStore,
+    onHome: Boolean
+) {
+    var show by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf(asked(context)) }
+    val scope = rememberCoroutineScope()
+    val enabled by themeDataStore.screensaverEnabled.collectAsState(initial = false)
+
+    LaunchedEffect(onHome, done, enabled) {
+        if (done || !onHome || !enabled) return@LaunchedEffect
+        delay(4_000)
+        if (themeDataStore.hasOwnScreensaverDim().first()) {
+            markAsked(context); done = true
+        } else {
+            show = true
+        }
+    }
+
+    if (show && !done) {
+        fun answer(oled: Boolean) {
+            markAsked(context); done = true; show = false
+            scope.launch {
+                themeDataStore.setScreensaverDimForUnsetProfiles(
+                    if (oled) ThemeDataStore.SCREENSAVER_BLACK_PERCENT else ThemeDataStore.DEFAULT_SCREENSAVER_DIM_PERCENT
+                )
+            }
+        }
+        SettingsSingleChoiceDialog(
+            title = stringResource(R.string.asafnuvio_screen_ask_title),
+            subtitle = stringResource(R.string.asafnuvio_screen_ask_sub),
+            options = listOf(
+                SettingsPickerOption<Boolean?>(true, stringResource(R.string.asafnuvio_screen_ask_oled), stringResource(R.string.asafnuvio_screen_ask_oled_sub)),
+                SettingsPickerOption<Boolean?>(false, stringResource(R.string.asafnuvio_screen_ask_regular), stringResource(R.string.asafnuvio_screen_ask_regular_sub))
+            ),
+            selectedValue = null,
+            onOptionSelected = { answer(it == true) },
+            onDismiss = { answer(false) },
+            width = 560.dp
+        )
+    }
+}

@@ -49,4 +49,10 @@
     <string name="asafnuvio_screensaver_black_sub">במסך OLED כל הפיקסלים כבים, כמו כיבוי המסך של הטלוויזיה. כל כפתור מחזיר את התמונה</string>
     <string name="asafnuvio_screensaver_clock">שעון זז</string>
     <string name="asafnuvio_screensaver_clock_sub">שעון קטן ועמום על המסך הכהה שזז כל דקה, כך ששום דבר לא נשאר באותו מקום</string>
+    <string name="asafnuvio_screen_ask_title">איזה מסך מחובר למכשיר הזה?</string>
+    <string name="asafnuvio_screen_ask_sub">בשביל שומר המסך. אפשר לשנות אחר כך בהגדרות ← מראה ← שומר מסך</string>
+    <string name="asafnuvio_screen_ask_oled">OLED</string>
+    <string name="asafnuvio_screen_ask_oled_sub">כשלא משתמשים המסך נהיה שחור לגמרי, כל הפיקסלים כבים</string>
+    <string name="asafnuvio_screen_ask_regular">מסך רגיל</string>
+    <string name="asafnuvio_screen_ask_regular_sub">כשלא משתמשים המסך מתעמעם</string>
 </resources>

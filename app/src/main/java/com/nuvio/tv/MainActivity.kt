@@ -1642,6 +1642,11 @@ open class MainActivity : ComponentActivity() {
                                 com.nuvio.tv.ui.screens.party.PartyFriendOverlays(partyRuntime, onShown = screensaverController::notifyWake)
                             }
                             com.nuvio.tv.ui.components.ArcNoticeHost()
+                            com.nuvio.tv.asafnuvio.AsafNuvioScreenAsk(
+                                context = this@MainActivity,
+                                themeDataStore = themeDataStore,
+                                onHome = actualRoute == Screen.Home.route && !profileEntry.pending && !screensaverVisible && !playbackUiActive
+                            )
                             com.nuvio.tv.ui.v2.components.PopupBlurWarmUp(
                                 onHome = actualRoute == Screen.Home.route && !profileEntry.pending && !screensaverVisible
                             )
