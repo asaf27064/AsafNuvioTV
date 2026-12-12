@@ -24,17 +24,22 @@ import kotlinx.coroutines.launch
  * the screen fully black; a regular screen -> the usual dim. Asked once, on the home screen, only while nobody on this
  * profile has picked a dim strength and the screensaver is on. The answer goes to every profile on this device that has
  * not picked its own strength; Back counts as an answer (regular, never asked again). The screensaver settings do not
- * sync between devices, so each box gets its own question.
+ * sync between devices, so each box gets its own question. A profile added later on an OLED box gets pure black too.
  */
 private const val PREFS = "asafnuvio_device"
 private const val KEY_ASKED = "screen_kind_asked"
+private const val KEY_OLED = "screen_kind_oled"
 
 private fun asked(context: Context): Boolean =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ASKED, false)
 
-private fun markAsked(context: Context) {
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
+private fun markAsked(context: Context, oled: Boolean = false) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        .putBoolean(KEY_ASKED, true).putBoolean(KEY_OLED, oled).apply()
 }
+
+private fun answeredOled(context: Context): Boolean =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_OLED, false)
 
 @Composable
 fun AsafNuvioScreenAsk(
@@ -46,6 +51,13 @@ fun AsafNuvioScreenAsk(
     var done by remember { mutableStateOf(asked(context)) }
     val scope = rememberCoroutineScope()
     val enabled by themeDataStore.screensaverEnabled.collectAsState(initial = false)
+
+    // A profile added on this box after the answer (or one that had none then) takes the box's answer too.
+    LaunchedEffect(onHome, done) {
+        if (done && onHome && answeredOled(context) && !themeDataStore.hasOwnScreensaverDim().first()) {
+            themeDataStore.setScreensaverDimForUnsetProfiles(ThemeDataStore.SCREENSAVER_BLACK_PERCENT)
+        }
+    }
 
     LaunchedEffect(onHome, done, enabled) {
         if (done || !onHome || !enabled) return@LaunchedEffect
@@ -59,7 +71,7 @@ fun AsafNuvioScreenAsk(
 
     if (show && !done) {
         fun answer(oled: Boolean) {
-            markAsked(context); done = true; show = false
+            markAsked(context, oled); done = true; show = false
             scope.launch {
                 themeDataStore.setScreensaverDimForUnsetProfiles(
                     if (oled) ThemeDataStore.SCREENSAVER_BLACK_PERCENT else ThemeDataStore.DEFAULT_SCREENSAVER_DIM_PERCENT
