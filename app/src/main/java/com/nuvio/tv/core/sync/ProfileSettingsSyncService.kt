@@ -185,6 +185,15 @@ private val localOnlyTrailerProfileSettingsKeys = setOf(
     "trailer_allow_4k"
 )
 
+// AsafNuvio (Asaf, 2026-12-13): the screensaver suits the screen it runs on (pure black on an OLED box, a dim on
+// another TV in the same account), so each device keeps its own.
+private val localOnlyThemeProfileSettingsKeys = setOf(
+    "oled_screensaver_enabled",
+    "oled_screensaver_timeout_min",
+    "oled_screensaver_dim_percent",
+    "asafnuvio_screensaver_clock"
+)
+
 private val credentialProfileSettingsKeys = mapOf(
     "debrid_settings" to setOf(
         "torbox_api_key",
@@ -203,6 +212,7 @@ internal fun shouldExcludePreferenceFromProfileSettingsSync(feature: String, key
         feature == "layout_settings" && keyName == "search_discover_enabled" -> true
         feature == PLAYER_SETTINGS_FEATURE && keyName in localOnlyPlayerProfileSettingsKeys -> true
         feature == "trailer_settings" && keyName in localOnlyTrailerProfileSettingsKeys -> true
+        feature == "theme_settings" && keyName in localOnlyThemeProfileSettingsKeys -> true
         feature == PluginDataStore.FEATURE && keyName != PluginDataStore.GROUP_STREAMS_BY_REPOSITORY -> true
         keyName in credentialProfileSettingsKeys[feature].orEmpty() -> true
         else -> false
@@ -831,6 +841,7 @@ class ProfileSettingsSyncService @Inject constructor(
             "layout_settings" -> catalogKeysExcludedFromProfileSettingsBlob + localOnlyLayoutProfileSettingsKeys
             PLAYER_SETTINGS_FEATURE -> localOnlyPlayerProfileSettingsKeys
             "trailer_settings" -> localOnlyTrailerProfileSettingsKeys
+            "theme_settings" -> localOnlyThemeProfileSettingsKeys
             else -> credentialProfileSettingsKeys[feature].orEmpty()
         }
         if (keyNames.isEmpty()) return emptyMap()
