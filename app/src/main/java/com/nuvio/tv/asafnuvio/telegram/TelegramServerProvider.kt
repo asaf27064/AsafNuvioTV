@@ -67,8 +67,9 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         val chats = TdClient.allChatIds()
         // The viewer's Telegram folders first, then each group and channel.
         val folders = TdClient.folders().map { (id, name) -> ServerLibrary(id = "f$id", name = "📁 $name", kind = ServerMediaKind.MOVIE, selected = false) }
-        // The broadcasts going on now in all the viewer's chats, as on the phone.
-        val live = ServerLibrary(id = LIVE_LIBRARY, name = "🔴 שידורים חיים עכשיו", kind = ServerMediaKind.MOVIE, selected = false)
+        // The broadcasts going on now in all the viewer's chats, as on the phone: on from the start (every broadcast in
+        // one row, a viewer asked, 2026-12-11).
+        val live = ServerLibrary(id = LIVE_LIBRARY, name = "🔴 שידורים חיים עכשיו", kind = ServerMediaKind.MOVIE, selected = true)
         return listOf(live) + folders + chats.mapNotNull { chatId ->
             val chat = runCatching { TdClient.request(buildJsonObject { put("@type", "getChat"); put("chat_id", chatId) }) }.getOrNull() ?: return@mapNotNull null
             val type = chat["type"]?.jsonObject?.get("@type").str()
@@ -405,7 +406,7 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         return ServerPlaybackSession(
             target = request.target,
             mediaSourceId = it.fileId.toString(),
-            url = TgStreamServer.urlFor(context, it.fileId, it.name.ifBlank { "video.mp4" }),
+            url = TgStreamServer.urlFor(context, it.fileId, it.name.ifBlank { "video.mp4" }, it.chatId, it.messageId),
             headers = emptyMap(),
             subtitles = emptyList(),
             playSessionId = null,
@@ -415,7 +416,8 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
 
     companion object {
         const val ID = "asafnuvio-telegram"
-        private const val LIVE_LIBRARY = "live"
+        // "live-now" since 2026-12-11 (was "live"): a new id, so the row starts on once for everyone who had it off.
+        private const val LIVE_LIBRARY = "live-now"
         private const val LIVE_TEXT = "שידור חי בטלגרם"
         private const val IDLE_TEXT = "הערוץ לא משדר כרגע. כשיתחיל שידור, הוא יופיע כאן ראשון."
         private const val REFRESH_MS = 10 * 60_000L

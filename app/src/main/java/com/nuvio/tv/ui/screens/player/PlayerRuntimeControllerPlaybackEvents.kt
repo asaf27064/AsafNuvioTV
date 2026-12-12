@@ -3029,6 +3029,18 @@ fun PlayerRuntimeController.onEvent(
         is PlayerEvent.OnSetSubtitleShadowSize -> {
             scope.launch { playerSettingsDataStore.setSubtitleShadowSize(event.size) }
         }
+        is PlayerEvent.OnSetSubtitleBackgroundColor -> {
+            scope.launch { playerSettingsDataStore.setSubtitleBackgroundColor(event.color) }
+        }
+        is PlayerEvent.OnSetSubtitleBackgroundPerLine -> {
+            scope.launch { playerSettingsDataStore.setSubtitleBackgroundPerLine(event.perLine) }
+        }
+        is PlayerEvent.OnSetSubtitleBackgroundRadius -> {
+            scope.launch { playerSettingsDataStore.setSubtitleBackgroundRadius(event.radius) }
+        }
+        is PlayerEvent.OnSetSubtitleOutlineBlur -> {
+            scope.launch { playerSettingsDataStore.setSubtitleOutlineBlur(event.level) }
+        }
         is PlayerEvent.OnSetSubtitleImportedFont -> {
             scope.launch { playerSettingsDataStore.setSubtitleImportedFont(event.id) }
         }

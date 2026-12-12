@@ -491,6 +491,11 @@ sealed class PlayerEvent {
     data class OnSetSubtitleShadowEnabled(val enabled: Boolean) : PlayerEvent()
     data class OnSetSubtitleShadowOpacity(val opacity: Int) : PlayerEvent()
     data class OnSetSubtitleShadowSize(val size: Int) : PlayerEvent()
+    // AsafNuvio (2026-12-12): background and soft outline from the player's subtitle window too.
+    data class OnSetSubtitleBackgroundColor(val color: Int) : PlayerEvent()
+    data class OnSetSubtitleBackgroundPerLine(val perLine: Boolean) : PlayerEvent()
+    data class OnSetSubtitleBackgroundRadius(val radius: Int) : PlayerEvent()
+    data class OnSetSubtitleOutlineBlur(val level: Int) : PlayerEvent()
     data class OnSetSubtitleImportedFont(val id: String) : PlayerEvent()
     data class OnSetSubtitleOutlineColor(val color: Int) : PlayerEvent()
     data class OnSetSubtitleVerticalOffset(val offset: Int) : PlayerEvent()

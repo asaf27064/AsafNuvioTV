@@ -72,10 +72,30 @@ object TgStreamServer {
         return "http://127.0.0.1:$port/tg/$key/thumb/$fileId.jpg"
     }
 
-    fun urlFor(context: Context, fileId: Int, fileName: String): String {
+    fun urlFor(context: Context, fileId: Int, fileName: String, chatId: Long = 0, messageId: Long = 0): String {
         val port = ensureStarted(context)
         val safeName = URLEncoder.encode(fileName.ifBlank { "video" }, "UTF-8").replace("+", "%20")
-        return "http://127.0.0.1:$port/tg/$key/$fileId/$safeName"
+        val where = if (chatId != 0L && messageId != 0L) "?c=$chatId&m=$messageId" else ""
+        return "http://127.0.0.1:$port/tg/$key/$fileId/$safeName$where"
+    }
+
+    /**
+     * The file's id now (2026-12-12): an address saved for Continue watching can hold an id from an earlier Telegram
+     * session, which TDLib no longer knows (a film on a TV box would not start after a resume). With the chat and the
+     * message in the address, the message is read again for its file.
+     */
+    private fun currentFileId(fileId: Int, chatId: Long?, messageId: Long?): Int {
+        if (chatId == null || messageId == null || chatId == 0L || messageId == 0L) return fileId
+        val message = runCatching {
+            runBlocking { TdClient.request(buildJsonObject { put("@type", "getMessage"); put("chat_id", chatId); put("message_id", messageId) }) }
+        }.getOrNull() ?: return fileId
+        val content = message["content"]?.jsonObject ?: return fileId
+        val file = when (content["@type"].str()) {
+            "messageVideo" -> content["video"]?.jsonObject?.get("video")?.jsonObject
+            "messageDocument" -> content["document"]?.jsonObject?.get("document")?.jsonObject
+            else -> null
+        }
+        return file?.get("id").str()?.toIntOrNull() ?: fileId
     }
 
     @Synchronized
@@ -133,7 +153,10 @@ object TgStreamServer {
                     val thumbId = path.getOrNull(3)?.substringBefore('.')?.toIntOrNull() ?: return status(out, 404, "Not Found")
                     return serveThumb(thumbId, method == "HEAD", out)
                 }
-                val fileId = path[2].toIntOrNull() ?: return status(out, 404, "Not Found")
+                val query = parts.getOrNull(1).orEmpty().substringAfter('?', "").split('&')
+                    .mapNotNull { kv -> kv.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+                val savedId = path[2].toIntOrNull() ?: return status(out, 404, "Not Found")
+                val fileId = currentFileId(savedId, query["c"]?.toLongOrNull(), query["m"]?.toLongOrNull())
                 serve(fileId, path.getOrNull(3).orEmpty(), headers["range"], method == "HEAD", out)
             } catch (_: IOException) {
                 // The player closed the connection (a seek, or playback stopped).

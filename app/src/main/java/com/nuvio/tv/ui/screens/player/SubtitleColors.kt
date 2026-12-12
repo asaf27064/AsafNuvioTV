@@ -16,6 +16,15 @@ internal val SubtitleTextColors = listOf(
     Color(0xFFE1BEE7)  // Lavender
 )
 
+/** AsafNuvio: the background colours of the player's subtitle window (their opacity is set apart). */
+internal val SubtitleBackgroundColors = listOf(
+    Color.Black,
+    Color(0xFF212121), // Charcoal
+    Color(0xFF0B1E3A), // Navy
+    Color(0xFF3A3A3A), // Grey
+    Color.White
+)
+
 internal val SubtitleOutlineColors = listOf(
     Color.Black,
     Color.White,

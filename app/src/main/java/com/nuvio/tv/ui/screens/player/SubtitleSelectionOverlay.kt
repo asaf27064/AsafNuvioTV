@@ -789,6 +789,23 @@ private fun SubtitleStyleRail(
                                     dispatchStyleEvent(PlayerEvent.OnSetSubtitleOutlineColor(color))
                                 }
                             )
+                            // AsafNuvio: the soft outline, as in settings.
+                            Box(modifier = if (outlineSize != SubtitleOutlineSize.OFF) Modifier else Modifier.alpha(0.35f)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    StyleCardLabel(stringResource(R.string.asafnuvio_sub_outline_blur))
+                                    StepperRow(
+                                        value = subtitleStyle.outlineBlur.toString(),
+                                        onDecrease = { dispatchStyleEvent(PlayerEvent.OnSetSubtitleOutlineBlur((subtitleStyle.outlineBlur - 1).coerceAtLeast(0))) },
+                                        onIncrease = { dispatchStyleEvent(PlayerEvent.OnSetSubtitleOutlineBlur((subtitleStyle.outlineBlur + 1).coerceAtMost(10))) },
+                                        onMoveLeft = onMoveLeft,
+                                        decrementFocusRequester = focusRequesters[StyleFocusKey.OutlineBlurDecrease],
+                                        incrementFocusRequester = focusRequesters[StyleFocusKey.OutlineBlurIncrease],
+                                        decrementFocusKey = StyleFocusKey.OutlineBlurDecrease,
+                                        incrementFocusKey = StyleFocusKey.OutlineBlurIncrease,
+                                        onFocusChanged = onStyleFocused
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -841,6 +858,79 @@ private fun SubtitleStyleRail(
                                     incrementFocusKey = StyleFocusKey.ShadowSizeIncrease,
                                     onFocusChanged = onStyleFocused
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                // AsafNuvio (2026-12-12): the background in the player's window too (it was only in settings).
+                val background = subtitleStyle.backgroundColor
+                val opacity = ((background ushr 24) * 100 + 127) / 255
+                OverlaySectionCard(
+                    title = stringResource(R.string.sub_background),
+                    modifier = styleCardModifier
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
+                        ColorChipRow(
+                            colors = SubtitleBackgroundColors,
+                            selectedColor = if (opacity > 0) background else 0x01000000,
+                            onMoveLeft = onMoveLeft,
+                            focusRequesters = focusRequesters,
+                            focusKeyPrefix = StyleFocusKey.BackgroundColorPrefix,
+                            onFocused = onStyleFocused,
+                            onColorSelected = { color ->
+                                // A colour picked while the background is off comes in at 60%.
+                                val alpha = if (opacity > 0) background ushr 24 else 0x99
+                                dispatchStyleEvent(PlayerEvent.OnSetSubtitleBackgroundColor((alpha shl 24) or (color and 0xFFFFFF)))
+                            }
+                        )
+                        StyleCardLabel(stringResource(R.string.sub_bg_opacity))
+                        StepperRow(
+                            value = "$opacity%",
+                            onDecrease = {
+                                val next = ((opacity - 10).coerceAtLeast(0) * 255 + 50) / 100
+                                dispatchStyleEvent(PlayerEvent.OnSetSubtitleBackgroundColor((next shl 24) or (background and 0xFFFFFF)))
+                            },
+                            onIncrease = {
+                                val next = ((opacity + 10).coerceAtMost(100) * 255 + 50) / 100
+                                dispatchStyleEvent(PlayerEvent.OnSetSubtitleBackgroundColor((next shl 24) or (background and 0xFFFFFF)))
+                            },
+                            onMoveLeft = onMoveLeft,
+                            decrementFocusRequester = focusRequesters[StyleFocusKey.BackgroundOpacityDecrease],
+                            incrementFocusRequester = focusRequesters[StyleFocusKey.BackgroundOpacityIncrease],
+                            decrementFocusKey = StyleFocusKey.BackgroundOpacityDecrease,
+                            incrementFocusKey = StyleFocusKey.BackgroundOpacityIncrease,
+                            onFocusChanged = onStyleFocused
+                        )
+                        Box(modifier = if (opacity > 0) Modifier else Modifier.alpha(0.35f)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
+                                ToggleChip(
+                                    label = stringResource(R.string.asafnuvio_sub_bg_per_line) + ": " +
+                                        stringResource(if (subtitleStyle.backgroundPerLine) R.string.subtitle_style_on else R.string.subtitle_style_off),
+                                    isEnabled = subtitleStyle.backgroundPerLine,
+                                    onMoveLeft = onMoveLeft,
+                                    focusRequester = focusRequesters[StyleFocusKey.BackgroundPerLine],
+                                    focusKey = StyleFocusKey.BackgroundPerLine,
+                                    onFocused = onStyleFocused,
+                                    onClick = { dispatchStyleEvent(PlayerEvent.OnSetSubtitleBackgroundPerLine(!subtitleStyle.backgroundPerLine)) }
+                                )
+                                Box(modifier = if (subtitleStyle.backgroundPerLine) Modifier else Modifier.alpha(0.35f)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        StyleCardLabel(stringResource(R.string.asafnuvio_sub_bg_roundness))
+                                        StepperRow(
+                                            value = subtitleStyle.backgroundRadius.toString(),
+                                            onDecrease = { dispatchStyleEvent(PlayerEvent.OnSetSubtitleBackgroundRadius((subtitleStyle.backgroundRadius - 2).coerceAtLeast(0))) },
+                                            onIncrease = { dispatchStyleEvent(PlayerEvent.OnSetSubtitleBackgroundRadius((subtitleStyle.backgroundRadius + 2).coerceAtMost(24))) },
+                                            onMoveLeft = onMoveLeft,
+                                            decrementFocusRequester = focusRequesters[StyleFocusKey.BackgroundRadiusDecrease],
+                                            incrementFocusRequester = focusRequesters[StyleFocusKey.BackgroundRadiusIncrease],
+                                            decrementFocusKey = StyleFocusKey.BackgroundRadiusDecrease,
+                                            incrementFocusKey = StyleFocusKey.BackgroundRadiusIncrease,
+                                            onFocusChanged = onStyleFocused
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1283,6 +1373,11 @@ private fun overlaySwatchColorLabel(color: Color): String {
     return "#" + rgb.toString(16).padStart(6, '0').uppercase()
 }
 
+@Composable
+private fun StyleCardLabel(text: String) {
+    Text(text = text, style = MaterialTheme.typography.labelMedium, color = NuvioTheme.colors.TextSecondary)
+}
+
 private object StyleFocusKey {
     const val FontSizeDecrease = "font_size_decrease"
     const val FontSizeIncrease = "font_size_increase"
@@ -1304,6 +1399,14 @@ private object StyleFocusKey {
     const val ShadowOpacityIncrease = "shadow_opacity_increase"
     const val ShadowSizeDecrease = "shadow_size_decrease"
     const val ShadowSizeIncrease = "shadow_size_increase"
+    const val OutlineBlurDecrease = "outline_blur_decrease"
+    const val OutlineBlurIncrease = "outline_blur_increase"
+    const val BackgroundColorPrefix = "background_color"
+    const val BackgroundOpacityDecrease = "background_opacity_decrease"
+    const val BackgroundOpacityIncrease = "background_opacity_increase"
+    const val BackgroundPerLine = "background_per_line"
+    const val BackgroundRadiusDecrease = "background_radius_decrease"
+    const val BackgroundRadiusIncrease = "background_radius_increase"
 }
 
 private enum class OverlayFocusRail {
@@ -1320,12 +1423,16 @@ private fun styleListIndexForFocusKey(focusKey: String): Int {
         focusKey == StyleFocusKey.Bold -> 3
         focusKey.startsWith("${StyleFocusKey.TextColorPrefix}:") -> 4
         focusKey == StyleFocusKey.OpacityDecrease || focusKey == StyleFocusKey.OpacityIncrease -> 5
-        focusKey == StyleFocusKey.OutlineToggle || focusKey.startsWith("${StyleFocusKey.OutlineColorPrefix}:") -> 6
+        focusKey == StyleFocusKey.OutlineToggle || focusKey.startsWith("${StyleFocusKey.OutlineColorPrefix}:") ||
+            focusKey == StyleFocusKey.OutlineBlurDecrease || focusKey == StyleFocusKey.OutlineBlurIncrease -> 6
         focusKey == StyleFocusKey.ShadowToggle || focusKey == StyleFocusKey.ShadowOpacityDecrease ||
             focusKey == StyleFocusKey.ShadowOpacityIncrease || focusKey == StyleFocusKey.ShadowSizeDecrease ||
             focusKey == StyleFocusKey.ShadowSizeIncrease -> 7
-        focusKey == StyleFocusKey.OffsetDecrease || focusKey == StyleFocusKey.OffsetIncrease -> 8
-        focusKey == StyleFocusKey.Reset -> 9
+        focusKey.startsWith("${StyleFocusKey.BackgroundColorPrefix}:") || focusKey == StyleFocusKey.BackgroundOpacityDecrease ||
+            focusKey == StyleFocusKey.BackgroundOpacityIncrease || focusKey == StyleFocusKey.BackgroundPerLine ||
+            focusKey == StyleFocusKey.BackgroundRadiusDecrease || focusKey == StyleFocusKey.BackgroundRadiusIncrease -> 8
+        focusKey == StyleFocusKey.OffsetDecrease || focusKey == StyleFocusKey.OffsetIncrease -> 9
+        focusKey == StyleFocusKey.Reset -> 10
         else -> 0
     }
 }
@@ -1353,6 +1460,13 @@ private fun rememberStyleFocusRequesters(): Map<String, FocusRequester> {
             StyleFocusKey.ShadowOpacityIncrease,
             StyleFocusKey.ShadowSizeDecrease,
             StyleFocusKey.ShadowSizeIncrease,
+            StyleFocusKey.OutlineBlurDecrease,
+            StyleFocusKey.OutlineBlurIncrease,
+            StyleFocusKey.BackgroundOpacityDecrease,
+            StyleFocusKey.BackgroundOpacityIncrease,
+            StyleFocusKey.BackgroundPerLine,
+            StyleFocusKey.BackgroundRadiusDecrease,
+            StyleFocusKey.BackgroundRadiusIncrease,
             StyleFocusKey.OffsetDecrease,
             StyleFocusKey.OffsetIncrease,
             StyleFocusKey.DelaySet,
@@ -1363,6 +1477,9 @@ private fun rememberStyleFocusRequesters(): Map<String, FocusRequester> {
             } +
             SubtitleOutlineColors.associate { color ->
                 "${StyleFocusKey.OutlineColorPrefix}:${color.toArgb()}" to FocusRequester()
+            } +
+            SubtitleBackgroundColors.associate { color ->
+                "${StyleFocusKey.BackgroundColorPrefix}:${color.toArgb()}" to FocusRequester()
             }
     }
 }

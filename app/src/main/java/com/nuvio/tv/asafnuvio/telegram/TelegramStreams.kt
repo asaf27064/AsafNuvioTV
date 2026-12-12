@@ -47,7 +47,8 @@ class TelegramStreams @Inject constructor(
         if (!TdClient.available() || !TdClient.hasSession(context)) return emptyList()
         if (!videoId.startsWith("tt") && !videoId.startsWith("tmdb:")) return emptyList()
         TgIndex.kick(context)
-        return listOf(ServerStreamSource(SOURCE_NAME, preferred = false) { search(type, videoId, season, episode) })
+        // First and on its own among the sources, not after the add-ons (a viewer, 2026-12-11).
+        return listOf(ServerStreamSource(SOURCE_NAME, preferred = true) { search(type, videoId, season, episode) })
     }
 
     private suspend fun search(type: String, videoId: String, season: Int?, episode: Int?): List<Stream> {
@@ -151,6 +152,7 @@ class TelegramStreams @Inject constructor(
 
     private class Candidate(
         val chatId: Long,
+        val messageId: Long,
         val fileId: Int,
         val uniqueId: String,
         val fileName: String,
@@ -189,7 +191,8 @@ class TelegramStreams @Inject constructor(
         val uniqueId = file["remote"]?.jsonObject?.get("unique_id").str().orEmpty().ifEmpty { "$chatId:$fileId" }
         val text = "$fileName\n$caption"
         val (quality, value) = qualityOf(text, height)
-        return Candidate(chatId, fileId, uniqueId, fileName, text, size, quality, value)
+        val messageId = message["id"].str()?.toLongOrNull() ?: 0L
+        return Candidate(chatId, messageId, fileId, uniqueId, fileName, text, size, quality, value)
     }
 
     private suspend fun toStream(c: Candidate, tagged: Boolean = false): Stream {
@@ -199,7 +202,7 @@ class TelegramStreams @Inject constructor(
             name = listOfNotNull(if (tagged) "📌 $SOURCE_NAME" else SOURCE_NAME, c.quality).joinToString(" "),
             title = null,
             description = listOf(name, chat).filter { it.isNotBlank() }.joinToString("\n"),
-            url = TgStreamServer.urlFor(context, c.fileId, c.fileName.ifBlank { "video.mp4" }),
+            url = TgStreamServer.urlFor(context, c.fileId, c.fileName.ifBlank { "video.mp4" }, c.chatId, c.messageId),
             ytId = null,
             infoHash = null,
             fileIdx = null,
