@@ -39,7 +39,9 @@ class UpdateRepository @Inject constructor(private val gitHubReleaseApi: GitHubR
         val (dto, asset) = selected
         Result.success(AppUpdate(
             tag = dto.tagName!!, title = dto.name?.takeIf { it.isNotBlank() } ?: dto.tagName,
-            notes = dto.body.orEmpty().replace(Regex("""<!-- nuvio-fork-version-code: [0-9]+ -->"""), "").trim(),
+            notes = AsafNuvioNotes.asMarkdownList(
+                dto.body.orEmpty().replace(Regex("""<!-- nuvio-fork-version-code: [0-9]+ -->"""), "").trim()
+            ),
             releaseUrl = dto.htmlUrl, assetName = asset.name, assetUrl = asset.browserDownloadUrl,
             assetSizeBytes = asset.size, versionCode = ReleaseSelector.versionCode(dto)
         ))
@@ -47,5 +49,37 @@ class UpdateRepository @Inject constructor(private val gitHubReleaseApi: GitHubR
         throw cancelled
     } catch (error: Exception) {
         Result.failure(error)
+    }
+}
+
+/**
+ * AsafNuvio (Asaf, 2026-12-13): the notes are drawn as Markdown, where lines with a single line break between them
+ * run together into one paragraph, so a list of "•" lines showed as one long run. Lines starting with "•", "-" or "*"
+ * become Markdown list items, and other lines get a blank line around them, so every line stands on its own.
+ */
+internal object AsafNuvioNotes {
+    private val bullet = Regex("""^[•·*-]\s+(.*)$""")
+
+    fun asMarkdownList(notes: String): String {
+        val out = mutableListOf<String>()
+        var previous: Boolean? = null // true = list item, false = text, null = blank or start
+        var inFence = false
+        for (raw in notes.replace("\r", "").split('\n')) {
+            val line = raw.trim()
+            if (line.startsWith("```")) inFence = !inFence
+            if (inFence || line.startsWith("```")) { out += raw; previous = null; continue }
+            if (line.isEmpty()) { out += ""; previous = null; continue }
+            val item = bullet.find(line)?.groupValues?.get(1)
+            if (item != null) {
+                if (previous == false) out += ""
+                out += "- $item"
+                previous = true
+            } else {
+                if (previous != null) out += ""
+                out += line
+                previous = false
+            }
+        }
+        return out.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
     }
 }
