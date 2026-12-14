@@ -96,6 +96,7 @@ fun EssentialPlaybackSettingsContent(
                             Modifier
                         }
                     )
+                    com.nuvio.tv.asafnuvio.SourceSortSettingRow() // AsafNuvio: the sort and filter bar on the sources page
                     SettingsToggleRow(
                         title = stringResource(R.string.essential_autoplay_next_episode),
                         subtitle = stringResource(R.string.essential_autoplay_next_episode_subtitle),

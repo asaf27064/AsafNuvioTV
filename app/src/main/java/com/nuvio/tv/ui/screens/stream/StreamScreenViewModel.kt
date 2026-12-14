@@ -256,6 +256,9 @@ class StreamScreenViewModel @Inject constructor(
     private var listOrder: StreamListOrder? = null
     private val listOrderLock = Any()
     private var listOrderJob: Job? = null
+    // AsafNuvio: sort and filters on the sources page (asafnuvio/SourceSort.kt). Untouched, the list is Arc's.
+    internal val sourceView = com.nuvio.tv.asafnuvio.SourceView(com.nuvio.tv.asafnuvio.SourceView.prefs(context))
+    private val deviceScreen by lazy { com.nuvio.tv.asafnuvio.DeviceScreen.read(context) }
     private var streamBadgePresentationRequestId = 0L
     private val computedBadges = ConcurrentHashMap<String, List<StreamBadge>>()
     private val badgeCheckedKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -586,7 +589,10 @@ class StreamScreenViewModel @Inject constructor(
             // badge-merge and chip-merge work on Main afterwards. Logging only.
             val loadSplitT0 = SystemClock.elapsedRealtime()
             val playerSettings = playerSettingsDataStore.playerSettings.first().forMixPick(pickForMe)
-            val newListSort = playerSettings.streamListSort
+            // AsafNuvio: a sort chosen on the page (or remembered) comes before Settings' sort.
+            sourceView.settingsSort(playerSettings.streamListSort)
+            val newListSort = sourceView.pageSort?.let { it.arcSort ?: StreamListSort.SOURCE_ORDER }
+                ?: playerSettings.streamListSort
             synchronized(listOrderLock) {
                 if (newListSort != listSort) {
                     listSort = newListSort
@@ -1756,12 +1762,76 @@ class StreamScreenViewModel @Inject constructor(
             val groups = if (state.addonStreams === shown) prepared else arranged(state.addonStreams)
             if (groups == state.addonStreams) return@updateUiStateIfChanged state
             val allStreams = groups.flattenInSearchOrder()
-            val fullFiltered = state.selectedAddonFilter?.let { filter -> allStreams.filter { it.addonGroupName == filter } } ?: allStreams
+            val fullFiltered = if (sourceView.active) viewOf(allStreams, state.selectedAddonFilter) // AsafNuvio
+                else state.selectedAddonFilter?.let { filter -> allStreams.filter { it.addonGroupName == filter } } ?: allStreams
             streamFilterFullList = fullFiltered
             val pageEnd = state.filteredStreams.size.coerceAtLeast(STREAM_FILTER_PAGE_SIZE.coerceAtMost(fullFiltered.size))
                 .coerceAtMost(fullFiltered.size)
             state.copy(addonStreams = groups, allStreams = allStreams,
                 filteredStreams = if (pageEnd >= fullFiltered.size) fullFiltered else fullFiltered.subList(0, pageEnd))
+        }
+    }
+
+    // ---- AsafNuvio: sort and filters on the sources page ----
+
+    fun setSourceSort(sort: com.nuvio.tv.asafnuvio.SourceSort) {
+        sourceView.setSort(sort)
+        rememberArcSortIfAsked()
+        applySourceView()
+    }
+
+    fun setSourceFilters(filters: com.nuvio.tv.asafnuvio.SourceFilters) {
+        sourceView.setFilters(filters)
+        applySourceView()
+    }
+
+    fun setSourceRememberForAll(on: Boolean) {
+        sourceView.setRememberForAll(on)
+        rememberArcSortIfAsked()
+    }
+
+    /** The build's order and no filters, on this page and, when remembered, for every title. */
+    fun resetSourceView() {
+        val remembered = sourceView.state.value.rememberForAll
+        sourceView.reset()
+        if (remembered) viewModelScope.launch { playerSettingsDataStore.setStreamListSort(StreamListSort.SOURCE_ORDER) }
+        applySourceView()
+    }
+
+    /** The link "best for this screen" would play, and a short line about it. */
+    fun bestForScreen(): Pair<Stream, String>? {
+        val shown = streamFilterFullList.ifEmpty { _uiState.value.filteredStreams }
+        val pick = sourceView.bestForScreen(shown, latestDebridStreamPreferences, deviceScreen) { it.badgeMergeKey() }
+            ?: return null
+        return pick to sourceView.describe(pick, latestDebridStreamPreferences) { it.badgeMergeKey() }
+    }
+
+    /** Arc's three orders are remembered in Settings' "Sort sources", which auto play follows too. */
+    private fun rememberArcSortIfAsked() {
+        val state = sourceView.state.value
+        val arcSort = sourceView.pageSort?.arcSort ?: return
+        if (!state.rememberForAll) return
+        viewModelScope.launch { playerSettingsDataStore.setStreamListSort(arcSort) }
+    }
+
+    private fun applySourceView() {
+        val wanted = sourceView.pageSort?.let { it.arcSort ?: StreamListSort.SOURCE_ORDER } ?: listSort
+        synchronized(listOrderLock) {
+            if (wanted != listSort) {
+                listSort = wanted
+                listOrderJob?.cancel()
+                listOrderJob = null
+                listOrder = null
+            }
+        }
+        streamFilterExpandJob?.cancel()
+        updateUiStateIfChanged { state ->
+            val fullFiltered = viewOf(state.allStreams, state.selectedAddonFilter)
+            streamFilterFullList = fullFiltered
+            state.copy(
+                filteredStreams = if (fullFiltered.size > STREAM_FILTER_PAGE_SIZE) fullFiltered.subList(0, STREAM_FILTER_PAGE_SIZE)
+                    else fullFiltered
+            )
         }
     }
 
@@ -1790,7 +1860,13 @@ class StreamScreenViewModel @Inject constructor(
      * for every link; links that arrived after it go last until the ranking, done off the main thread, catches up.
      */
     private fun viewOf(all: List<Stream>, addonName: String?): List<Stream> {
-        val chosen = if (addonName == null) all else all.filter { it.addonGroupName == addonName }
+        val inView = if (addonName == null) all else all.filter { it.addonGroupName == addonName }
+        // AsafNuvio: the page's filters, and a size order instead of Arc's ranking when one is chosen.
+        val chosen = if (sourceView.active) {
+            sourceView.apply(inView, latestDebridStreamPreferences) { it.badgeMergeKey() }
+        } else inView
+        sourceView.counted(shown = chosen.size, total = inView.size)
+        if (sourceView.pageSort?.bySize == true) return chosen
         if (listSort == StreamListSort.SOURCE_ORDER || all.isEmpty()) return groupStreamsByProvider(chosen)
         val order = currentListOrder()
 
@@ -1809,9 +1885,11 @@ class StreamScreenViewModel @Inject constructor(
                 listOrder = order
                 updateUiStateIfChanged { state ->
                     if (sort != listSort || !order.covers(state.allStreams)) return@updateUiStateIfChanged state
+                    val inView = state.selectedAddonFilter?.let { name -> state.allStreams.filter { it.addonGroupName == name } }
+                        ?: state.allStreams
                     val fullFiltered = order.apply(
-                        state.selectedAddonFilter?.let { name -> state.allStreams.filter { it.addonGroupName == name } }
-                            ?: state.allStreams
+                        if (sourceView.active) sourceView.apply(inView, latestDebridStreamPreferences) { it.badgeMergeKey() } // AsafNuvio
+                        else inView
                     )
                     streamFilterFullList = fullFiltered
                     val pageEnd = state.filteredStreams.size
