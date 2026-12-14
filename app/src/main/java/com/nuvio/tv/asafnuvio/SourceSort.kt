@@ -439,15 +439,49 @@ class SourceView(private val prefs: SharedPreferences) {
         private const val KEY_REMEMBER = "remember_for_all"
         private const val KEY_ENABLED = "bar_enabled"
 
-        fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, true)
+        /** The bar's switch of the profile in use (Settings ← Playback). */
+        fun isEnabled(context: Context): Boolean = prefs(context, activeProfile(context)).getBoolean(KEY_ENABLED, true)
 
         fun setEnabled(context: Context, on: Boolean) {
-            prefs(context).edit().putBoolean(KEY_ENABLED, on).apply()
+            prefs(context, activeProfile(context)).edit().putBoolean(KEY_ENABLED, on).apply()
         }
         private val DEFAULT_PREFERENCES = DebridStreamPreferences()
 
-        fun prefs(context: Context): SharedPreferences =
-            context.getSharedPreferences("asafnuvio_source_sort", Context.MODE_PRIVATE)
+        @dagger.hilt.EntryPoint
+        @dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+        interface Deps {
+            fun profiles(): com.nuvio.tv.core.profile.ProfileManager
+        }
+
+        private fun activeProfile(context: Context): Int = runCatching {
+            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, Deps::class.java)
+                .profiles().activeProfileId.value
+        }.getOrDefault(1)
+
+        private const val LEGACY_FILE = "asafnuvio_source_sort"
+        private const val KEY_MIGRATED = "from_device"
+
+        /**
+         * Each profile keeps its own sort, filters and switch (Asaf, 2026-12-14). Until then (an.65 to an.67) they
+         * were one set for the whole device: a profile's first read takes a copy of that set, so nothing is lost.
+         */
+        fun prefs(context: Context, profileId: Int): SharedPreferences {
+            val mine = context.getSharedPreferences("${LEGACY_FILE}_p$profileId", Context.MODE_PRIVATE)
+            if (!mine.getBoolean(KEY_MIGRATED, false)) {
+                val legacy = context.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE).all
+                val edit = mine.edit()
+                legacy.forEach { (key, value) ->
+                    when (value) {
+                        is Boolean -> edit.putBoolean(key, value)
+                        is String -> edit.putString(key, value)
+                        is Int -> edit.putInt(key, value)
+                        is Long -> edit.putLong(key, value)
+                    }
+                }
+                edit.putBoolean(KEY_MIGRATED, true).apply()
+            }
+            return mine
+        }
 
         internal fun encode(f: SourceFilters): String = listOf(
             f.resolutions.joinToString(",") { it.name },
