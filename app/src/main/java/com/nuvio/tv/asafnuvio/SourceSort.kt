@@ -24,12 +24,15 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 enum class SourceSort(val arcSort: StreamListSort?) {
     BUILD_ORDER(StreamListSort.SOURCE_ORDER),
+    BEST_MATCH(null),
     BEST_QUALITY(StreamListSort.BEST_QUALITY_FIRST),
     RESOLUTION_THEN_SIZE(StreamListSort.RESOLUTION_THEN_SIZE),
     LARGEST(null),
     SMALLEST(null);
 
-    val bySize: Boolean get() = arcSort == null
+    /** Ordered here, not by Arc: the best match and the two size orders. */
+    val ownOrder: Boolean get() = arcSort == null
+    val bySize: Boolean get() = this == LARGEST || this == SMALLEST
 
     companion object {
         fun of(sort: StreamListSort): SourceSort = when (sort) {
@@ -57,10 +60,18 @@ data class SourceFilters(
     }
 }
 
-/** What the screen connected to this box shows: the highest resolution it lists, and its HDR kinds. */
-data class DeviceScreen(val maxHeight: Int, val dolbyVision: Boolean, val hdr: Boolean) {
+/** What the screen connected to this box shows: the highest resolution it lists, and its HDR kinds; and whether the box decodes AV1 in hardware. */
+data class DeviceScreen(val maxHeight: Int, val dolbyVision: Boolean, val hdr: Boolean, val av1Hardware: Boolean = false) {
     companion object {
         val UNKNOWN = DeviceScreen(maxHeight = 2160, dolbyVision = true, hdr = true)
+
+        private fun av1Hardware(): Boolean = runCatching {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                !info.isEncoder && info.supportedTypes.any { it.equals("video/av01", ignoreCase = true) } &&
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.isHardwareAccelerated
+                    else !info.name.startsWith("OMX.google.", ignoreCase = true) && !info.name.startsWith("c2.android.", ignoreCase = true)
+            }
+        }.getOrDefault(false)
 
         fun read(context: Context): DeviceScreen = runCatching {
             val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
@@ -72,7 +83,7 @@ data class DeviceScreen(val maxHeight: Int, val dolbyVision: Boolean, val hdr: B
             val hdr = dv || Display.HdrCapabilities.HDR_TYPE_HDR10 in types ||
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in types) ||
                 Display.HdrCapabilities.HDR_TYPE_HLG in types
-            DeviceScreen(maxHeight = maxHeight, dolbyVision = dv, hdr = hdr)
+            DeviceScreen(maxHeight = maxHeight, dolbyVision = dv, hdr = hdr, av1Hardware = av1Hardware())
         }.getOrDefault(UNKNOWN)
     }
 }
@@ -141,6 +152,85 @@ object SourceRules {
 
     const val GB = 1024L * 1024L * 1024L
 
+    /**
+     * "Best match", after the phone's Smart Streams score, for a TV box: a link that starts at once first, then the
+     * sharpest picture the screen shows, an HDR kind the screen takes, a bitrate that suits the resolution, a codec
+     * the box decodes in hardware, the release's source and audio. A cinema copy sinks. Higher is better.
+     */
+    fun matchScore(
+        screen: DeviceScreen,
+        startsAtOnce: Boolean,
+        height: Int,
+        tags: Collection<DebridStreamVisualTag>,
+        quality: DebridStreamQuality,
+        encode: com.nuvio.tv.domain.model.DebridStreamEncode,
+        audio: Collection<com.nuvio.tv.domain.model.DebridStreamAudioTag>,
+        sizeBytes: Long?,
+        runtimeSeconds: Int
+    ): Double {
+        var score = if (startsAtOnce) 40.0 else 0.0
+
+        val target = screen.maxHeight.coerceIn(720, 2160)
+        score += if (height <= 0) 15.0 else 30.0 * minOf(height, target) / target
+        // More lines than the screen shows: the box scales it down, and a heavier file buys nothing.
+        if (height > target + 100) score -= 25.0
+
+        val mbps = sizeBytes?.takeIf { it > 0 && runtimeSeconds > 0 }?.let { it * 8.0 / runtimeSeconds / 1_000_000.0 }
+        val lines = if (height > 0) minOf(height, target) else target
+        val (low, high) = when {
+            lines <= 800 -> 1.5 to 5.0
+            lines <= 1300 -> 4.0 to 12.0
+            lines <= 1700 -> 6.0 to 25.0
+            else -> 12.0 to 60.0
+        }
+        score += when {
+            mbps == null -> 4.0
+            mbps < low -> 10.0 * mbps / low
+            mbps <= high -> 10.0
+            else -> 10.0 - minOf(30.0, 10.0 * kotlin.math.log2(mbps / high))
+        }
+
+        score += when (encode) {
+            com.nuvio.tv.domain.model.DebridStreamEncode.AV1 -> if (screen.av1Hardware) 6.0 else -40.0
+            com.nuvio.tv.domain.model.DebridStreamEncode.HEVC -> 6.0
+            com.nuvio.tv.domain.model.DebridStreamEncode.AVC -> 4.0
+            com.nuvio.tv.domain.model.DebridStreamEncode.XVID, com.nuvio.tv.domain.model.DebridStreamEncode.DIVX -> -5.0
+            com.nuvio.tv.domain.model.DebridStreamEncode.UNKNOWN -> 0.0
+        }
+
+        score += when (hdr(tags)) {
+            HdrBucket.DV -> when {
+                screen.dolbyVision -> 22.0
+                screen.hdr && hasHdrFallback(tags) -> 14.0
+                hasHdrFallback(tags) -> 0.0
+                // Dolby Vision alone on a screen without it: the colours can come out wrong.
+                else -> -20.0
+            }
+            HdrBucket.HDR -> if (screen.hdr) 14.0 else 0.0
+            HdrBucket.SDR -> 0.0
+        }
+
+        score += when (quality) {
+            DebridStreamQuality.BLURAY_REMUX, DebridStreamQuality.BLURAY, DebridStreamQuality.WEB_DL -> 6.0
+            DebridStreamQuality.WEBRIP -> 3.0
+            DebridStreamQuality.UNKNOWN -> 2.0
+            else -> 1.0
+        }
+        val rich = setOf(
+            com.nuvio.tv.domain.model.DebridStreamAudioTag.ATMOS, com.nuvio.tv.domain.model.DebridStreamAudioTag.TRUEHD,
+            com.nuvio.tv.domain.model.DebridStreamAudioTag.DTS_X, com.nuvio.tv.domain.model.DebridStreamAudioTag.DTS_HD_MA,
+            com.nuvio.tv.domain.model.DebridStreamAudioTag.DD_PLUS, com.nuvio.tv.domain.model.DebridStreamAudioTag.DD
+        )
+        score += when {
+            audio.any { it in rich } -> 3.0
+            audio.any { it != com.nuvio.tv.domain.model.DebridStreamAudioTag.UNKNOWN } -> 1.0
+            else -> 0.0
+        }
+
+        if (lowQuality(quality)) score -= 100.0
+        return score
+    }
+
     private val MARKED_SIZE = Regex("(?:\uD83D\uDCBE|\uD83D\uDCE6)\\s*([0-9]+(?:[.,][0-9]+)?\\s*[KMGT]i?B)", RegexOption.IGNORE_CASE)
 
     /**
@@ -166,6 +256,10 @@ class SourceView(private val prefs: SharedPreferences) {
     /** Settings ← Playback: off gives Arc's sources page as it is, nothing sorted or filtered here. */
     val enabled: Boolean = prefs.getBoolean(KEY_ENABLED, true)
 
+    /** For the best match: this box's screen, and how long the title runs (for the bitrate). Set by the view model. */
+    @Volatile var screen: DeviceScreen = DeviceScreen.UNKNOWN
+    @Volatile var runtimeSeconds: Int = 120 * 60
+
     private val factsCache = HashMap<String, DirectDebridStreamFilter.StreamFacts>()
     private var factsFor: DebridStreamPreferences? = null
 
@@ -178,8 +272,8 @@ class SourceView(private val prefs: SharedPreferences) {
 
     val filters: SourceFilters get() = _state.value.filters
 
-    /** Our part of the list is in use: a size order or a filter. Otherwise the list is exactly Arc's. */
-    val active: Boolean get() = pageSort?.bySize == true || filters.active
+    /** Our part of the list is in use: our own order or a filter. Otherwise the list is exactly Arc's. */
+    val active: Boolean get() = pageSort?.ownOrder == true || filters.active
 
     /** Settings' sort as the page starts, shown when nothing was chosen here. */
     fun settingsSort(sort: StreamListSort) {
@@ -235,25 +329,62 @@ class SourceView(private val prefs: SharedPreferences) {
             SourceRules.passes(f, fact.resolution.value, fact.visualTags, sizes[i], fact.quality)
         }
         val sort = pageSort
-        val ordered = if (sort != null && sort.bySize) {
-            SourceRules.bySize(kept, largestFirst = sort == SourceSort.LARGEST) { sizes[it] }
-        } else kept
+        val ordered = when {
+            sort == SourceSort.BEST_MATCH -> matchOrder(kept, { streams[it] }, { facts[it] }, { sizes[it] }, preferences)
+            sort != null && sort.bySize -> SourceRules.bySize(kept, largestFirst = sort == SourceSort.LARGEST) { sizes[it] }
+            else -> kept
+        }
         return ordered.map(streams::get)
     }
 
-    /** The best link for this box and screen among [shown]: Arc's best quality order over what the screen shows as is. */
+    /**
+     * Best match first; links the Quality rules exclude go last, not away (Arc drops them in its own orders).
+     * Equal scores keep the build's order.
+     */
+    private fun <T> matchOrder(
+        items: List<T>,
+        stream: (T) -> Stream,
+        fact: (T) -> DirectDebridStreamFilter.StreamFacts,
+        size: (T) -> Long?,
+        preferences: DebridStreamPreferences?
+    ): List<T> {
+        val effective = preferences ?: DEFAULT_PREFERENCES
+        val screen = screen
+        val runtime = runtimeSeconds
+        val scored = items.map { item ->
+            val f = fact(item)
+            val kept = DirectDebridStreamFilter.passesExclusionFilters(f, effective)
+            val score = SourceRules.matchScore(
+                screen = screen,
+                startsAtOnce = runCatching { com.nuvio.tv.core.player.StreamQualityRank.startsAtOnce(stream(item)) }.getOrDefault(false),
+                height = f.resolution.value,
+                tags = f.visualTags,
+                quality = f.quality,
+                encode = f.encode,
+                audio = f.audioTags,
+                sizeBytes = size(item),
+                runtimeSeconds = runtime
+            )
+            Triple(item, kept, score)
+        }
+        return scored.sortedWith(compareByDescending<Triple<T, Boolean, Double>> { it.second }.thenByDescending { it.third })
+            .map { it.first }
+    }
+
+    /** The best link for this box and screen among [shown]: the top of the best match, the same link that order puts first. */
     fun bestForScreen(
         shown: List<Stream>,
         preferences: DebridStreamPreferences?,
-        screen: DeviceScreen,
         keyOf: (Stream) -> String
     ): Stream? {
         if (shown.isEmpty()) return null
-        val fitting = shown.filter { stream ->
-            val fact = factsOf(stream, preferences, keyOf)
-            !SourceRules.lowQuality(fact.quality) && SourceRules.fitsScreen(screen, fact.resolution.value, fact.visualTags)
-        }
-        return StreamListOrder.firstShown(fitting.ifEmpty { shown }, preferences, StreamListSort.BEST_QUALITY_FIRST)
+        return matchOrder(
+            shown,
+            { it },
+            { factsOf(it, preferences, keyOf) },
+            { sizeOf(it, factsOf(it, preferences, keyOf)) },
+            preferences
+        ).firstOrNull()
     }
 
     /** "4K · Dolby Vision · 18.4 GB" for the link the button would play. */
@@ -289,15 +420,15 @@ class SourceView(private val prefs: SharedPreferences) {
         if (!_state.value.rememberForAll) return
         val edit = prefs.edit()
         // Arc's three orders are remembered in Settings by the view model (auto play follows them there); the
-        // size orders only here.
+        // best match and the size orders only here.
         val sort = pageSort
-        if (sort != null && sort.bySize) edit.putString(KEY_SORT, sort.name) else edit.remove(KEY_SORT)
+        if (sort != null && sort.ownOrder) edit.putString(KEY_SORT, sort.name) else edit.remove(KEY_SORT)
         edit.putString(KEY_FILTERS, encode(_state.value.filters)).apply()
     }
 
     private fun loadSort(): SourceSort? = if (!enabled) null else prefs.getString(KEY_SORT, null)
         ?.let { name -> SourceSort.entries.firstOrNull { it.name == name } }
-        ?.takeIf { it.bySize }
+        ?.takeIf { it.ownOrder }
 
     private fun loadFilters(): SourceFilters =
         if (!enabled) SourceFilters() else prefs.getString(KEY_FILTERS, null)?.let(::decode) ?: SourceFilters()

@@ -70,7 +70,9 @@
     <string name="asafnuvio_sources_sort_build">The build\'s order (recommended)</string>
     <string name="asafnuvio_sources_sort_build_sub">As the build arranges them</string>
     <string name="asafnuvio_sources_sort_best">Best quality first</string>
-    <string name="asafnuvio_sources_sort_best_sub">By your quality rules</string>
+    <string name="asafnuvio_sources_sort_best_sub">Resolution, then the source (REMUX, BluRay, WEB), HDR and audio, by the Quality rules (Settings ← Playback ← Stream Selection)</string>
+    <string name="asafnuvio_sources_sort_match">Best match</string>
+    <string name="asafnuvio_sources_sort_match_sub">For this box and screen: starts at once, the sharpest picture the screen shows, its HDR, a sensible size</string>
     <string name="asafnuvio_sources_sort_resolution">Resolution, then size</string>
     <string name="asafnuvio_sources_sort_resolution_sub">4K first, and the largest file within each resolution</string>
     <string name="asafnuvio_sources_sort_largest">Largest file first</string>

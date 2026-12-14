@@ -1801,9 +1801,17 @@ class StreamScreenViewModel @Inject constructor(
     /** The link "best for this screen" would play, and a short line about it. */
     fun bestForScreen(): Pair<Stream, String>? {
         val shown = streamFilterFullList.ifEmpty { _uiState.value.filteredStreams }
-        val pick = sourceView.bestForScreen(shown, latestDebridStreamPreferences, deviceScreen) { it.badgeMergeKey() }
+        matchContext()
+        val pick = sourceView.bestForScreen(shown, latestDebridStreamPreferences) { it.badgeMergeKey() }
             ?: return null
         return pick to sourceView.describe(pick, latestDebridStreamPreferences) { it.badgeMergeKey() }
+    }
+
+    /** The best match weighs the bitrate by the title's length: the runtime when known, else a film or an episode. */
+    private fun matchContext() {
+        sourceView.screen = deviceScreen
+        sourceView.runtimeSeconds = _uiState.value.runtime?.takeIf { it in 5..600 }?.times(60)
+            ?: if (season != null) 45 * 60 else 120 * 60
     }
 
     /** Arc's three orders are remembered in Settings' "Sort sources", which auto play follows too. */
@@ -1863,10 +1871,11 @@ class StreamScreenViewModel @Inject constructor(
         val inView = if (addonName == null) all else all.filter { it.addonGroupName == addonName }
         // AsafNuvio: the page's filters, and a size order instead of Arc's ranking when one is chosen.
         val chosen = if (sourceView.active) {
+            matchContext()
             sourceView.apply(inView, latestDebridStreamPreferences) { it.badgeMergeKey() }
         } else inView
         sourceView.counted(shown = chosen.size, total = inView.size)
-        if (sourceView.pageSort?.bySize == true) return chosen
+        if (sourceView.pageSort?.ownOrder == true) return chosen
         if (listSort == StreamListSort.SOURCE_ORDER || all.isEmpty()) return groupStreamsByProvider(chosen)
         val order = currentListOrder()
 
