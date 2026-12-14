@@ -257,7 +257,8 @@ class StreamScreenViewModel @Inject constructor(
     private val listOrderLock = Any()
     private var listOrderJob: Job? = null
     // AsafNuvio: sort and filters on the sources page (asafnuvio/SourceSort.kt). Untouched, the list is Arc's.
-    internal val sourceView = com.nuvio.tv.asafnuvio.SourceView(com.nuvio.tv.asafnuvio.SourceView.prefs(context))
+    internal val sourceView = com.nuvio.tv.asafnuvio.SourceView(com.nuvio.tv.asafnuvio.SourceView.prefs(context,
+        savedStateHandle.get<String>("profileId")?.toIntOrNull() ?: profileManager.activeProfileId.value))
     private val deviceScreen by lazy { com.nuvio.tv.asafnuvio.DeviceScreen.read(context) }
     private var streamBadgePresentationRequestId = 0L
     private val computedBadges = ConcurrentHashMap<String, List<StreamBadge>>()
