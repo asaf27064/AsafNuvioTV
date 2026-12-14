@@ -1962,6 +1962,8 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // AsafNuvio: the first press after the player was away a long time gives the video a fresh surface.
+        if (event.action == KeyEvent.ACTION_DOWN) com.nuvio.tv.asafnuvio.PlayerVideoRefresh.onKeyDown()
         com.nuvio.tv.ui.v2.components.FocusArrival.onKey(event)
         if (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP) {
             qualityGovernor.input(System.nanoTime(), event.keyCode, event.action == KeyEvent.ACTION_DOWN)

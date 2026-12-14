@@ -622,6 +622,7 @@ fun PlayerScreen(
                             hostState = hostActivity.lifecycle.currentState
                         )
                     ) {
+                        com.nuvio.tv.asafnuvio.PlayerVideoRefresh.onAppStopped()
                         viewModel.releaseForBackground(atPause = true)
                     }
                 }
@@ -642,6 +643,7 @@ fun PlayerScreen(
                     }
                 }
                 Lifecycle.Event.ON_RESUME -> {
+                    com.nuvio.tv.asafnuvio.PlayerVideoRefresh.onAppResumed()
                     SeekThumbnails.hostResumed = true
                     NextEpisodeThumbs.resume()
                     // Re-create the MediaSession so media controls work in foreground.
@@ -3047,6 +3049,17 @@ private fun MpvPlayerSurface(
         }
     }
 
+    // AsafNuvio: a fresh video surface on the first press after a long time away (see PlayerVideoRefresh).
+    DisposableEffect(mpvView) {
+        val refresh: () -> Unit = { com.nuvio.tv.asafnuvio.PlayerVideoRefresh.recreate(mpvView) }
+        com.nuvio.tv.asafnuvio.PlayerVideoRefresh.refresher = refresh
+        onDispose {
+            if (com.nuvio.tv.asafnuvio.PlayerVideoRefresh.refresher === refresh) {
+                com.nuvio.tv.asafnuvio.PlayerVideoRefresh.refresher = null
+            }
+        }
+    }
+
     DisposableEffect(mpvView) {
         val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             mpvView.applyAspectMode(latestAspectMode)
@@ -3155,6 +3168,24 @@ private fun ExoPlayerSurface(
             latestBindSubtitleView(null)
             if (playerView.player === player) {
                 playerView.player = null
+            }
+        }
+    }
+
+    // AsafNuvio: a fresh video surface on the first press after a long time away (see PlayerVideoRefresh). A paused
+    // film is sought to where it is, so its frame is drawn on the new surface.
+    DisposableEffect(playerView, player) {
+        val refresh: () -> Unit = {
+            (playerView.videoSurfaceView as? android.view.SurfaceView)?.let { surface ->
+                com.nuvio.tv.asafnuvio.PlayerVideoRefresh.recreate(surface) {
+                    if (!player.isPlaying && !player.isCurrentMediaItemLive) player.seekTo(player.currentPosition)
+                }
+            }
+        }
+        com.nuvio.tv.asafnuvio.PlayerVideoRefresh.refresher = refresh
+        onDispose {
+            if (com.nuvio.tv.asafnuvio.PlayerVideoRefresh.refresher === refresh) {
+                com.nuvio.tv.asafnuvio.PlayerVideoRefresh.refresher = null
             }
         }
     }
