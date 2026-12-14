@@ -72,6 +72,7 @@ import com.nuvio.tv.ui.v2.components.NuvioFilterPill
 internal fun SourceSortBar(
     viewModel: StreamScreenViewModel,
     onPlay: (Stream) -> Unit,
+    onChanged: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.sourceView.state.collectAsState()
@@ -129,7 +130,12 @@ internal fun SourceSortBar(
     }
 
     if (dialogOpen) {
-        SourceSortDialog(viewModel = viewModel, onDismiss = { dialogOpen = false })
+        val before = remember { state.sort to state.filters }
+        SourceSortDialog(viewModel = viewModel, onDismiss = {
+            dialogOpen = false
+            val after = viewModel.sourceView.state.value.let { it.sort to it.filters }
+            if (after != before) onChanged()
+        })
     }
 }
 
