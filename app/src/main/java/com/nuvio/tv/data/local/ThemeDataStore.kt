@@ -42,6 +42,14 @@ class ThemeDataStore @Inject constructor(
     private fun profileData(profileId: Int): Flow<Preferences> =
         factory.dataOffMain(profileId, FEATURE, storeLookupDispatcher)
 
+    /**
+     * Arc writes its old colour theme and screensaver (5 minutes, 70%) into a profile that has none on an updated box,
+     * before its new defaults. AsafNuvio TV keeps its own defaults instead (the AsafNuvio theme, one minute of no use,
+     * Asaf 2026-12-13), so nothing is written here.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    suspend fun keepPreviousDefaults(profileId: Int) = Unit
+
     private val themeKey = stringPreferencesKey("selected_theme")
     private val customThemeColorsKey = stringPreferencesKey("custom_theme_colors")
     private val fontKey = stringPreferencesKey("selected_font")
@@ -58,7 +66,7 @@ class ThemeDataStore @Inject constructor(
     val themeSelection: Flow<ThemeSelection> = profileManager.activeProfileId.flatMapLatest { pid ->
         profileData(pid).map { prefs ->
             ThemeSelection(
-                theme = prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } },
+                theme = AppTheme.decode(prefs[themeKey]),
                 customColors = CustomThemeColors.decode(prefs[customThemeColorsKey])
             )
         }
@@ -210,13 +218,22 @@ class ThemeDataStore @Inject constructor(
         }
     }
 
+    /** The theme name as stored, before the old Glass and Obsidian themes are read as Silver. */
+    internal suspend fun storedThemeName(profileId: Int): String? = factory.get(profileId, FEATURE).data.first()[themeKey]
+
+    internal suspend fun settleSilver(profileId: Int) {
+        factory.get(profileId, FEATURE).edit {
+            if (it[themeKey] == "GLASS" || it[themeKey] == "OBSIDIAN") it[themeKey] = AppTheme.SILVER.name
+        }
+    }
+
     suspend fun getThemeForProfile(profileId: Int): AppTheme? {
         val prefs = factory.get(profileId, FEATURE).data.first()
-        return prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
+        return AppTheme.decode(prefs[themeKey])
     }
 
     fun observeThemeForProfile(profileId: Int): Flow<AppTheme?> =
         factory.get(profileId, FEATURE).data.map { prefs ->
-            prefs[themeKey]?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
+            AppTheme.decode(prefs[themeKey])
         }
 }

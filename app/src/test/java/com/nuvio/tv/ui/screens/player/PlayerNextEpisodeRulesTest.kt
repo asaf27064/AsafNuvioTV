@@ -278,8 +278,10 @@ class PlayerNextEpisodeRulesTest {
     }
 
     @Test
-    fun `a short heuristic tail after an outro shows no card`() {
-        assertFalse(shouldShowWithOutro(positionMs = 2_540_000L, durationMs = 2_550_000L))
+    fun `a short heuristic tail after an outro shows the card at the user's threshold`() {
+        // One minute before the end of a 2550 s file is 2490 s.
+        assertFalse(shouldShowWithOutro(positionMs = 2_489_000L, durationMs = 2_550_000L))
+        assertTrue(shouldShowWithOutro(positionMs = 2_540_000L, durationMs = 2_550_000L))
     }
 
     private fun awayFromEnd(positionMs: Long, durationMs: Long) =

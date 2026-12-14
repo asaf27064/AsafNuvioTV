@@ -130,6 +130,7 @@ class AddonRepositoryImpl(
             Log.d(TAG, "triggerRemoteSync: skipped (syncing from remote)")
             return
         }
+        addonSyncService.markLocalChange()
         if (!authManager.isAuthenticated) {
             Log.d(TAG, "triggerRemoteSync: skipped (not authenticated, state=${authManager.authState.value})")
             return
