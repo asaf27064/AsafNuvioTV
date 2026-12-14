@@ -20,6 +20,9 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,16 +74,13 @@ import com.nuvio.tv.ui.v2.components.NuvioFilterPill
 @Composable
 internal fun SourceSortBar(
     viewModel: StreamScreenViewModel,
+    best: Pair<Stream, String>?,
     onPlay: (Stream) -> Unit,
     onChanged: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.sourceView.state.collectAsState()
     var dialogOpen by remember { mutableStateOf(false) }
-    // Worked out off the main thread: it reads every shown link's facts.
-    val best by androidx.compose.runtime.produceState<Pair<Stream, String>?>(null, state.sort, state.filters, state.shown, state.total) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { viewModel.bestForScreen() }.getOrNull() }
-    }
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
@@ -347,6 +347,7 @@ private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item e
 
 private fun sortLabel(sort: SourceSort): Int = when (sort) {
     SourceSort.BUILD_ORDER -> R.string.asafnuvio_sources_sort_build
+    SourceSort.BEST_MATCH -> R.string.asafnuvio_sources_sort_match
     SourceSort.BEST_QUALITY -> R.string.asafnuvio_sources_sort_best
     SourceSort.RESOLUTION_THEN_SIZE -> R.string.asafnuvio_sources_sort_resolution
     SourceSort.LARGEST -> R.string.asafnuvio_sources_sort_largest
@@ -355,6 +356,7 @@ private fun sortLabel(sort: SourceSort): Int = when (sort) {
 
 private fun sortDescription(sort: SourceSort): Int = when (sort) {
     SourceSort.BUILD_ORDER -> R.string.asafnuvio_sources_sort_build_sub
+    SourceSort.BEST_MATCH -> R.string.asafnuvio_sources_sort_match_sub
     SourceSort.BEST_QUALITY -> R.string.asafnuvio_sources_sort_best_sub
     SourceSort.RESOLUTION_THEN_SIZE -> R.string.asafnuvio_sources_sort_resolution_sub
     SourceSort.LARGEST -> R.string.asafnuvio_sources_sort_largest_sub
@@ -371,6 +373,29 @@ private fun hdrLabel(bucket: HdrBucket): Int = when (bucket) {
     HdrBucket.DV -> R.string.asafnuvio_sources_hdr_dv
     HdrBucket.HDR -> R.string.asafnuvio_sources_hdr_hdr
     HdrBucket.SDR -> R.string.asafnuvio_sources_hdr_sdr
+}
+
+/** The link "best for this screen" plays, marked on its card in the list, as the phone marks its best match. */
+@Composable
+internal fun BestMark(focused: Boolean) {
+    val accent = NuvioTheme.colors.Secondary
+    val content = if (focused) com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent) else accent
+    Row(
+        modifier = Modifier
+            .background(accent.copy(alpha = if (focused) 0.28f else 0.16f), RoundedCornerShape(50))
+            .border(NuvioTheme.spacing.hairline, accent.copy(alpha = 0.55f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(14.dp), tint = content)
+        Text(
+            text = stringResource(R.string.asafnuvio_sources_best),
+            style = MaterialTheme.typography.labelMedium,
+            color = content,
+            maxLines = 1
+        )
+    }
 }
 
 /** Settings ← Playback: the sort and filter bar on the sources page. Off, the page is Arc's own, in the build's order. */

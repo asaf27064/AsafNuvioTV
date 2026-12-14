@@ -580,11 +580,21 @@ fun StreamScreen(
                 )
 
                 // Right side - Streams container
+                // AsafNuvio: the link "best for this screen" plays, for the bar's button and the mark on its card.
+                // Worked out off the main thread: it reads every shown link's facts.
+                val sourceViewState by viewModel.sourceView.state.collectAsState()
+                val bestPick by androidx.compose.runtime.produceState<Pair<Stream, String>?>(null, uiState.filteredStreams, sourceViewState) {
+                    value = if (!viewModel.sourceView.enabled || uiState.filteredStreams.isEmpty()) null
+                        else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            runCatching { viewModel.bestForScreen() }.getOrNull()
+                        }
+                }
                 RightStreamSection(
                     runtimeMinutes = uiState.runtime,
+                    bestStream = bestPick?.first,
                     sourceBar = if (!viewModel.sourceView.enabled) null
                         else { play, toFirst ->
-                            com.nuvio.tv.asafnuvio.SourceSortBar(viewModel = viewModel, onPlay = play, onChanged = toFirst)
+                            com.nuvio.tv.asafnuvio.SourceSortBar(viewModel = viewModel, best = bestPick, onPlay = play, onChanged = toFirst)
                         },
                     pluginFooter = pluginSearchSummary?.takeIf { it.total > 0 }?.let { summary ->
                         { PluginSearchSummaryRow(summary = summary, onClick = { showPluginBreakdown = true }) }
@@ -938,7 +948,9 @@ private fun RightStreamSection(
      * AsafNuvio: the sort and filter bar above the addon chips; it plays through [onStreamSelected], and after a
      * change it sends the focus to the first source, as picking an addon chip does.
      */
-    sourceBar: (@Composable (play: (Stream) -> Unit, toFirst: () -> Unit) -> Unit)? = null
+    sourceBar: (@Composable (play: (Stream) -> Unit, toFirst: () -> Unit) -> Unit)? = null,
+    /** AsafNuvio: the link marked "best for this screen" in the list. */
+    bestStream: Stream? = null
 ) {
     val isRtl = isRtlLayout()
     var enter by remember { mutableStateOf(false) }
@@ -1136,6 +1148,7 @@ private fun RightStreamSection(
                     else -> {
                         StreamsList(
                             streams = streams,
+                            bestStream = bestStream,
                             partyFingerprint = partyFingerprint,
                             onStreamSelected = onStreamSelected,
                             onStreamFocused = onStreamFocused,
@@ -1295,6 +1308,7 @@ private fun EmptyState() {
 @Composable
 private fun StreamsList(
     streams: List<Stream>,
+    bestStream: Stream? = null,
     partyFingerprint: com.nuvio.tv.core.party.PartyFingerprint? = null,
     onStreamSelected: (Stream) -> Unit,
     onStreamFocused: (Stream) -> Unit = {},
@@ -1471,6 +1485,7 @@ private fun StreamsList(
             Box(modifier = Modifier.padding(vertical = NuvioTheme.spacing.xs)) {
                 StreamCard(
                     stream = stream,
+                    bestMark = bestStream != null && stream === bestStream,
                     partyLabel = partyFingerprint?.let { partyMatchLabel(it, stream) },
                     showFileSizeBadges = showFileSizeBadges,
                     showAddonLogo = showAddonLogo,
@@ -1512,6 +1527,7 @@ private fun StreamsList(
 @Composable
 private fun StreamCard(
     stream: Stream,
+    bestMark: Boolean = false,
     partyLabel: String? = null,
     showFileSizeBadges: Boolean,
     showAddonLogo: Boolean,
@@ -1602,6 +1618,7 @@ private fun StreamCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {
+                if (bestMark) com.nuvio.tv.asafnuvio.BestMark(focused = isFocused) // AsafNuvio
                 if (partyLabel != null) {
                     Text(
                         text = partyLabel,

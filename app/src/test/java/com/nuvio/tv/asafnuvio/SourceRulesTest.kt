@@ -1,6 +1,7 @@
 package com.nuvio.tv.asafnuvio
 
 import com.nuvio.tv.data.local.StreamListSort
+import com.nuvio.tv.domain.model.DebridStreamEncode
 import com.nuvio.tv.domain.model.DebridStreamQuality
 import com.nuvio.tv.domain.model.DebridStreamVisualTag
 import org.junit.Assert.assertEquals
@@ -94,12 +95,65 @@ class SourceRulesTest {
 
     @Test
     fun `sorts map to Arc's sort and back`() {
-        SourceSort.entries.filter { !it.bySize }.forEach { sort ->
+        SourceSort.entries.filter { !it.ownOrder }.forEach { sort ->
             assertEquals(sort, SourceSort.of(sort.arcSort!!))
         }
         assertEquals(SourceSort.BUILD_ORDER, SourceSort.of(StreamListSort.SOURCE_ORDER))
         assertTrue(SourceSort.LARGEST.bySize)
         assertTrue(SourceSort.SMALLEST.bySize)
+        assertTrue(SourceSort.BEST_MATCH.ownOrder)
+        assertFalse(SourceSort.BEST_MATCH.bySize)
+    }
+
+    private fun score(
+        screen: DeviceScreen,
+        height: Int,
+        tags: List<DebridStreamVisualTag> = emptyList(),
+        instant: Boolean = true,
+        quality: DebridStreamQuality = DebridStreamQuality.WEB_DL,
+        encode: DebridStreamEncode = DebridStreamEncode.HEVC,
+        sizeGb: Double? = null
+    ) = SourceRules.matchScore(
+        screen = screen, startsAtOnce = instant, height = height, tags = tags, quality = quality, encode = encode,
+        audio = emptyList(), sizeBytes = sizeGb?.let { (it * 1_000_000_000).toLong() }, runtimeSeconds = 120 * 60
+    )
+
+    private val hd = DeviceScreen(maxHeight = 1080, dolbyVision = false, hdr = false)
+    private val hdr4k = DeviceScreen(maxHeight = 2160, dolbyVision = false, hdr = true)
+    private val dv4k = DeviceScreen(maxHeight = 2160, dolbyVision = true, hdr = true)
+
+    @Test
+    fun `best match puts a link that starts at once first`() {
+        assertTrue(score(dv4k, 1080, instant = true) > score(dv4k, 2160, instant = false))
+    }
+
+    @Test
+    fun `best match gives a 1080p screen 1080p, not 4K`() {
+        assertTrue(score(hd, 1080, sizeGb = 8.0) > score(hd, 2160, sizeGb = 20.0))
+        assertTrue(score(dv4k, 2160, sizeGb = 20.0) > score(dv4k, 1080, sizeGb = 8.0))
+    }
+
+    @Test
+    fun `best match weighs HDR by what the screen shows`() {
+        val dvOnly = listOf(DebridStreamVisualTag.DV_ONLY)
+        val hdr10 = listOf(DebridStreamVisualTag.HDR10)
+        assertTrue(score(dv4k, 2160, dvOnly) > score(dv4k, 2160, hdr10))
+        assertTrue(score(hdr4k, 2160, hdr10) > score(hdr4k, 2160, dvOnly))
+        assertTrue(score(hdr4k, 2160, listOf(DebridStreamVisualTag.HDR_DV)) > score(hdr4k, 2160, emptyList()))
+    }
+
+    @Test
+    fun `best match sinks cinema copies and AV1 the box can't decode`() {
+        assertTrue(score(dv4k, 1080) > score(dv4k, 2160, quality = DebridStreamQuality.CAM))
+        assertTrue(score(dv4k, 1080, encode = DebridStreamEncode.HEVC) > score(dv4k, 2160, encode = DebridStreamEncode.AV1))
+        val av1Box = dv4k.copy(av1Hardware = true)
+        assertTrue(score(av1Box, 2160, encode = DebridStreamEncode.AV1) > score(av1Box, 1080, encode = DebridStreamEncode.HEVC))
+    }
+
+    @Test
+    fun `best match prefers a sensible size to a huge one at the same resolution`() {
+        assertTrue(score(dv4k, 2160, sizeGb = 25.0) > score(dv4k, 2160, sizeGb = 90.0))
+        assertTrue(score(dv4k, 2160, sizeGb = 25.0) > score(dv4k, 2160, sizeGb = 2.0))
     }
 
     @Test

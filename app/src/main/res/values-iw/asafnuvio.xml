@@ -69,7 +69,9 @@
     <string name="asafnuvio_sources_sort_build">הסדר של הבילד (מומלץ)</string>
     <string name="asafnuvio_sources_sort_build_sub">כמו שהבילד מסדר אותם</string>
     <string name="asafnuvio_sources_sort_best">האיכות הכי טובה קודם</string>
-    <string name="asafnuvio_sources_sort_best_sub">לפי כללי האיכות שלך</string>
+    <string name="asafnuvio_sources_sort_best_sub">רזולוציה, סוג המקור (REMUX, BluRay, WEB), HDR ושמע, לפי כללי האיכות שבהגדרות</string>
+    <string name="asafnuvio_sources_sort_match">ההתאמה הכי טובה</string>
+    <string name="asafnuvio_sources_sort_match_sub">למכשיר ולמסך הזה: מתחיל מיד, התמונה הכי חדה שהמסך מציג, HDR שהוא תומך בו וגודל סביר</string>
     <string name="asafnuvio_sources_sort_resolution">רזולוציה ואז גודל</string>
     <string name="asafnuvio_sources_sort_resolution_sub">4K קודם, ובכל רזולוציה הקובץ הגדול ראשון</string>
     <string name="asafnuvio_sources_sort_largest">הקובץ הגדול קודם</string>
