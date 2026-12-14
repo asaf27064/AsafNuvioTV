@@ -582,6 +582,8 @@ fun StreamScreen(
                 // Right side - Streams container
                 RightStreamSection(
                     runtimeMinutes = uiState.runtime,
+                    sourceBar = if (!viewModel.sourceView.enabled) null
+                        else { play -> com.nuvio.tv.asafnuvio.SourceSortBar(viewModel = viewModel, onPlay = play) },
                     pluginFooter = pluginSearchSummary?.takeIf { it.total > 0 }?.let { summary ->
                         { PluginSearchSummaryRow(summary = summary, onClick = { showPluginBreakdown = true }) }
                     },
@@ -929,7 +931,9 @@ private fun RightStreamSection(
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
     runtimeMinutes: Int? = null,
-    pluginFooter: (@Composable () -> Unit)? = null
+    pluginFooter: (@Composable () -> Unit)? = null,
+    /** AsafNuvio: the sort and filter bar above the addon chips; it plays through [onStreamSelected]. */
+    sourceBar: (@Composable (play: (Stream) -> Unit) -> Unit)? = null
 ) {
     val isRtl = isRtlLayout()
     var enter by remember { mutableStateOf(false) }
@@ -1027,6 +1031,12 @@ private fun RightStreamSection(
             StreamResumePill(text = text, modifier = Modifier.padding(bottom = NuvioTheme.spacing.sm))
         }
         val chipRowHeight = NuvioTheme.spacing.huge
+
+        // AsafNuvio: sort, filters and "best for this screen", once there are sources.
+        if (sourceBar != null && streams.isNotEmpty()) {
+            sourceBar(onStreamSelected)
+            Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
+        }
 
         // Addon filter chips
         Box(modifier = Modifier.height(chipRowHeight)) {

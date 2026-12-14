@@ -124,6 +124,7 @@ internal fun PlaybackStreamSelectionSection(
         value = stringResource(settings.streamListSort.label()),
         onClick = { onOpenDialog(PlaybackDialog.STREAM_LIST_SORT) }
     )
+    com.nuvio.tv.asafnuvio.SourceSortSettingRow() // AsafNuvio: the sort and filter bar on the sources page, on or off
 
     if (settings.streamAutoPlayMode == StreamAutoPlayMode.REGEX_MATCH) {
         SettingsActionRow(
