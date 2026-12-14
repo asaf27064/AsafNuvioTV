@@ -140,6 +140,16 @@ object SourceRules {
     }
 
     const val GB = 1024L * 1024L * 1024L
+
+    private val MARKED_SIZE = Regex("(?:\uD83D\uDCBE|\uD83D\uDCE6)\\s*([0-9]+(?:[.,][0-9]+)?\\s*[KMGT]i?B)", RegexOption.IGNORE_CASE)
+
+    /**
+     * The file's own size when the text marks it (Torrentio's 💾, AIOStreams' 📦): a name can carry a pack's size
+     * first ("500 movies ... 196GB ... 💾 2.9 GB"), and the first size in the text is what Arc reads.
+     */
+    fun markedSize(texts: List<String?>, parse: (String) -> Long?): Long? = texts.firstNotNullOfOrNull { text ->
+        text?.let { MARKED_SIZE.find(it)?.groupValues?.get(1)?.let(parse) }
+    }
 }
 
 /** One sources page's sort and filters. The view model asks it for the list; the screen shows its [state]. */
@@ -205,18 +215,28 @@ class SourceView(private val prefs: SharedPreferences) {
         if (current.shown != shown || current.total != total) _state.value = current.copy(shown = shown, total = total)
     }
 
+    /** The size shown on the card: a field the addon sends, else the size its text marks, else Arc's reading. */
+    private fun sizeOf(stream: Stream, fact: DirectDebridStreamFilter.StreamFacts): Long? =
+        stream.clientResolve?.stream?.raw?.size?.takeIf { it > 0 }
+            ?: stream.behaviorHints?.videoSize?.takeIf { it > 0 }
+            ?: SourceRules.markedSize(listOf(stream.description, stream.title, stream.name)) {
+                com.nuvio.tv.core.debrid.StreamTextSizeParser.sizeBytesFromText(it)
+            }
+            ?: fact.size
+
     /** The filters, then a size order when one is chosen. Arc's own orders are applied by the view model after this. */
     fun apply(streams: List<Stream>, preferences: DebridStreamPreferences?, keyOf: (Stream) -> String): List<Stream> {
         if (!active || streams.isEmpty()) return streams
         val facts = streams.map { factsOf(it, preferences, keyOf) }
         val f = filters
+        val sizes = streams.indices.map { sizeOf(streams[it], facts[it]) }
         val kept = streams.indices.filter { i ->
             val fact = facts[i]
-            SourceRules.passes(f, fact.resolution.value, fact.visualTags, fact.size, fact.quality)
+            SourceRules.passes(f, fact.resolution.value, fact.visualTags, sizes[i], fact.quality)
         }
         val sort = pageSort
         val ordered = if (sort != null && sort.bySize) {
-            SourceRules.bySize(kept, largestFirst = sort == SourceSort.LARGEST) { facts[it].size }
+            SourceRules.bySize(kept, largestFirst = sort == SourceSort.LARGEST) { sizes[it] }
         } else kept
         return ordered.map(streams::get)
     }
@@ -250,7 +270,7 @@ class SourceView(private val prefs: SharedPreferences) {
             HdrBucket.HDR -> "HDR"
             HdrBucket.SDR -> null
         }
-        val size = fact.size?.takeIf { it > 0 }?.let { "%.1f GB".format(java.util.Locale.US, it.toDouble() / SourceRules.GB) }
+        val size = sizeOf(stream, fact)?.takeIf { it > 0 }?.let { "%.1f GB".format(java.util.Locale.US, it.toDouble() / SourceRules.GB) }
         return listOfNotNull(res, hdr, size).joinToString(" · ")
     }
 

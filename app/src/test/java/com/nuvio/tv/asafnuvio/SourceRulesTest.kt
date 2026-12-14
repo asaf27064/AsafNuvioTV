@@ -115,4 +115,14 @@ class SourceRulesTest {
         assertEquals(SourceFilters(), SourceView.decode("garbage;;;"))
         assertNull(SourceView.decode(";;7;").maxSizeGb)
     }
+
+    @Test
+    fun `a marked size wins over a pack size earlier in the text`() {
+        val parse: (String) -> Long? = { com.nuvio.tv.core.debrid.StreamTextSizeParser.sizeBytesFromText(it) }
+        val text = "500 Classic Movies 196GB\nThe Dark Knight 1080p\n\uD83D\uDC64 2 \uD83D\uDCBE 2.9 GB \u2699\uFE0F TorrentGalaxy"
+        val size = SourceRules.markedSize(listOf(text), parse)!!
+        assertTrue(size in (2.8 * gb).toLong()..(3.0 * gb).toLong())
+        assertNull(SourceRules.markedSize(listOf("no marker 4 GB"), parse))
+        assertNull(SourceRules.markedSize(listOf(null), parse))
+    }
 }
