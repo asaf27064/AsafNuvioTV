@@ -1,0 +1,88 @@
+# AsafNuvio TV: rules for Claude
+
+This repo is AsafNuvio TV, Asaf's Android TV app (application id `il.asafnuvio.tv`). It is a fork of Nuvio Arc
+(ysosrs123/NuvioTV-Fork), which takes official Nuvio TV (NuvioMedia/NuvioTV). It is public: never write anything
+private here.
+
+## Talking to Asaf
+
+- He writes in Hebrew; always answer in English.
+- Texts he will send to his users are in Hebrew and say "I" (הוספתי), never "we".
+- Release notes and Telegram posts: no line starts with English letters, few English words, say "Nuvio" (not "Arc").
+
+## Branches and upstreams
+
+- Base branch: `arc-base`. Work on a feature branch, merge into `arc-base` with `--no-ff`.
+- Arc (`main`): merged whole. Official Nuvio TV (`dev`): Arc merges it in batches; between those, cherry-pick
+  (`-x`) official fix/perf commits that apply cleanly, and leave conflicting ones for Arc.
+- Lite (hackerslash/NuvioTV-Lite) and other forks: ideas only.
+- `claude/auto-*` branches come from the daily cloud check (07:00 Israel). Each push gets a test build and a
+  Telegram message to Asaf. That check never pushes to `arc-base` and never releases.
+
+## What is ours (keep it through every merge)
+
+- Everything under `app/src/main/java/com/nuvio/tv/asafnuvio/` and every line or block marked with an `AsafNuvio`
+  comment. Hooks into Arc's code are small and tagged; keep new ones that way.
+- Branding: the app is "AsafNuvio TV"; a lone "Arc" in user text is "AsafNuvio". After taking upstream strings,
+  redo the rename. Never touch `about_made_with_love` (it credits Arc's author).
+- Look and defaults: `AppTheme.ASAFNUVIO` (default in `ThemeAccess`), the ASAFNUVIO interface experience in
+  `V2Appearance`, intro off in `V2AppearancePreferenceStore`, our `ThemeDataStore` constants (screensaver 1 minute,
+  dim 70%, black 100) with `asafNuvioThemeOnce` and `keepPreviousDefaults` as a no-op.
+- `.github/workflows/asafnuvio-*.yml` are ours. The build writes `local.properties` there (including
+  `INTRODB_API_URL`; empty values in such lines silently switch features off).
+- Our strings live in `res/values/asafnuvio.xml` and `res/values-iw/asafnuvio.xml` (Hebrew written by Asaf's
+  rules). Do not bulk-translate the app.
+
+## Our features (AsafNuvio TV only; keep them working through every merge)
+
+- Identity: name "AsafNuvio TV", our icon and logo, the AsafNuvio theme (the site's blue to purple), set once per
+  profile (`AsafNuvioLook`). The in-app updater reads our releases (asaf27064/AsafNuvioTV).
+- One-scan sign-in: the sign-in QR leads to the AsafNuvio site, which sets the build up and approves the TV code with
+  the viewer's own Nuvio account (`AsafNuvioLink`).
+- Free build: started without an account, the app installs the site's free build (add-ons and collections) by itself
+  (`AsafNuvioFreeBuild`).
+- Screensaver: on after 1 minute; one question per device "which screen is connected" (OLED goes fully black, a
+  regular screen dims) (`AsafNuvioScreenAsk`, `ThemeDataStore`).
+- Subtitles from the site: the match percentage as a coloured badge, a tapped AI row is taken at once, the AI
+  translation's progress, and a short note at an episode's start saying which subtitle was chosen (`AsafNuvioSubs`).
+- Telegram (`asafnuvio/telegram/`): the viewer's own Telegram account (QR sign-in, per profile, this device only);
+  sources found in their chats, groups and channels by the title's names, with a local index; live broadcasts of their
+  channels; all played through a local stream server. Needs the repo secrets `TELEGRAM_API_ID`/`TELEGRAM_API_HASH`.
+- Sources page (`SourceSort.kt`, `SourceSortUi.kt`): a bar with sort (the build's order is the default; Best match,
+  best quality, resolution then size, largest, smallest), filters (resolution, HDR, size, cinema copies), "best for
+  this screen" with a star on its card, choices per profile, and an off switch in Settings > Playback.
+- Player: Dolby Vision and HDR films are released when the app leaves and rebuilt on return (a screensaver such as
+  Aerial Views takes the box's one Dolby Vision decoder) (`isHdrVideo`, `releaseForBackground`).
+- Skip intro/recap/credits for series through IntroDB (`INTRODB_API_URL` in the build).
+- Problem reports go to the AsafNuvio site (`PLAYBACK_REPORTS_BASE_URL` in the build).
+- Update notes show as a Markdown list (`AsafNuvioNotes` in `UpdateRepository`).
+- More history and plans: `ASAFNUVIO.md`.
+
+## Never
+
+- Never mention, credit or link other Hebrew Kodi/Nuvio builds or their Telegram channels in code, comments or
+  commits.
+- Never print a stream URL path: debrid and add-on URLs carry the user's key. Host names only.
+- Never commit secrets; never read or paste them. Never take another app's keys or IDs.
+- Never change a default or a behavior Asaf has not approved; nothing opens to the public without his own yes.
+- Never post to the Telegram channel without showing Asaf the exact text and getting his approval first.
+- Changes must not affect users who do not use the feature.
+
+## Building and releasing
+
+- Only through GitHub Actions: `gh workflow run asafnuvio-build.yml --ref <branch> -f release=false|true`.
+  `release=true` publishes `v1.2.0-an.N`, which the in-app updater installs. Concurrency is per ref with
+  cancel-in-progress: a new run on the same branch cancels the running one.
+- The signing key is only in the repo secrets. Never build a release locally.
+- Release notes: Hebrew Markdown list (`- item` lines; the update dialog renders Markdown), then
+  `gh release edit <tag> --notes-file <file>`.
+- Poll GitHub sparingly (long sleeps, few calls); heavy polling hits the API rate limit.
+- Local checks: `./gradlew :app:testFullDebugUnitTest --tests "com.nuvio.tv.asafnuvio.*"` (JDK 17, e.g.
+  Android Studio's jbr). The emulator exists only on Asaf's computer; a cloud session relies on the CI build and
+  leaves the emulator check for later.
+
+## Commits
+
+- Say what changed and why, plainly; name Asaf's report when a change comes from one.
+- End every commit message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Features built in the phone app (asaf27064/AsafNuvioMobile) belong here too where they fit, and the other way round.
