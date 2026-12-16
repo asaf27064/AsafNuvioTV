@@ -470,9 +470,13 @@ internal fun PlayerRuntimeController.releaseForBackground(atPause: Boolean = fal
     val heldBytes = (_loadControl?.allocator as? androidx.media3.exoplayer.upstream.DefaultAllocator)
         ?.memoryFootprint?.toLong() ?: 0L
     // At the pause only a large buffer goes: the app being started in front needs that memory before Arc stops.
-    if (!releasesOnLeavingApp(releaseDecoderOnBackground && !atPause, heldBytes)) return
+    // AsafNuvio (Asaf, 2026-12-16): HDR and Dolby Vision always go when the app leaves, as with the setting on. A
+    // screensaver such as Aerial Views plays 4K HDR and Dolby Vision itself and takes the box's one Dolby Vision
+    // decoder; a player kept through that comes back with sound and a black picture until it is built again.
+    val hdrVideo = isHdrVideo(player.videoFormat)
+    if (!releasesOnLeavingApp((releaseDecoderOnBackground || hdrVideo) && !atPause, heldBytes)) return
     Log.i(PlayerRuntimeController.TAG, "BUFFER_MEMORY: player released on leaving the app heldMb=${heldBytes / (1024 * 1024)} " +
-        "setting=$releaseDecoderOnBackground at=${if (atPause) "pause" else "stop"}")
+        "setting=$releaseDecoderOnBackground hdr=$hdrVideo at=${if (atPause) "pause" else "stop"}")
     backgroundCrashSavedPositionMs = if (_uiState.value.isLive) 0L else player.currentPosition.coerceAtLeast(0L)
     // Pausing while buffering fires no isPlaying change, so neither the pause save nor the pause
     // scrobble ran; do both while the player still reports a position.
@@ -493,6 +497,14 @@ internal fun releasesOnLeavingApp(settingOn: Boolean, heldBytes: Long): Boolean 
     settingOn || heldBytes >= BACKGROUND_RELEASE_HELD_BYTES
 
 internal const val BACKGROUND_RELEASE_HELD_BYTES = 500L * 1024 * 1024
+
+/** AsafNuvio: Dolby Vision, or HDR10/HDR10+/HLG by the video's colour transfer. */
+internal fun isHdrVideo(format: androidx.media3.common.Format?): Boolean {
+    if (format == null) return false
+    if (format.sampleMimeType == androidx.media3.common.MimeTypes.VIDEO_DOLBY_VISION) return true
+    val transfer = format.colorInfo?.colorTransfer
+    return transfer == androidx.media3.common.C.COLOR_TRANSFER_ST2084 || transfer == androidx.media3.common.C.COLOR_TRANSFER_HLG
+}
 
 /** True when a player ON_STOP means the app left the foreground, not an in-app navigation or exit. */
 internal fun isAppBackgroundStop(
