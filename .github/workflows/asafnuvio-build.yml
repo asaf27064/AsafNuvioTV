@@ -4,7 +4,8 @@ name: AsafNuvio TV build
 
 on:
   push:
-    branches: [asafnuvio]
+    # claude/auto-*: the daily cloud check of Arc and official Nuvio (Asaf, 2026-12-16); a test build, then a message.
+    branches: [asafnuvio, 'claude/auto-**']
     paths-ignore: ['**.md', '.github/fork-watch.json']
   workflow_dispatch:
     inputs:
@@ -22,6 +23,8 @@ concurrency:
 
 jobs:
   build:
+    # A daily check that only reports (nothing merged) says [report-only] in its commit: no build, only the message.
+    if: ${{ !contains(github.event.head_commit.message, '[report-only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -140,3 +143,26 @@ jobs:
           # The in-app update screen shows these notes: Hebrew only (credits live in ASAFNUVIO.md and the About screen).
           notes="גרסה חדשה של האפליקציה."
           gh release create "${tag}" app/build/outputs/apk/full/release/*.apk --title "AsafNuvio TV ${{ steps.ver.outputs.name }}" --notes "${notes}" --latest
+
+  notify:
+    # The daily cloud check: the build's result and the agent's summary (its commit message) to Asaf's private chat.
+    needs: build
+    if: ${{ always() && github.event_name == 'push' && startsWith(github.ref_name, 'claude/auto-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Message to Asaf
+        env:
+          KEY: ${{ secrets.GH_NOTIFY_KEY }}
+          RESULT: ${{ needs.build.result }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$RESULT" in
+            success) r="✅ הבנייה לבדיקה עברה. כדי לשחרר: לבקש מ־Claude לבדוק באמולטור ולשחרר" ;;
+            skipped) r="📋 דוח בלבד, לא נבנה כלום" ;;
+            *) r="❌ הבנייה לבדיקה נכשלה ($RESULT)" ;;
+          esac
+          jq -n --arg title "בדיקה יומית: AsafNuvio TV" --arg result "$r" --arg message "$MESSAGE" --arg url "$URL" \
+            '{title:$title,result:$result,message:$message,url:$url}' |
+            curl -sS -m 30 -X POST https://asafnuvio.asaf27064.workers.dev/api/gh-notify \
+              -H 'content-type: application/json' -H "x-notify-key: $KEY" --data-binary @- || true
