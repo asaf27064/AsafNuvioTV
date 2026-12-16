@@ -1799,6 +1799,9 @@ class StreamScreenViewModel @Inject constructor(
         applySourceView()
     }
 
+    /** The same link across the copies the list makes of it (badges arriving give each link a new copy). */
+    internal fun sourceKey(stream: Stream): String = stream.badgeMergeKey()
+
     /** The link "best for this screen" would play, and a short line about it. */
     fun bestForScreen(): Pair<Stream, String>? {
         val shown = streamFilterFullList.ifEmpty { _uiState.value.filteredStreams }

@@ -589,9 +589,11 @@ fun StreamScreen(
                             runCatching { viewModel.bestForScreen() }.getOrNull()
                         }
                 }
+                // Marked by key, not by object: badges arriving replace each link with a copy of it.
+                val bestKey = remember(bestPick) { bestPick?.first?.let(viewModel::sourceKey) }
                 RightStreamSection(
                     runtimeMinutes = uiState.runtime,
-                    bestStream = bestPick?.first,
+                    isBest = bestKey?.let { key -> { stream: Stream -> viewModel.sourceKey(stream) == key } },
                     sourceBar = if (!viewModel.sourceView.enabled) null
                         else { play, toFirst ->
                             com.nuvio.tv.asafnuvio.SourceSortBar(viewModel = viewModel, best = bestPick, onPlay = play, onChanged = toFirst)
@@ -949,8 +951,8 @@ private fun RightStreamSection(
      * change it sends the focus to the first source, as picking an addon chip does.
      */
     sourceBar: (@Composable (play: (Stream) -> Unit, toFirst: () -> Unit) -> Unit)? = null,
-    /** AsafNuvio: the link marked "best for this screen" in the list. */
-    bestStream: Stream? = null
+    /** AsafNuvio: tells the link marked "best for this screen" in the list. */
+    isBest: ((Stream) -> Boolean)? = null
 ) {
     val isRtl = isRtlLayout()
     var enter by remember { mutableStateOf(false) }
@@ -1148,7 +1150,7 @@ private fun RightStreamSection(
                     else -> {
                         StreamsList(
                             streams = streams,
-                            bestStream = bestStream,
+                            isBest = isBest,
                             partyFingerprint = partyFingerprint,
                             onStreamSelected = onStreamSelected,
                             onStreamFocused = onStreamFocused,
@@ -1308,7 +1310,7 @@ private fun EmptyState() {
 @Composable
 private fun StreamsList(
     streams: List<Stream>,
-    bestStream: Stream? = null,
+    isBest: ((Stream) -> Boolean)? = null,
     partyFingerprint: com.nuvio.tv.core.party.PartyFingerprint? = null,
     onStreamSelected: (Stream) -> Unit,
     onStreamFocused: (Stream) -> Unit = {},
@@ -1485,7 +1487,7 @@ private fun StreamsList(
             Box(modifier = Modifier.padding(vertical = NuvioTheme.spacing.xs)) {
                 StreamCard(
                     stream = stream,
-                    bestMark = bestStream != null && stream === bestStream,
+                    bestMark = isBest?.invoke(stream) == true,
                     partyLabel = partyFingerprint?.let { partyMatchLabel(it, stream) },
                     showFileSizeBadges = showFileSizeBadges,
                     showAddonLogo = showAddonLogo,
