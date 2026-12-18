@@ -142,7 +142,10 @@ private const val SEARCH_SKELETON_ROW_COUNT = 2
 private const val VOICE_SEARCH_PAUSE_MS = 2_000L
 
 internal fun voiceSearchWords(final: String?, partial: String): String =
-    final?.trim()?.takeIf(String::isNotEmpty) ?: partial.trim()
+    (final?.trim()?.takeIf(String::isNotEmpty) ?: partial.trim())
+        .replace("\u200E", "")
+        .replace("\u200F", "")
+        .trim()
 
 internal fun voiceSearchWordsOnError(error: Int, partial: String): String? = when (error) {
     SpeechRecognizer.ERROR_CLIENT,
@@ -514,7 +517,6 @@ fun SearchScreen(
     val submitRecentSearch: (String) -> Unit = { recentQuery ->
         val trimmedRecentQuery = recentQuery.trim()
         if (trimmedRecentQuery.isNotEmpty()) {
-            runCatching { topInputFocusRequester.requestFocus() }
             viewModel.onEvent(SearchEvent.QueryChanged(trimmedRecentQuery))
             submitCurrentQuery(trimmedRecentQuery)
         }
