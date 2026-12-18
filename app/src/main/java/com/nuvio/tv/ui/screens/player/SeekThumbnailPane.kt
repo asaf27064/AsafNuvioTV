@@ -393,9 +393,10 @@ fun SeekThumbnailProgressHint(
             onDispose { view.keepScreenOn = before }
         }
     }
-    if (covered || seekThumbnailHintCovered(uiState)) return
+    // The hint belongs to the seek bar: it leaves with the bar, and the screen still stays on while the pass runs.
+    if (covered || seekThumbnailHintCovered(uiState) || !uiState.showControls) return
     val shape = RoundedCornerShape(NuvioTheme.radii.sm)
-    AboveSeekBar(modifier, anchored = uiState.showControls, contentAlignment = Alignment.BottomEnd) {
+    AboveSeekBar(modifier, anchored = true, contentAlignment = Alignment.BottomEnd) {
         Box(
             modifier = Modifier
                 .then(
