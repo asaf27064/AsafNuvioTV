@@ -1039,6 +1039,7 @@ internal fun PlayerRuntimeController.switchToSourceStream(
     if (!automatic) {
         deadSourceFailoverCount = 0
         serverDeadAnswerRetried.clear()
+        subtitleCarry = null
     }
     if (resolveUsenetForSwitch(stream, fromEpisodePanel = false)) return
     liveWindowRecovery.reset()

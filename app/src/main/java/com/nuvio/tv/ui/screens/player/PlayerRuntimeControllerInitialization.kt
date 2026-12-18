@@ -421,6 +421,7 @@ private fun PlayerRuntimeController.applyPendingSeeksAtReady(player: ExoPlayer) 
  * stream changes. Without it, the restart would fall back to the settings' engine.
  */
 internal fun PlayerRuntimeController.reinitializeCurrentStream(startPaused: Boolean = false) {
+    carrySubtitlesForRebuild(currentFilename)
     initializePlayer(
         url = currentStreamUrl,
         headers = currentHeaders,
@@ -3787,6 +3788,7 @@ internal suspend fun PlayerRuntimeController.prepareStreamStartSubtitles(
         hasDetectedAssSsaTrackForCurrentStream = false
         hasDetectedDolbyVisionForCurrentStream = false
     }
+    applySubtitleCarryOnRebuild(currentFilename)
     resetAddonSubtitleStateForNewStream()
     return prepareStartupSubtitles()
 }

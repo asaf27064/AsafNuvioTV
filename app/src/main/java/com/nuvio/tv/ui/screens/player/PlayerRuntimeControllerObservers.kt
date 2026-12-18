@@ -169,12 +169,12 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
         }
 
         try {
-            val subtitles = fetchAddonSubtitlesNow(
+            val subtitles = withCarriedSubtitles(fetchAddonSubtitlesNow(
                 onSubtitlesEmitted = { currentList ->
                     com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback.offerSubtitles(this@fetchAddonSubtitles, currentList)
                     _uiState.update { it.copy(addonSubtitles = currentList) }
                 }
-            )
+            ))
             com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback.offerSubtitles(this@fetchAddonSubtitles, subtitles)
             val visibleSubtitles = filterToVisibleAddonSubtitles(subtitles)
             Log.d(PlayerRuntimeController.TAG, "fetchAddonSubtitles done: ${subtitles.size} subs, visible=${visibleSubtitles.size}, persistedPref=${persistedTrackPreference?.subtitle?.javaClass?.simpleName}")
@@ -201,14 +201,16 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
             )
             tryAutoSelectPreferredSubtitleFromAvailableTracks()
         } catch (e: Exception) {
+            // AsafNuvio: a failed ask after a rebuild of the same file still has the rows it had.
+            val carried = withCarriedSubtitles(emptyList())
             _uiState.update {
                 it.copy(
                     isLoadingAddonSubtitles = false,
                     addonSubtitlesError = e.message,
-                    addonSubtitles = if (streamSubtitles.isNotEmpty()) {
-                        filterToVisibleAddonSubtitles(streamSubtitles)
-                    } else {
-                        it.addonSubtitles
+                    addonSubtitles = when {
+                        streamSubtitles.isNotEmpty() -> filterToVisibleAddonSubtitles(streamSubtitles + carried)
+                        carried.isNotEmpty() -> filterToVisibleAddonSubtitles(carried)
+                        else -> it.addonSubtitles
                     }
                 )
             }

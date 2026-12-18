@@ -59,6 +59,12 @@
     <string name="asafnuvio_sources_filter">Filter</string>
     <string name="asafnuvio_sources_filter_count">Filter (%1$d)</string>
     <string name="asafnuvio_sources_best">Best for this screen</string>
+    <string name="asafnuvio_closest_same">The cursor is on the same version as the last episode: %1$s</string>
+    <string name="asafnuvio_closest_near">The cursor is on the closest version, not the same: %1$s · different: %2$s</string>
+    <string name="asafnuvio_closest_diff_group">group</string>
+    <string name="asafnuvio_closest_diff_source">source</string>
+    <string name="asafnuvio_closest_diff_hdr">HDR</string>
+    <string name="asafnuvio_closest_diff_codec">codec</string>
     <string name="asafnuvio_sources_best_with">Best for this screen: %1$s</string>
     <string name="asafnuvio_sources_shown">Showing %1$d of %2$d</string>
     <string name="asafnuvio_sources_dialog_title">Sort and filter sources</string>

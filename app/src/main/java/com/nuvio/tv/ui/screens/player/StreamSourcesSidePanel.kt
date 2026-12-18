@@ -78,9 +78,14 @@ internal fun StreamSourcesSidePanel(
     onAddonFilterSelected: (String?) -> Unit,
     onStreamSelected: (Stream) -> Unit,
     onExpandStreams: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bestKeyOf: suspend (List<Stream>) -> String? = { null }
 ) {
     val isRtl = isRtlLayout()
+    // AsafNuvio: the star of the best link for this screen (PlayerBestSource.kt).
+    val bestKey by androidx.compose.runtime.produceState<String?>(null, uiState.sourceFilteredStreams) {
+        value = bestKeyOf(uiState.sourceFilteredStreams)
+    }
     val streamListState = rememberLazyListState()
     var userMovedFromFirstResult by remember { mutableStateOf(false) }
     var firstResultFocusAssigned by remember { mutableStateOf(false) }
@@ -510,6 +515,7 @@ internal fun StreamSourcesSidePanel(
                                 badgePlacement = uiState.streamBadgePlacement,
                                 reserveBadgeSpace = uiState.hasStreamBadgeRules && stream.badges.isEmpty(),
                                 showBadges = uiState.showPlayerBadges,
+                                best = bestKey != null && stream.playerBestKey() == bestKey,
                                 onClick = { onStreamSelected(stream) },
                                 onFocusChanged = { focused ->
                                     if (focused) {

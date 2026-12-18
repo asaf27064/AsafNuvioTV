@@ -112,7 +112,9 @@ internal fun EpisodesSidePanel(
     onEpisodeSelected: (Video) -> Unit,
     onEpisodeManualPlay: (Video) -> Unit,
     onStreamSelected: (Stream) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bestKeyOf: suspend (List<Stream>) -> String? = { null },
+    closestOf: suspend (List<Stream>, String?) -> ClosestPick? = { _, _ -> null }
 ) {
     LaunchedEffect(
         uiState.showEpisodeStreams
@@ -161,7 +163,9 @@ internal fun EpisodesSidePanel(
                         onBackToEpisodes = onBackToEpisodes,
                         onReload = onReloadEpisodeStreams,
                         onAddonFilterSelected = onAddonFilterSelected,
-                        onStreamSelected = onStreamSelected
+                        onStreamSelected = onStreamSelected,
+                        bestKeyOf = bestKeyOf,
+                        closestOf = closestOf
                     )
                 } else {
                     EpisodesListView(
@@ -183,9 +187,22 @@ private fun EpisodeStreamsView(
     onBackToEpisodes: () -> Unit,
     onReload: () -> Unit,
     onAddonFilterSelected: (String?) -> Unit,
-    onStreamSelected: (Stream) -> Unit
+    onStreamSelected: (Stream) -> Unit,
+    bestKeyOf: suspend (List<Stream>) -> String? = { null },
+    closestOf: suspend (List<Stream>, String?) -> ClosestPick? = { _, _ -> null }
 ) {
     val isRtl = isRtlLayout()
+    // AsafNuvio: the star of the best link for this screen (PlayerBestSource.kt).
+    val bestKey by androidx.compose.runtime.produceState<String?>(null, uiState.episodeFilteredStreams) {
+        value = bestKeyOf(uiState.episodeFilteredStreams)
+    }
+    // AsafNuvio: the next episode's version closest to the one being watched (PlayerBestSource.kt), once loaded.
+    val closest by androidx.compose.runtime.produceState<ClosestPick?>(
+        null, uiState.episodeFilteredStreams, uiState.isLoadingEpisodeStreams, uiState.episodeStreamsForVideoId
+    ) {
+        value = if (uiState.isLoadingEpisodeStreams) null
+            else closestOf(uiState.episodeFilteredStreams, uiState.episodeStreamsForVideoId)
+    }
     val streamListState = rememberLazyListState()
     var userMovedFromFirstResult by remember { mutableStateOf(false) }
     var firstResultFocusAssigned by remember { mutableStateOf(false) }
@@ -276,6 +293,26 @@ private fun EpisodeStreamsView(
             firstStreamFocusRequestId += 1
         }
         trackedFirstStreamKey = firstStreamKey
+    }
+
+    // AsafNuvio: the cursor starts on the closest version once the first result had its focus; a press first keeps it.
+    LaunchedEffect(closest?.key) {
+        val key = closest?.key ?: return@LaunchedEffect
+        repeat(40) {
+            if (firstCardHasFocus) return@repeat
+            withFrameNanos { }
+        }
+        if (userMovedFromFirstResult || backButtonHasFocus || chipsHasFocus || !firstCardHasFocus) return@LaunchedEffect
+        val index = uiState.episodeFilteredStreams.indexOfFirst { it.playerBestKey() == key }
+        if (index <= 0 || index >= streamKeys.size) return@LaunchedEffect
+        val target = streamKeys[index]
+        userMovedFromFirstResult = true
+        streamListState.scrollToItem(index)
+        repeat(30) {
+            withFrameNanos { }
+            if (focusedStreamKey == target) return@LaunchedEffect
+            runCatching { streamFocusRequesters[target]?.requestFocus() }
+        }
     }
 
     LaunchedEffect(firstStreamFocusRequestId) {
@@ -396,6 +433,30 @@ private fun EpisodeStreamsView(
 
     Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
 
+    // AsafNuvio: why the cursor starts where it does, in one short line.
+    // Not the same version is said so, with what differs.
+    closest?.takeIf { !uiState.isLoadingEpisodeStreams }?.let { pick ->
+        val differs = pick.differs.map { diff ->
+            stringResource(
+                when (diff) {
+                    ClosestVersion.Diff.GROUP -> R.string.asafnuvio_closest_diff_group
+                    ClosestVersion.Diff.SOURCE -> R.string.asafnuvio_closest_diff_source
+                    ClosestVersion.Diff.HDR -> R.string.asafnuvio_closest_diff_hdr
+                    ClosestVersion.Diff.CODEC -> R.string.asafnuvio_closest_diff_codec
+                }
+            )
+        }.joinToString(", ")
+        Text(
+            text = if (pick.same || differs.isEmpty()) stringResource(R.string.asafnuvio_closest_same, pick.shared)
+                else stringResource(R.string.asafnuvio_closest_near, pick.shared, differs),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (pick.same) NuvioTheme.extendedColors.textSecondary else NuvioTheme.colors.Secondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm))
+    }
+
     // --- Content ---
     when {
         uiState.isLoadingEpisodeStreams -> {
@@ -497,6 +558,7 @@ private fun EpisodeStreamsView(
                         badgePlacement = uiState.streamBadgePlacement,
                         reserveBadgeSpace = uiState.hasStreamBadgeRules && stream.badges.isEmpty(),
                         showBadges = uiState.showPlayerBadges,
+                        best = bestKey != null && stream.playerBestKey() == bestKey,
                         onClick = { onStreamSelected(stream) },
                         onFocusChanged = { focused ->
                             if (focused) {

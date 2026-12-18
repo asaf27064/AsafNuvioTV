@@ -86,6 +86,7 @@ internal fun StreamItem(
     badgePlacement: StreamBadgePlacement = StreamBadgePlacement.BOTTOM,
     reserveBadgeSpace: Boolean = false,
     showBadges: Boolean = true,
+    best: Boolean = false,
     onClick: () -> Unit,
     onFocusChanged: ((Boolean) -> Unit)? = null,
     onUpKey: (() -> Unit)? = null
@@ -160,7 +161,10 @@ internal fun StreamItem(
         below = if (badgePosition == StreamBadgePlacement.BOTTOM) {
             { focused -> badgeRow(focused, Modifier.padding(top = NuvioTheme.spacing.xs)) }
         } else null,
-        trailing = null
+        // AsafNuvio: the best link for this screen, the sources page's star without its text.
+        trailing = if (best) {
+            { focused -> com.nuvio.tv.asafnuvio.BestStar(focused) }
+        } else null
     )
 }
 

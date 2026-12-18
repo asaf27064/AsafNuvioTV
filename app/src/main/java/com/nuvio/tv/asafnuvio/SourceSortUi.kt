@@ -398,6 +398,19 @@ internal fun BestMark(focused: Boolean) {
     }
 }
 
+/** The player's narrow source lists: only the star of [BestMark], no text. */
+@Composable
+internal fun BestStar(focused: Boolean) {
+    val accent = NuvioTheme.colors.Secondary
+    val tint = if (focused) com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent) else accent
+    Icon(
+        Icons.Default.Star,
+        contentDescription = stringResource(R.string.asafnuvio_sources_best),
+        modifier = Modifier.padding(horizontal = 6.dp).size(18.dp),
+        tint = tint
+    )
+}
+
 /** Settings ← Playback: the sort and filter bar on the sources page. Off, the page is Arc's own, in the build's order. */
 @Composable
 internal fun SourceSortSettingRow() {

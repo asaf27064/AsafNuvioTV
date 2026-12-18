@@ -869,6 +869,8 @@ class PlayerRuntimeController(
     internal var subtitleDisabledByPersistedPreference: Boolean = false
     internal var subtitleAddonRestoredByPersistedPreference: Boolean = false
     internal var pendingRestoredAddonSubtitle: com.nuvio.tv.domain.model.Subtitle? = null
+    /** AsafNuvio: the subtitles a rebuild of the same file keeps (PlayerSubtitleCarry.kt). */
+    internal var subtitleCarry: SubtitleCarry? = null
     // An auto-restored addon subtitle whose attach would require a
     // mid-playback media reload is parked here and attached at the next user
     // pause (or superseded by any explicit selection). See

@@ -58,6 +58,12 @@
     <string name="asafnuvio_sources_filter">סינון</string>
     <string name="asafnuvio_sources_filter_count">סינון (%1$d)</string>
     <string name="asafnuvio_sources_best">הכי טוב למסך הזה</string>
+    <string name="asafnuvio_closest_same">הסמן על אותה גרסה כמו בפרק הקודם: %1$s</string>
+    <string name="asafnuvio_closest_near">הסמן על הגרסה הכי דומה, לא זהה: %1$s · שונה: %2$s</string>
+    <string name="asafnuvio_closest_diff_group">קבוצה</string>
+    <string name="asafnuvio_closest_diff_source">סוג מקור</string>
+    <string name="asafnuvio_closest_diff_hdr">HDR</string>
+    <string name="asafnuvio_closest_diff_codec">קידוד</string>
     <string name="asafnuvio_sources_best_with">הכי טוב למסך הזה: %1$s</string>
     <string name="asafnuvio_sources_shown">מוצגים %1$d מתוך %2$d</string>
     <string name="asafnuvio_sources_dialog_title">מיון וסינון מקורות</string>

@@ -406,8 +406,12 @@ fun PlayerScreen(
     val nextEpisodeForEndPrompt = uiState.nextEpisode?.takeIf {
         it.mixName == null && it.hasAired && !isEpisodeFlaggedUnavailable(it.videoId, it.available, it.released)
     }
+    // AsafNuvio (Asaf, 2026-12-18): an episode that ends while the source list of an episode is open waits on its last
+    // frame for the pick; no end prompt over the list and no leaving the player. Back from the list ends the wait.
+    val holdEndForSourcePick = uiState.playbackEnded && uiState.showEpisodesPanel && uiState.showEpisodeStreams
     val shouldConfirmNextEpisodeOnEnd =
         uiState.playbackEnded &&
+            !holdEndForSourcePick &&
             uiState.error == null &&
             (uiState.streamAutoPlayMode != StreamAutoPlayMode.MANUAL ||
                 uiState.streamAutoPlayPreferBingeGroupForNextEpisode) &&
@@ -542,10 +546,12 @@ fun PlayerScreen(
         uiState.error,
         uiState.pendingExitReason,
         shouldConfirmNextEpisodeOnEnd,
-        postPlayRecommendationState.blocksNaturalCompletion
+        postPlayRecommendationState.blocksNaturalCompletion,
+        holdEndForSourcePick
     ) {
         val explicitReason = uiState.pendingExitReason
         val shouldDispatchNatural = uiState.playbackEnded &&
+            !holdEndForSourcePick &&
             uiState.error == null &&
             uiState.postPlayMode?.blocksNaturalCompletion() != true &&
             !postPlayRecommendationState.blocksNaturalCompletion &&
@@ -2757,7 +2763,9 @@ fun PlayerScreen(
                             viewModel.onEvent(PlayerEvent.OnEpisodeSelected(it, manualSelection = true))
                         },
                         onStreamSelected = { viewModel.onEvent(PlayerEvent.OnEpisodeStreamSelected(it)) },
-                        modifier = Modifier.align(Alignment.CenterEnd)
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        bestKeyOf = { viewModel.controller.bestSourceKey(it) },
+                        closestOf = { streams, videoId -> viewModel.controller.closestToPlaying(streams, videoId) }
                     )
                 }
             }
@@ -2831,6 +2839,7 @@ fun PlayerScreen(
                         onAddonFilterSelected = { viewModel.onEvent(PlayerEvent.OnSourceAddonFilterSelected(it)) },
                         onStreamSelected = { viewModel.onEvent(PlayerEvent.OnSourceStreamSelected(it)) },
                         onExpandStreams = { viewModel.controller.expandSourceFilteredStreamsIfNeeded() },
+                        bestKeyOf = { viewModel.controller.bestSourceKey(it) },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }
