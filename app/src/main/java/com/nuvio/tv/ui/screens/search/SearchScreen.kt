@@ -331,10 +331,12 @@ fun SearchScreen(
             override fun onResults(results: Bundle?) {
                 isVoiceListening = false
                 voiceRmsLevel = 0f
+                // Official fc636a19a, by hand: Hebrew voice input can carry invisible direction marks that turn the
+                // field's alignment the wrong way.
                 val recognized = voiceSearchWords(
                     results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull(),
                     voicePartial
-                )
+                ).replace("\u200E", "").replace("\u200F", "").trim()
                 voicePartial = ""
                 Log.i(
                     "SearchScreen",
