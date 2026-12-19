@@ -111,23 +111,37 @@ class TelegramServerProvider(private val context: Context) : ServerProvider {
         return ServerPage(head + page, if (list.videoDone && list.docDone) list.items.size + shift else null)
     }
 
-    /** A folder's videos, newest first: a search over the folder's chats (no words), then its chats one by one if Telegram wants words. */
+    /**
+     * A folder's videos, newest first: a search over the folder's chats (no words), then its chats one by one if Telegram wants words.
+     * The folder's broadcasts going now stand first (D Av, 2026-12-19: a folder of the sports channels he picked is then a live
+     * row of those channels only, where the "live now" row holds every broadcast of every chat). Asked again at the first page.
+     */
     private suspend fun folderPage(session: ServerSession, folderId: Int, start: Int, limit: Int): ServerPage<ServerTitle> {
         val key = -1_000_000L - folderId
+        if (start == 0) folderLive[folderId] = runCatching { folderChatIds(folderId).mapNotNull { TgLive.liveChat(it) } }.getOrDefault(emptyList())
+        val live = folderLive[folderId].orEmpty()
         var list = lists[key]
         if (list == null || (start == 0 && System.currentTimeMillis() - list.at > REFRESH_MS)) {
             val items = runCatching { globalSearch("", 100, buildJsonObject { put("@type", "chatListFolder"); put("chat_folder_id", folderId) }) }.getOrNull()?.takeIf { it.isNotEmpty() }
                 ?: run {
-                    val chats = TdClient.request(buildJsonObject {
-                        put("@type", "getChats"); put("chat_list", buildJsonObject { put("@type", "chatListFolder"); put("chat_folder_id", folderId) }); put("limit", 30)
-                    })["chat_ids"]?.jsonArray.orEmpty().mapNotNull { it.str()?.toLongOrNull() }
+                    val chats = folderChatIds(folderId, 30)
                     chats.flatMap { c -> runCatching { search(c, "searchMessagesFilterVideo", 0) + search(c, "searchMessagesFilterDocument", 0) }.getOrDefault(emptyList()) }
                         .mapNotNull(::item).sortedByDescending { it.date }
                 }
             list = ChatList(items.toMutableList(), videoDone = true, docDone = true).also { lists[key] = it }
         }
-        return ServerPage(list.items.drop(start).take(limit).map { title(session, it) }, list.items.size)
+        val head = if (start == 0) live.map { liveTitle(session, it) } else emptyList()
+        val page = list.items.drop((start - live.size).coerceAtLeast(0)).take((limit - head.size).coerceAtLeast(0)).map { title(session, it) }
+        return ServerPage(head + page, list.items.size + live.size)
     }
+
+    /** The groups and channels in one of the viewer's Telegram folders. */
+    private suspend fun folderChatIds(folderId: Int, limit: Int = 100): List<Long> = TdClient.request(buildJsonObject {
+        put("@type", "getChats"); put("chat_list", buildJsonObject { put("@type", "chatListFolder"); put("chat_folder_id", folderId) }); put("limit", limit)
+    })["chat_ids"]?.jsonArray.orEmpty().mapNotNull { it.str()?.toLongOrNull() }
+
+    /** Per folder, its broadcasts going now, read at the folder row's first page. */
+    private val folderLive = java.util.concurrent.ConcurrentHashMap<Int, List<TgLive.LiveChat>>()
 
     /** Telegram's own message search over [chatList] (all chats when null): videos and video files. */
     private suspend fun globalSearch(query: String, limit: Int, chatList: JsonObject? = null): List<Item> {
