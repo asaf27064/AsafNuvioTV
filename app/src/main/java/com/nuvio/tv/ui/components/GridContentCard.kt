@@ -87,7 +87,7 @@ fun GridContentCard(
     downFocusRequester: FocusRequester? = null,
     depthSurface: CardDepthSurface = CardDepthSurface.POSTERS,
     showReleaseInfo: Boolean = false,
-    /** Lines for the name under the poster: 1 scrolls a long name on focus, 2 or more wrap it (every card the same height). */
+    /** AsafNuvio: lines for the name under the poster (the Library's view choice): 1 scrolls a long name on focus, 2 or more wrap it (every card the same height). */
     labelLines: Int = 1,
     onLongPress: (() -> Unit)? = null,
     onFocused: () -> Unit = {}
@@ -464,7 +464,7 @@ fun GridContentCard(
     }
 }
 
-/** A name over [lines] lines, laid out in its own direction (a Hebrew name in an English app and back), ends in "…". */
+/** AsafNuvio: a name over [lines] lines, laid out in its own direction (a Hebrew name in an English app and back), ends in "…". */
 @Composable
 private fun WrappedLabel(text: String, lines: Int, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier) {
     val direction = remember(text) { text.contentLayoutDirection() }

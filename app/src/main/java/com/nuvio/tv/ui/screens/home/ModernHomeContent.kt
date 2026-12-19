@@ -144,7 +144,7 @@ internal fun findRelocatedItemIndex(
 
 internal const val LAUNCH_FIRST_CARD_HOLD_MS = 10_000L
 
-/** Whether a card moving away from the first slot leaves focus on the first slot: only on an untouched launch. */
+/** AsafNuvio: whether a card moving away from the first slot leaves focus on the first slot: only on an untouched launch. */
 internal fun keepsFirstCardAtLaunch(
     untouched: Boolean,
     isContinueWatchingRow: Boolean,
@@ -334,7 +334,7 @@ fun ModernHomeContent(
     val optionsItem = remember { mutableStateOf<ContinueWatchingItem?>(null) }
     val optionsCard = remember { mutableStateOf<Pair<String, Int>?>(null) }
     val lastFocusedContinueWatchingIndex = remember { mutableIntStateOf(-1) }
-    // A fresh launch puts focus on the first Continue Watching card before the row is complete: up-next items arrive a
+    // AsafNuvio: a fresh launch puts focus on the first Continue Watching card before the row is complete: up-next items arrive a
     // moment later and may sort in front of it. Until the first key press (and for a short while only) focus stays on
     // the first card instead of following the card it started on.
     val launchFocusUntouched = remember { mutableStateOf(!focusState.hasSavedFocus) }
@@ -493,7 +493,7 @@ fun ModernHomeContent(
                     storedIndex = storedIndex
                 )
             ) {
-                // Nobody has pressed a key yet: the card now first takes focus, the row stays at its start.
+                // AsafNuvio: nobody has pressed a key yet: the card now first takes focus, the row stays at its start.
                 focusedItemByRow[rowKey] = 0
                 pendingRowFocusKey.value = rowKey
                 pendingRowFocusIndex.value = 0
@@ -1337,6 +1337,7 @@ fun ModernHomeContent(
                     .menuOpenRowEdge(rowHorizontalPadding)
                     .align(Alignment.BottomStart)
                     .onFocusChanged { contentHasFocus.value = it.hasFocus }
+                    // AsafNuvio: any key press ends the launch hold on the first Continue Watching card.
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown) launchFocusUntouched.value = false
                         false

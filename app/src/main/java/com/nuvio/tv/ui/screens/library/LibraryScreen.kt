@@ -177,6 +177,7 @@ fun LibraryScreen(
     val watchedMovieIds by viewModel.watchedMovieIds.collectAsState()
     val watchedSeriesIds by viewModel.watchedSeriesIds.collectAsState()
     val activityContext = LocalContext.current
+    // AsafNuvio: the Library's view (posters with full names, posters, list), kept on the device.
     var libraryLook by remember { mutableStateOf(com.nuvio.tv.asafnuvio.LibraryLook.read(activityContext)) }
     val scope = rememberCoroutineScope()
     var showDeleteConfirm by remember(uiState.showManageDialog) { mutableStateOf(false) }
@@ -541,6 +542,7 @@ fun LibraryScreen(
                     item.toMetaPreview().copy(posterShape = PosterShape.POSTER)
                 }
                 val isWatched = if (isSeries) item.id in watchedSeriesIds else item.id in watchedMovieIds
+                // AsafNuvio: the list view's row, else the poster card with the chosen name lines.
                 if (libraryLook == com.nuvio.tv.asafnuvio.LibraryLook.LIST) {
                     val details = listOfNotNull(
                         item.releaseInfo?.takeIf { it.isNotBlank() },
@@ -1381,6 +1383,7 @@ private fun LibrarySelectorsRow(
                 }
             )
 
+            // AsafNuvio: the View picker.
             val lookLabels = mapOf(
                 com.nuvio.tv.asafnuvio.LibraryLook.POSTERS_FULL_NAMES to stringResource(R.string.asafnuvio_library_look_posters_full),
                 com.nuvio.tv.asafnuvio.LibraryLook.POSTERS to stringResource(R.string.asafnuvio_library_look_posters),
