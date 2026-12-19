@@ -101,4 +101,8 @@
     <string name="asafnuvio_sources_show">Show %1$d sources</string>
     <string name="asafnuvio_sources_setting">Sort and filter on the sources page</string>
     <string name="asafnuvio_sources_setting_sub">Off: the regular sources page, without the bar</string>
+    <string name="asafnuvio_library_look">View</string>
+    <string name="asafnuvio_library_look_posters_full">Posters, full names</string>
+    <string name="asafnuvio_library_look_posters">Posters</string>
+    <string name="asafnuvio_library_look_list">List</string>
 </resources>

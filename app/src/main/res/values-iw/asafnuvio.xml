@@ -100,4 +100,8 @@
     <string name="asafnuvio_sources_show">הצגת %1$d מקורות</string>
     <string name="asafnuvio_sources_setting">מיון וסינון בדף המקורות</string>
     <string name="asafnuvio_sources_setting_sub">כבוי: דף המקורות הרגיל, בלי הסרגל</string>
+    <string name="asafnuvio_library_look">תצוגה</string>
+    <string name="asafnuvio_library_look_posters_full">פוסטרים עם שם מלא</string>
+    <string name="asafnuvio_library_look_posters">פוסטרים</string>
+    <string name="asafnuvio_library_look_list">רשימה</string>
 </resources>

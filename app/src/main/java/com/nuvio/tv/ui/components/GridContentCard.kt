@@ -64,6 +64,7 @@ import com.nuvio.tv.domain.model.CardDepthSurface
 import androidx.compose.ui.platform.LocalContext
 import com.nuvio.tv.ui.util.recompositionHighlighter
 import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
+import com.nuvio.tv.ui.util.contentLayoutDirection
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -86,6 +87,8 @@ fun GridContentCard(
     downFocusRequester: FocusRequester? = null,
     depthSurface: CardDepthSurface = CardDepthSurface.POSTERS,
     showReleaseInfo: Boolean = false,
+    /** Lines for the name under the poster: 1 scrolls a long name on focus, 2 or more wrap it (every card the same height). */
+    labelLines: Int = 1,
     onLongPress: (() -> Unit)? = null,
     onFocused: () -> Unit = {}
 ) {
@@ -428,14 +431,23 @@ fun GridContentCard(
         }
 
         if (showLabel && (!showLogo || item.logo.isNullOrBlank())) {
-            FocusMarqueeText(
+            val labelModifier = Modifier
+                .then(if (globalLandscape) Modifier.fillMaxWidth() else Modifier.width(posterCardStyle.width))
+                .padding(top = NuvioTheme.spacing.sm, start = NuvioTheme.spacing.xxs, end = NuvioTheme.spacing.xxs)
+            if (labelLines > 1) {
+                WrappedLabel(
+                    text = item.name,
+                    lines = labelLines,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NuvioTheme.colors.TextPrimary,
+                    modifier = labelModifier
+                )
+            } else FocusMarqueeText(
                 text = item.name,
                 focused = isFocused,
                 style = MaterialTheme.typography.titleMedium,
                 color = NuvioTheme.colors.TextPrimary,
-                modifier = Modifier
-                    .then(if (globalLandscape) Modifier.fillMaxWidth() else Modifier.width(posterCardStyle.width))
-                    .padding(top = NuvioTheme.spacing.sm, start = NuvioTheme.spacing.xxs, end = NuvioTheme.spacing.xxs)
+                modifier = labelModifier
             )
             item.releaseInfo?.takeIf { showReleaseInfo }?.let { info ->
                 FocusMarqueeText(
@@ -449,6 +461,23 @@ fun GridContentCard(
                 )
             }
         }
+    }
+}
+
+/** A name over [lines] lines, laid out in its own direction (a Hebrew name in an English app and back), ends in "…". */
+@Composable
+private fun WrappedLabel(text: String, lines: Int, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier) {
+    val direction = remember(text) { text.contentLayoutDirection() }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) {
+        Text(
+            text = text,
+            modifier = modifier,
+            style = style,
+            color = color,
+            maxLines = lines,
+            minLines = lines,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

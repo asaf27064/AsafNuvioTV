@@ -177,6 +177,7 @@ fun LibraryScreen(
     val watchedMovieIds by viewModel.watchedMovieIds.collectAsState()
     val watchedSeriesIds by viewModel.watchedSeriesIds.collectAsState()
     val activityContext = LocalContext.current
+    var libraryLook by remember { mutableStateOf(com.nuvio.tv.asafnuvio.LibraryLook.read(activityContext)) }
     val scope = rememberCoroutineScope()
     var showDeleteConfirm by remember(uiState.showManageDialog) { mutableStateOf(false) }
     var expandedPicker by remember { mutableStateOf<String?>(null) }
@@ -337,7 +338,9 @@ fun LibraryScreen(
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(
-            minSize = if (globalLandscape) posterCardStyle.height else posterCardStyle.width
+            minSize = if (viewMode == LibraryViewMode.Saved && libraryLook == com.nuvio.tv.asafnuvio.LibraryLook.LIST) {
+                LibraryListRowMinWidth
+            } else if (globalLandscape) posterCardStyle.height else posterCardStyle.width
         ),
         state = gridState,
         modifier = Modifier
@@ -451,6 +454,12 @@ fun LibraryScreen(
                     selectedGenre = uiState.selectedGenre,
                     selectedYear = uiState.selectedYear,
                     selectedWatchedFilter = uiState.selectedWatchedFilter,
+                    look = libraryLook,
+                    onSelectLook = { look ->
+                        libraryLook = look
+                        com.nuvio.tv.asafnuvio.LibraryLook.write(activityContext, look)
+                        expandedPicker = null
+                    },
                     primaryFocusRequester = selectorFocusRequester,
                     upFocusRequester = primaryFocusRequester,
                     expandedPicker = expandedPicker,
@@ -531,13 +540,44 @@ fun LibraryScreen(
                 val previewForLongPress = remember(item) {
                     item.toMetaPreview().copy(posterShape = PosterShape.POSTER)
                 }
-                GridContentCard(
+                val isWatched = if (isSeries) item.id in watchedSeriesIds else item.id in watchedMovieIds
+                if (libraryLook == com.nuvio.tv.asafnuvio.LibraryLook.LIST) {
+                    val details = listOfNotNull(
+                        item.releaseInfo?.takeIf { it.isNotBlank() },
+                        localizedTypeLabel(item.type)
+                    ).joinToString(" · ")
+                    LibraryListRow(
+                        name = item.name,
+                        poster = item.poster,
+                        details = details,
+                        isWatched = isWatched,
+                        watchedLabel = stringResource(R.string.library_watched_filter_watched),
+                        focusRequester = posterFocusRequesters[focusKey],
+                        onFocused = {
+                            HeroBackdropState.selectPageArtwork(focusKey,
+                                viewModel.getCachedBackdrop(item.id, item.type) ?: previewForLongPress.backdropUrl)
+                            lastFocusedPosterKey = focusKey
+                            viewModel.prefetchMetaOnFocus(item.id, item.type)
+                        },
+                        onClick = {
+                            lastFocusedPosterKey = focusKey
+                            val backdrop = viewModel.getCachedBackdrop(item.id, item.type)
+                            HeroBackdropState.update(backdrop)
+                            onNavigateToDetail(item.id, item.type, item.addonBaseUrl)
+                        },
+                        onLongPress = {
+                            lastFocusedPosterKey = focusKey
+                            viewModel.posterOptions.show(previewForLongPress, item.addonBaseUrl)
+                        }
+                    )
+                } else GridContentCard(
                     item = previewForLongPress,
                     posterCardStyle = posterCardStyle,
-                    isWatched = if (isSeries) item.id in watchedSeriesIds else item.id in watchedMovieIds,
+                    isWatched = isWatched,
                     isInLibrary = false,
                     focusRequester = posterFocusRequesters[focusKey],
                     showLabel = true,
+                    labelLines = if (libraryLook == com.nuvio.tv.asafnuvio.LibraryLook.POSTERS_FULL_NAMES) 2 else 1,
                     onFocused = {
                         HeroBackdropState.selectPageArtwork(focusKey,
                             viewModel.getCachedBackdrop(item.id, item.type) ?: previewForLongPress.backdropUrl)
@@ -1193,6 +1233,8 @@ private fun LibrarySelectorsRow(
     selectedGenre: String?,
     selectedYear: String?,
     selectedWatchedFilter: LibraryWatchedFilter,
+    look: com.nuvio.tv.asafnuvio.LibraryLook,
+    onSelectLook: (com.nuvio.tv.asafnuvio.LibraryLook) -> Unit,
     primaryFocusRequester: FocusRequester,
     upFocusRequester: FocusRequester,
     expandedPicker: String?,
@@ -1337,6 +1379,22 @@ private fun LibrarySelectorsRow(
                     LibraryWatchedFilter.entries.firstOrNull { it.key == option.value }
                         ?.let(onSelectWatchedFilter)
                 }
+            )
+
+            val lookLabels = mapOf(
+                com.nuvio.tv.asafnuvio.LibraryLook.POSTERS_FULL_NAMES to stringResource(R.string.asafnuvio_library_look_posters_full),
+                com.nuvio.tv.asafnuvio.LibraryLook.POSTERS to stringResource(R.string.asafnuvio_library_look_posters),
+                com.nuvio.tv.asafnuvio.LibraryLook.LIST to stringResource(R.string.asafnuvio_library_look_list)
+            )
+            LibraryDropdownPicker(
+                modifier = Modifier.weight(1f),
+                title = stringResource(R.string.asafnuvio_library_look),
+                value = lookLabels[look].orEmpty(),
+                selectedValue = look.key,
+                expanded = expandedPicker == "look",
+                options = lookLabels.map { (option, label) -> LibraryOption(label, option.key) },
+                onExpandedChange = { onExpandedChange("look", it) },
+                onSelect = { option -> onSelectLook(com.nuvio.tv.asafnuvio.LibraryLook.of(option.value)) }
             )
         }
     }
