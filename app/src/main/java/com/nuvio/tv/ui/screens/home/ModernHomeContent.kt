@@ -142,6 +142,16 @@ internal fun findRelocatedItemIndex(
     return currentIdentities.indexOf(previousIdentity).takeIf { it >= 0 }
 }
 
+internal const val LAUNCH_FIRST_CARD_HOLD_MS = 10_000L
+
+/** Whether a card moving away from the first slot leaves focus on the first slot: only on an untouched launch. */
+internal fun keepsFirstCardAtLaunch(
+    untouched: Boolean,
+    isContinueWatchingRow: Boolean,
+    isActiveRow: Boolean,
+    storedIndex: Int?
+): Boolean = untouched && isContinueWatchingRow && isActiveRow && storedIndex == 0
+
 /** Where a row scrolls so its focused card keeps its place on screen after the card moved to another index. */
 internal fun scrollKeepingFocusedSlot(
     firstVisibleIndex: Int,
@@ -324,6 +334,14 @@ fun ModernHomeContent(
     val optionsItem = remember { mutableStateOf<ContinueWatchingItem?>(null) }
     val optionsCard = remember { mutableStateOf<Pair<String, Int>?>(null) }
     val lastFocusedContinueWatchingIndex = remember { mutableIntStateOf(-1) }
+    // A fresh launch puts focus on the first Continue Watching card before the row is complete: up-next items arrive a
+    // moment later and may sort in front of it. Until the first key press (and for a short while only) focus stays on
+    // the first card instead of following the card it started on.
+    val launchFocusUntouched = remember { mutableStateOf(!focusState.hasSavedFocus) }
+    LaunchedEffect(Unit) {
+        delay(LAUNCH_FIRST_CARD_HOLD_MS)
+        launchFocusUntouched.value = false
+    }
     val lastHeroNavigationAtMs = remember { mutableLongStateOf(0L) }
     val heroFocusSettleDelayMs = remember { mutableLongStateOf(MODERN_HERO_FOCUS_DEBOUNCE_MS) }
     val isFastScrolling = remember { mutableStateOf(false) }
@@ -467,7 +485,23 @@ fun ModernHomeContent(
                 currentIdentities = currentIdentities.list,
                 storedIndex = storedIndex
             )
-            if (relocatedIndex != null && relocatedIndex != storedIndex) {
+            if (relocatedIndex != null && relocatedIndex != storedIndex &&
+                keepsFirstCardAtLaunch(
+                    untouched = launchFocusUntouched.value,
+                    isContinueWatchingRow = rowKey == MODERN_CONTINUE_WATCHING_ROW_KEY,
+                    isActiveRow = rowKey == activeRowKey.value,
+                    storedIndex = storedIndex
+                )
+            ) {
+                // Nobody has pressed a key yet: the card now first takes focus, the row stays at its start.
+                focusedItemByRow[rowKey] = 0
+                pendingRowFocusKey.value = rowKey
+                pendingRowFocusIndex.value = 0
+                pendingRowFocusNonce.intValue++
+                rowListStates[rowKey]?.requestScrollToItem(0, 0)
+                focusHolder.activeItemIndex = 0
+                activeItemIndex.intValue = 0
+            } else if (relocatedIndex != null && relocatedIndex != storedIndex) {
                 focusedItemByRow[rowKey] = relocatedIndex
                 // The row keeps its first card when items move, so the focused card could slide off screen.
                 if (rowKey == activeRowKey.value && storedIndex != null) {
@@ -1303,6 +1337,10 @@ fun ModernHomeContent(
                     .menuOpenRowEdge(rowHorizontalPadding)
                     .align(Alignment.BottomStart)
                     .onFocusChanged { contentHasFocus.value = it.hasFocus }
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown) launchFocusUntouched.value = false
+                        false
+                    }
             )
     }
 
