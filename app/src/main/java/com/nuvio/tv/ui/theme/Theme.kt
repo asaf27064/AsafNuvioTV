@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.theme
 
+import com.nuvio.tv.asafnuvio.design.forDesign
+import com.nuvio.tv.asafnuvio.design.fontFamily
 import com.nuvio.tv.domain.model.DeviceUiPreferences
 import com.nuvio.tv.domain.model.InterfaceExperience
 import com.nuvio.tv.ui.v2.appearance.LocalDeviceUiPreferences
@@ -82,6 +84,9 @@ fun NuvioTheme(
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     uiScalePercent: Int = 100,
     presentation: ResolvedAppearance? = null,
+    // AsafNuvio: the design (Cinema / Aura) drawn over the look, nothing saved; STANDARD leaves the theme as it was.
+    design: com.nuvio.tv.asafnuvio.design.AppDesign = com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD,
+    playerDesign: com.nuvio.tv.asafnuvio.design.AppDesign = com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD,
     content: @Composable () -> Unit
 ) {
     val appearance = presentation?.appearance?.takeIf {
@@ -90,8 +95,8 @@ fun NuvioTheme(
     val originalPalette = remember(appTheme, customThemeColors) {
         ThemeColors.getColorPalette(appTheme, customThemeColors)
     }
-    val palette = remember(originalPalette, appearance, appTheme) {
-        if (appearance == null) originalPalette else v2Palette(originalPalette, appearance, appTheme)
+    val palette = remember(originalPalette, appearance, appTheme, design) {
+        (if (appearance == null) originalPalette else v2Palette(originalPalette, appearance, appTheme)).forDesign(design)
     }
     val quality = presentation?.quality ?: VisualQualityDecision(VisualQualityTier.PERFORMANCE, "Not assessed", false)
     val glassTokens = remember(quality, presentation?.playbackActive, appearance?.visualStyle, appearance?.glassBlurStrengthPercent) {
@@ -112,7 +117,9 @@ fun NuvioTheme(
         amoledSurfacesMode = appearance == null && amoledSurfacesMode,
         glassPresentation = appearance != null
     ) }
-    val typography = remember(appFont) { buildNuvioTypography(getFontFamily(appFont)) }
+    val typography = remember(appFont, design) {
+        buildNuvioTypography(design.fontFamily() ?: getFontFamily(appFont))
+    }
     val textStyles = remember(typography) { buildNuvioTextStyles(typography) }
 
     val materialColorScheme = darkColorScheme(
@@ -158,7 +165,10 @@ fun NuvioTheme(
         LocalThemePalette provides palette,
         LocalArcPalette provides arcPalette,
         LocalSettingsUiStyle provides if (appearance != null) SettingsUiStyle.ZEN else settingsUiStyle,
-        LocalNuvioFocusRingStyle provides focusRingStyle
+        LocalNuvioFocusRingStyle provides focusRingStyle,
+        com.nuvio.tv.asafnuvio.design.LocalAppDesign provides design,
+        com.nuvio.tv.asafnuvio.design.LocalPlayerDesign provides playerDesign,
+        com.nuvio.tv.asafnuvio.design.LocalDesignLook provides com.nuvio.tv.asafnuvio.design.DesignLooks.of(design)
     ) {
         val baseDensity = LocalDensity.current
         val scaledDensity = remember(baseDensity, uiScalePercent) {

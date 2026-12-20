@@ -60,3 +60,9 @@
 - [NuvioMedia](https://github.com/NuvioMedia): Nuvio TV ו-Nuvio Mobile, הבסיס של הכל.
 - הפורקים שבטבלה למעלה, כל אחד על מה שנלקח ממנו.
 - [TDLib](https://github.com/tdlib/td) של טלגרם.
+
+## Fonts in the designs
+
+The Cinema and Aura designs (Settings > Appearance) use two fonts from Google Fonts, both under the SIL Open Font
+License 1.1: Heebo (Oded Ezer, Meir Sadan) in Cinema and Rubik (Hubert & Fischer, Meir Sadan, Cyreal) in Aura, in
+app/src/main/res/font as heebo_variable.ttf and rubik_variable.ttf.

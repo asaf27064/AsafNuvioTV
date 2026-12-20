@@ -105,4 +105,18 @@
     <string name="asafnuvio_library_look_posters_full">Posters, full names</string>
     <string name="asafnuvio_library_look_posters">Posters</string>
     <string name="asafnuvio_library_look_list">List</string>
+    <!-- Designs: Cinema and Aura (2026-12-20) -->
+    <string name="asafnuvio_design_title">Designs (testing)</string>
+    <string name="asafnuvio_design_app">App design</string>
+    <string name="asafnuvio_design_player">Player design</string>
+    <string name="asafnuvio_design_standard">AsafNuvio (as it is)</string>
+    <string name="asafnuvio_design_cinema">Cinema</string>
+    <string name="asafnuvio_design_aura">Aura</string>
+    <string name="asafnuvio_player_audio">Audio</string>
+    <string name="asafnuvio_player_subs">Subtitles</string>
+    <string name="asafnuvio_player_subs_off">Off</string>
+    <string name="asafnuvio_player_speed">Speed</string>
+    <string name="asafnuvio_player_back10">Back 10 seconds</string>
+    <string name="asafnuvio_player_fwd10">Forward 10 seconds</string>
+    <string name="asafnuvio_player_info">Info</string>
 </resources>

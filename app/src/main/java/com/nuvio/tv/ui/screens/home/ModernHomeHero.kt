@@ -302,6 +302,9 @@ internal fun ModernHeroGradientLayer(
     // Pure Black's menu sits on the page like the glass looks'; Obsidian keeps its panel.
     val menuPanel = style?.isSolidDark == true && style != com.nuvio.tv.domain.model.VisualStyle.PURE_BLACK
     val menuLayout = com.nuvio.tv.ui.v2.components.LocalSidebarPageLayout.current.takeIf { !menuPanel }
+    // AsafNuvio Aura: the focused title's own colour lights the page from the top corner (one gradient, no blur).
+    val aura = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current == com.nuvio.tv.asafnuvio.design.AppDesign.AURA
+    val auraAccent = if (aura) com.nuvio.tv.ui.v2.appearance.LocalArtworkAccent.current else null
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -379,6 +382,17 @@ internal fun ModernHeroGradientLayer(
                         topLeft = Offset(0f, bottomStripStartY),
                         size = Size(size.width, size.height - bottomStripStartY)
                     )
+                    if (aura) {
+                        val glow = auraAccent?.color?.value ?: Color(0xFF2F7FB8)
+                        // Full page: from the corner above the title. In the hero window: from its picture side, fading
+                        // out before the window's own edge, so the window never shows a line where the light stops.
+                        val startX = if (fullScreen) .14f else .74f
+                        val center = Offset(if (isRtl) size.width * (1f - startX) else size.width * startX, -size.height * .08f)
+                        drawRect(Brush.radialGradient(
+                            0f to glow.copy(alpha = .42f), .45f to glow.copy(alpha = .16f), 1f to Color.Transparent,
+                            center = center, radius = size.width * if (fullScreen) .62f else .58f
+                        ))
+                    }
                 }
             }
     )
@@ -522,12 +536,16 @@ private fun HeroTitleContent(
         com.nuvio.tv.ui.v2.atmosphere.AtmosphereGreeting(Modifier.graphicsLayer { alpha = metaAlpha })
         // Text remains readable on logo failure/timeout; both choices occupy the same slot.
         val asText = com.nuvio.tv.ui.components.titlesAsText()
-        val titleSlot = if (asText) Modifier.heightIn(min = 100.dp) else Modifier.height(100.dp)
+        // AsafNuvio designs: a design shows the title's logo larger.
+        val designLook = com.nuvio.tv.asafnuvio.design.LocalDesignLook.current
+        val logoSlotHeight = designLook?.heroLogoHeight ?: 100.dp
+        val logoMaxWidth = designLook?.heroLogoMaxWidth ?: 220.dp
+        val titleSlot = if (asText) Modifier.heightIn(min = logoSlotHeight) else Modifier.height(logoSlotHeight)
         Box(titleSlot.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
             if (preparedLogo != null && !asText) {
                 Image(
                     painter = preparedLogo.asPainter(context), contentDescription = preview.title,
-                    modifier = Modifier.widthIn(max = 220.dp).fillMaxSize().graphicsLayer { alpha = metaAlpha },
+                    modifier = Modifier.widthIn(max = logoMaxWidth).fillMaxSize().graphicsLayer { alpha = metaAlpha },
                     contentScale = ContentScale.Fit, alignment = Alignment.CenterStart
                 )
             } else if (!logoPending || asText) {
@@ -602,7 +620,9 @@ private fun HeroTitleContent(
                 Text(
                     text = leadingMetaText,
                     style = labelMedium,
-                    color = NuvioTheme.colors.TextSecondary,
+                    // AsafNuvio Aura: the kind and genre read in the design's light blue, above the rest.
+                    color = if (designLook?.design == com.nuvio.tv.asafnuvio.design.AppDesign.AURA) Color(0xFF6FD3FF)
+                        else NuvioTheme.colors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = if (hasTrailingMeta) {

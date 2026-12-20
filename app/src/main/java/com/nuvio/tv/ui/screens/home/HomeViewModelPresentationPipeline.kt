@@ -99,6 +99,33 @@ private data class LayoutUiPrefs(
     val posterCardCornerRadiusDp: Int
 )
 
+/**
+ * AsafNuvio designs: while Cinema or Aura is on, Home is the Modern layout with the design's own card and hero
+ * settings. Only what Home is shown with changes; the saved layout settings stay as they are.
+ */
+private fun LayoutUiPrefs.forDesign(design: com.nuvio.tv.asafnuvio.design.AppDesign): LayoutUiPrefs {
+    // The picture behind the whole page, except where the viewer's trailers play in it: there a trailer would cover
+    // the rows, so the viewer's own choice stays.
+    val trailerInHero = focusedBackdropTrailerEnabled &&
+        focusedBackdropTrailerPlaybackTarget == FocusedPosterTrailerPlaybackTarget.HERO_MEDIA
+    val fullPage = if (trailerInHero) modernHeroFullScreenBackdropEnabled else true
+    return when (design) {
+        com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD -> this
+        com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA -> copy(
+            layout = HomeLayout.MODERN, heroSectionEnabled = true,
+            modernLandscapePostersEnabled = true, alwaysShowLandscapeClearlogo = true,
+            modernHeroFullScreenBackdropEnabled = fullPage, modernPosterLabelsEnabled = false,
+            posterCardCornerRadiusDp = 6
+        )
+        com.nuvio.tv.asafnuvio.design.AppDesign.AURA -> copy(
+            layout = HomeLayout.MODERN, heroSectionEnabled = true,
+            modernLandscapePostersEnabled = false,
+            modernHeroFullScreenBackdropEnabled = fullPage,
+            posterCardCornerRadiusDp = 14
+        )
+    }
+}
+
 private data class ModernLayoutPrefs(
     val landscapePosters: Boolean,
     val fullScreenBackdrop: Boolean,
@@ -222,8 +249,9 @@ internal fun HomeViewModel.observeLayoutPreferencesPipeline() {
         combine(
             baseLayoutUiPrefsFlow,
             modernLayoutPrefsFlow,
-            layoutPreferenceDataStore.heroDescriptionAutoScrollEnabled
-        ) { basePrefs, modernPrefs, heroDescriptionAutoScrollEnabled ->
+            layoutPreferenceDataStore.heroDescriptionAutoScrollEnabled,
+            com.nuvio.tv.asafnuvio.design.Designs.app // AsafNuvio designs
+        ) { basePrefs, modernPrefs, heroDescriptionAutoScrollEnabled, design ->
             basePrefs.copy(
                 modernLandscapePostersEnabled = modernPrefs.landscapePosters,
                 modernHeroFullScreenBackdropEnabled = modernPrefs.fullScreenBackdrop,
@@ -232,7 +260,7 @@ internal fun HomeViewModel.observeLayoutPreferencesPipeline() {
                 addonLandscapeBackdropLogo = modernPrefs.addonLandscapeBackdropLogo,
                 detailImdbRatingsVisibility = modernPrefs.detailImdbRatingsVisibility,
                 heroDescriptionAutoScrollEnabled = heroDescriptionAutoScrollEnabled,
-            )
+            ).forDesign(design)
         }
             .distinctUntilChanged()
             .debounce(300)

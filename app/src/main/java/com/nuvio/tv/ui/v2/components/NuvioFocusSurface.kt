@@ -53,6 +53,9 @@ fun Modifier.nuvioV2Focus(focused: Boolean, shape: Shape, accentOverride: Color?
         slide = ObsidianPrismRing.sweeps(richRing), totalMs = glintTravelMs(ring) + glintFadeMs(ring)
     ) else null
     val liquidSwell = ring == com.nuvio.tv.domain.model.GlintRing.LIQUID
+    // AsafNuvio designs: Cinema frames a focused card in solid white; Aura's frame is a little wider.
+    val designLook = com.nuvio.tv.asafnuvio.design.LocalDesignLook.current
+    val solidFrame = designLook?.design == com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA
     val progress = animateFloatAsState(
         targetValue = if (focused) 1f else 0f,
         animationSpec = if (stationary) androidx.compose.animation.core.snap()
@@ -100,11 +103,11 @@ fun Modifier.nuvioV2Focus(focused: Boolean, shape: Shape, accentOverride: Color?
         }
         val focusColors = focusStops()
         val outline = shape.createOutline(size, layoutDirection, this)
-        val stroke = Stroke((if (clearGlass) 1.5.dp else 2.dp).toPx())
+        val stroke = Stroke((designLook?.focusFrameWidth ?: if (clearGlass) 1.5.dp else 2.dp).toPx())
         val contrastStroke = Stroke(3.dp.toPx())
         // Closely spaced, low-alpha layers avoid visible concentric bands on TV panels.
         val bloomWidths = when {
-            clearGlass -> emptyList()
+            clearGlass || solidFrame -> emptyList()
             !cinematic -> listOf(3)
             maximumFocus -> listOf(20, 14, 10, 7, 5, 3)
             tokens.edgeLayers <= 1 -> listOf(10, 6, 3)
@@ -119,7 +122,8 @@ fun Modifier.nuvioV2Focus(focused: Boolean, shape: Shape, accentOverride: Color?
         val bloomBrush = if (clearGlass) androidx.compose.ui.graphics.Brush.linearGradient(listOf(
             Color(0xFFDBF3FF), Color.White, Color(0xFFC6D6EE)
         )) else com.nuvio.tv.ui.theme.createThemeBrush(focusColors)
-        val edgeBrush = if (clearGlass) androidx.compose.ui.graphics.Brush.verticalGradient(
+        val edgeBrush = if (solidFrame) androidx.compose.ui.graphics.SolidColor(designLook.focusFrame)
+        else if (clearGlass) androidx.compose.ui.graphics.Brush.verticalGradient(
             listOf(Color.White.copy(alpha = .90f), Color.White.copy(alpha = .48f), Color.White.copy(alpha = .72f)))
         else com.nuvio.tv.ui.theme.createThemeBrush(focusColors.map {
             androidx.compose.ui.graphics.lerp(it, Color.White, .7f)

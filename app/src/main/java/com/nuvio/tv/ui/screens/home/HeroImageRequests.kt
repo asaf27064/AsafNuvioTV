@@ -28,9 +28,11 @@ internal object HeroImageRequests {
 
     fun logo(context: Context, url: String): ImageRequest.Builder {
         val density = context.resources.displayMetrics.density
+        // AsafNuvio designs draw the hero logo larger, so it is decoded larger (under a key of its own).
+        val big = com.nuvio.tv.asafnuvio.design.Designs.app.value != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
         return ImageRequest.Builder(context).data(url)
-            .memoryCacheKey(com.nuvio.tv.core.image.titleLogoCacheKey(url))
-            .size((220 * density).toInt().coerceAtLeast(1), (100 * density).toInt().coerceAtLeast(1))
+            .memoryCacheKey(com.nuvio.tv.core.image.titleLogoCacheKey(url) + if (big) "#design" else "")
+            .size(((if (big) 400 else 220) * density).toInt().coerceAtLeast(1), ((if (big) 120 else 100) * density).toInt().coerceAtLeast(1))
             .scale(Scale.FIT).crossfade(false)
     }
 }
