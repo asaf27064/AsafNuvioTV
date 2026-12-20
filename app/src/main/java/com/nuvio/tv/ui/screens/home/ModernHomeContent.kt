@@ -177,6 +177,9 @@ fun ModernHomeContent(
     trailerPreviewAudioUrls: Map<String, String> = emptyMap(),
     onNavigateToDetail: (String, String, String) -> Unit,
     onContinueWatchingClick: (ContinueWatchingItem) -> Unit,
+    onContinueWatchingDetails: (ContinueWatchingItem) -> Unit = { item ->
+        onNavigateToDetail(item.contentId(), item.contentType(), "")
+    },
     onContinueWatchingStartFromBeginning: (ContinueWatchingItem) -> Unit = {},
     onContinueWatchingPlayManually: (ContinueWatchingItem) -> Unit = {},
     showContinueWatchingManualPlayOption: Boolean = false,
@@ -185,6 +188,7 @@ fun ModernHomeContent(
     onServerArtworkWindow: (List<Pair<String, List<MetaPreview>>>) -> Unit = {},
     onRemoveContinueWatching: (String, Int?, Int?, Boolean) -> Unit,
     onHideFromComingUp: (ContinueWatchingItem) -> Unit = {},
+    onRemoveFromComingUp: (ContinueWatchingItem) -> Unit = {},
     onMarkContinueWatchingWatched: (ContinueWatchingItem) -> Unit = {},
     isCatalogItemWatched: (MetaPreview) -> Boolean = { false },
     onCatalogItemLongPress: (MetaPreview, String) -> Unit = { _, _ -> },
@@ -1363,19 +1367,23 @@ fun ModernHomeContent(
             onDismiss = { optionsItem.value = null },
             onRemove = {
                 keepFocusAfterRemoval()
-                val removed = if (comingUp) {
-                    uiState.upcomingItems.firstOrNull { it.contentId() == selectedOptionsItem.contentId() } ?: selectedOptionsItem
-                } else selectedOptionsItem
-                onRemoveContinueWatching(
-                    removed.contentId(),
-                    removed.season(),
-                    removed.episode(),
-                    removed is ContinueWatchingItem.NextUp
-                )
+                if (comingUp && !removable) {
+                    onRemoveFromComingUp(selectedOptionsItem)
+                } else {
+                    val removed = if (comingUp) {
+                        uiState.upcomingItems.firstOrNull { it.contentId() == selectedOptionsItem.contentId() } ?: selectedOptionsItem
+                    } else selectedOptionsItem
+                    onRemoveContinueWatching(
+                        removed.contentId(),
+                        removed.season(),
+                        removed.episode(),
+                        removed is ContinueWatchingItem.NextUp
+                    )
+                }
                 optionsItem.value = null
             },
             onDetails = {
-                onNavigateToDetail(selectedOptionsItem.contentId(), selectedOptionsItem.contentType(), "")
+                onContinueWatchingDetails(selectedOptionsItem)
                 optionsItem.value = null
             },
             onStartFromBeginning = {
@@ -1383,7 +1391,7 @@ fun ModernHomeContent(
                 optionsItem.value = null
             },
             showPlayManually = showContinueWatchingManualPlayOption && !comingUp,
-            showRemove = removable,
+            showRemove = true,
             onPlayManually = {
                 onContinueWatchingPlayManually(selectedOptionsItem)
                 optionsItem.value = null

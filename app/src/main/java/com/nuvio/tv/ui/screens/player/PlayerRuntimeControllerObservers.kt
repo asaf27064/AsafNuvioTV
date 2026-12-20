@@ -153,6 +153,7 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
         if (!addonSubtitlesEnabled &&
             playerSettingsDataStore.playerSettings.firstOrNull()?.addonSubtitlesEnabled != true
         ) {
+            playbackAnalyticsDiagnostics.recordRawEventLine(com.nuvio.tv.data.repository.AddonSubtitleTrace.off())
             publishStreamSidecarSubtitlesWithoutAddonFetch()
             return@launch
         }
@@ -175,6 +176,7 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
                     _uiState.update { it.copy(addonSubtitles = currentList) }
                 }
             ))
+            recordAddonSubtitleTrace()
             com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback.offerSubtitles(this@fetchAddonSubtitles, subtitles)
             val visibleSubtitles = filterToVisibleAddonSubtitles(subtitles)
             Log.d(PlayerRuntimeController.TAG, "fetchAddonSubtitles done: ${subtitles.size} subs, visible=${visibleSubtitles.size}, persistedPref=${persistedTrackPreference?.subtitle?.javaClass?.simpleName}")
@@ -201,6 +203,7 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
             )
             tryAutoSelectPreferredSubtitleFromAvailableTracks()
         } catch (e: Exception) {
+            recordAddonSubtitleTrace()
             // AsafNuvio: a failed ask after a rebuild of the same file still has the rows it had.
             val carried = withCarriedSubtitles(emptyList())
             _uiState.update {
@@ -216,6 +219,10 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
             }
         }
     }
+}
+
+internal fun PlayerRuntimeController.recordAddonSubtitleTrace() {
+    com.nuvio.tv.data.repository.AddonSubtitleTrace.drain().forEach(playbackAnalyticsDiagnostics::recordRawEventLine)
 }
 
 // An addon subtitle that can neither be drawn on top of the video nor switched to
@@ -292,6 +299,7 @@ internal fun PlayerRuntimeController.refreshSubtitlesForCurrentEpisode() {
     pendingAddonSubtitleTrackId = null
     pendingAudioSelectionAfterSubtitleRefresh = null
     resetSubtitleAutoSyncState()
+    invalidateAutomaticSubtitleSyncPlayback() // AutoSync hook
     attachedAddonSubtitleKeys = emptySet()
     stopSidecarAddonSubtitle(clearView = true)
     _uiState.update {
