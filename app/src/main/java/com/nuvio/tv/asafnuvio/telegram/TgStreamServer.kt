@@ -55,6 +55,9 @@ object TgStreamServer {
     @Volatile private var lastTidy = 0L
     @Volatile private var idleTidy: ScheduledFuture<*>? = null
     @Volatile private var lastRead = 0L
+    @Volatile private var lastFileId = 0
+    /** The readers of each file that are still open (see [pump]). */
+    private val liveReaders = ConcurrentHashMap<Int, MutableSet<Int>>()
 
     /** Wakes readers waiting for bytes when TDLib reports progress. */
     internal fun onFileUpdate(file: JsonObject) {
@@ -62,7 +65,10 @@ object TgStreamServer {
         signals[id]?.let { lock -> synchronized(lock) { lock.notifyAll() } }
     }
 
-    /** The player's address for a Telegram file. */
+    /** Whether [url] is one of this server's addresses (the player streams those over a single connection). */
+    fun isTelegramUrl(url: String): Boolean =
+        url.startsWith("http://127.0.0.1:") && url.indexOf("/tg/", startIndex = 17) in 17..30
+
     /** A live broadcast (a group call's stream) as a live HLS list, see [TgLive]. */
     fun liveUrlFor(context: Context, groupCallId: Int): String {
         val port = ensureStarted(context)
@@ -116,7 +122,12 @@ object TgStreamServer {
         socket = server
         Thread({
             while (!server.isClosed) {
-                val client = try { server.accept() } catch (e: IOException) { break }
+                val client = try { server.accept() } catch (e: IOException) {
+                    // A dead socket must not stay the answer of ensureStarted: the next address starts a new one.
+                    runCatching { server.close() }
+                    synchronized(this) { if (socket === server) socket = null }
+                    break
+                }
                 workers.execute { handle(client) }
             }
         }, "tg-stream-accept").apply { isDaemon = true; start() }
@@ -207,9 +218,15 @@ object TgStreamServer {
         out.flush()
         if (headOnly) return
 
-        beginReading(fileId, chatId)
+        val onDisk = (info["local"]?.jsonObject?.get("downloaded_size").str()?.toLongOrNull() ?: 0L) > 0L
+        beginReading(fileId, chatId, onDisk)
         try {
             pump(fileId, start, end, out)
+        } catch (e: IOException) {
+            throw e
+        } catch (t: Throwable) {
+            // The headers are out: an error page now would reach the player as video bytes. Just close.
+            Log.w(TAG, "stream failed: ${t.javaClass.simpleName}")
         } finally {
             endReading(fileId)
         }
@@ -292,11 +309,24 @@ object TgStreamServer {
     private fun pump(fileId: Int, start: Long, end: Long, out: OutputStream) {
         val lock = signals.getOrPut(fileId) { Object() }
         val gen = generations.getOrPut(fileId) { AtomicInteger() }.incrementAndGet()
+        val live = liveReaders.getOrPut(fileId) { ConcurrentHashMap.newKeySet() }
+        live.add(gen)
         var file = download(fileId, start)
         var pos = start
         var raf: RandomAccessFile? = null
         val buffer = ByteArray(CHUNK)
-        var waitedMs = 0L
+        // Real time (2026-12-21): progress updates wake the wait early, so counting wake-ups ended a "60 s" wait
+        // in far less.
+        var waitingSince = 0L
+        var lastAsk = 0L
+        fun waitForBytes(askAgain: Boolean) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (waitingSince == 0L) { waitingSince = now; lastAsk = now }
+            if (now - waitingSince >= STALL_LIMIT_MS) throw IOException("Telegram download stalled")
+            // TDLib may have moved to another reader's offset or stopped: ask again for ours.
+            if (askAgain && now - lastAsk >= 4_000L) { file = download(fileId, pos); lastAsk = now }
+            synchronized(lock) { lock.wait(WAIT_STEP_MS) }
+        }
         try {
             while (pos <= end) {
                 val ready = runBlocking {
@@ -305,17 +335,13 @@ object TgStreamServer {
                     })
                 }.long("size")
                 if (ready <= 0) {
-                    // A newer reader (the player seeked and opened another connection): this one's player is gone, and
-                    // asking TDLib for this offset again would pull the download away from the new one (2026-12-09).
-                    if (generations[fileId]?.get() != gen) throw IOException("a newer reader took over")
-                    if (waitedMs >= STALL_LIMIT_MS) throw IOException("Telegram download stalled")
-                    // TDLib may have moved to another reader's offset or stopped: ask again for ours.
-                    if (waitedMs > 0 && waitedMs % 4_000 < WAIT_STEP_MS) file = download(fileId, pos)
-                    synchronized(lock) { lock.wait(WAIT_STEP_MS) }
-                    waitedMs += WAIT_STEP_MS
+                    // A newer reader that is still open (the player seeked and opened another connection): this one's
+                    // player is gone, and asking TDLib for this offset again would pull the download away from it
+                    // (2026-12-09). One that already closed (a short probe) does not count.
+                    if (live.any { it > gen }) throw IOException("a newer reader took over")
+                    waitForBytes(askAgain = true)
                     continue
                 }
-                waitedMs = 0
                 var reader = raf
                 if (reader == null) {
                     var path = file.localPath()
@@ -323,20 +349,34 @@ object TgStreamServer {
                         file = runBlocking { TdClient.request(buildJsonObject { put("@type", "getFile"); put("file_id", fileId) }) }
                         path = file.localPath()
                     }
-                    if (path.isEmpty()) { synchronized(lock) { lock.wait(WAIT_STEP_MS) }; continue }
-                    reader = RandomAccessFile(File(path), "r")
+                    reader = if (path.isEmpty()) null else runCatching { RandomAccessFile(File(path), "r") }.getOrNull()
+                    if (reader == null) {
+                        // Not on disk where TDLib said (moved when it finished, or tidied): ask again for where it is.
+                        file = runBlocking { TdClient.request(buildJsonObject { put("@type", "getFile"); put("file_id", fileId) }) }
+                        waitForBytes(askAgain = false)
+                        continue
+                    }
                     raf = reader
                 }
                 val want = minOf(ready, end - pos + 1, CHUNK.toLong()).toInt()
                 reader.seek(pos)
                 val n = reader.read(buffer, 0, want)
-                if (n <= 0) { synchronized(lock) { lock.wait(WAIT_STEP_MS) }; continue }
+                if (n <= 0) {
+                    // The open file is not the one TDLib is writing any more (replaced or re-downloaded): open it again.
+                    runCatching { reader.close() }
+                    raf = null
+                    file = runBlocking { TdClient.request(buildJsonObject { put("@type", "getFile"); put("file_id", fileId) }) }
+                    waitForBytes(askAgain = false)
+                    continue
+                }
+                waitingSince = 0L
                 out.write(buffer, 0, n)
                 out.flush()
                 pos += n
             }
             out.flush()
         } finally {
+            live.remove(gen)
             runCatching { raf?.close() }
         }
     }
@@ -357,14 +397,18 @@ object TgStreamServer {
      * A new viewing (nothing read for [IDLE_TIDY_MS], say the app was closed before its idle tidy) tidies too, sparing
      * the chat of the film about to play, so that film cannot be the one removed.
      */
-    private fun beginReading(fileId: Int, chatId: Long) {
+    private fun beginReading(fileId: Int, chatId: Long, onDisk: Boolean) {
         idleCancels.remove(fileId)?.cancel(false)
         idleTidy?.cancel(false); idleTidy = null
         val now = System.currentTimeMillis()
         val fresh = readers.values.all { it.get() <= 0 } && now - lastRead > IDLE_TIDY_MS
+        val newFile = fileId != lastFileId
+        lastFileId = fileId
         lastRead = now
         readers.getOrPut(fileId) { AtomicInteger() }.incrementAndGet()
-        if (fresh && chatId != 0L) tidyCache(spareChat = chatId)
+        // A new film (or a new viewing) tidies too, so back-to-back films do not fill the box. The film about to play
+        // is spared by its chat when part of it is already on disk; one not downloaded yet has nothing to lose.
+        if (fresh || newFile) tidyCache(spareChat = if (onDisk) chatId else 0L)
     }
 
     /**
@@ -382,9 +426,13 @@ object TgStreamServer {
             if ((readers[fileId]?.get() ?: 0) == 0) {
                 TdClient.send(buildJsonObject { put("@type", "cancelDownloadFile"); put("file_id", fileId); put("only_if_pending", false) })
                 idleCancels.remove(fileId)
+                if (liveReaders[fileId].isNullOrEmpty()) { signals.remove(fileId); generations.remove(fileId); liveReaders.remove(fileId) }
                 if (readers.values.all { it.get() <= 0 }) {
                     idleTidy?.cancel(false)
-                    idleTidy = timer.schedule({ if (readers.values.all { it.get() <= 0 }) tidyCache() }, IDLE_TIDY_MS, TimeUnit.MILLISECONDS)
+                    // Checked again when it fires: a reader that began and ended meanwhile must not count as idle.
+                    idleTidy = timer.schedule({
+                        if (readers.values.all { it.get() <= 0 } && System.currentTimeMillis() - lastRead >= IDLE_TIDY_MS) tidyCache()
+                    }, IDLE_TIDY_MS, TimeUnit.MILLISECONDS)
                 }
             }
         }, IDLE_CANCEL_MS, TimeUnit.MILLISECONDS)

@@ -1192,14 +1192,16 @@ fun ModernHomeContent(
                 { com.nuvio.tv.asafnuvio.design.AuraRemoteHint() }
             } else if (!cinemaHome) null else {
                 {
+                    // The item the hero shows (the same clamped index the hero uses, so the two never disagree).
                     val payload = activeRowKey.value?.let { rowByKey.map[it] }?.items?.list
-                        ?.getOrNull(activeItemIndex.intValue)?.payload
+                        ?.getOrNull(clampedActiveItemIndexState.value)?.payload
+                    // Play plays only where the card itself plays (Continue watching); a catalog title or the Coming up
+                    // row opens its page, so there the billboard offers More info alone rather than a Play that is not.
+                    val comingUpRow = activeRowKey.value == MODERN_COMING_UP_ROW_KEY
                     com.nuvio.tv.asafnuvio.design.CinemaHeroButtons(
                         resume = payload is ModernPayload.ContinueWatching,
                         onPlay = when (payload) {
-                            is ModernPayload.ContinueWatching -> { { onContinueWatchingClick(payload.item) } }
-                            is ModernPayload.Catalog -> if (payload.itemId.startsWith("__placeholder_")) null
-                                else { { onNavigateToDetail(payload.itemId, payload.itemType, payload.addonBaseUrl) } }
+                            is ModernPayload.ContinueWatching -> if (comingUpRow) null else { { onContinueWatchingClick(payload.item) } }
                             else -> null
                         },
                         onInfo = when (payload) {

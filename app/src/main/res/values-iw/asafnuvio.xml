@@ -109,8 +109,8 @@
     <string name="asafnuvio_design_app">עיצוב האפליקציה</string>
     <string name="asafnuvio_design_player">עיצוב הנגן</string>
     <string name="asafnuvio_design_standard">רגיל (כמו היום)</string>
-    <string name="asafnuvio_design_cinema">קולנוע</string>
-    <string name="asafnuvio_design_aura">הילה</string>
+    <string name="asafnuvio_design_cinema">AsafFlix</string>
+    <string name="asafnuvio_design_aura">Aura</string>
     <string name="asafnuvio_cinema_title_place">שם הסדרה בנגן</string>
     <string name="asafnuvio_cinema_title_side">בצד, מעל הפס</string>
     <string name="asafnuvio_cinema_title_top">למעלה, באמצע</string>

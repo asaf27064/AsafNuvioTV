@@ -18,8 +18,13 @@ import androidx.compose.ui.Modifier
 fun rememberRegularTitleRight(): Boolean {
     val available by Designs.available.collectAsState()
     val right by Designs.regularTitleRight.collectAsState()
-    return available && right
+    return available && (right ?: rememberHebrewUi())
 }
+
+/** Whether the app speaks Hebrew now (its own language, whatever direction a screen draws in). */
+@Composable
+fun rememberHebrewUi(): Boolean =
+    androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language.let { it == "iw" || it == "he" }
 
 /** The name block's place: the right edge when [right], else as it was. */
 fun regularTitlePlace(modifier: Modifier, right: Boolean): Modifier =

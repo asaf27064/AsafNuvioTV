@@ -19,6 +19,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -46,13 +47,20 @@ class LibraryStatusAutomation @Inject constructor(
     fun start() {
         scope.launch {
             profileManager.activeProfileId
-                .flatMapLatest { profileId -> statusChanges(profileId).map { changes -> profileId to changes } }
+                .flatMapLatest { profileId ->
+                    statusChanges(profileId).map { changes -> profileId to changes }
+                        // AsafNuvio (2026-12-21): a watch-progress or watched-items read that fails is re-thrown to every
+                        // collector by design; uncaught here it ended the whole app a few seconds after launch, on every
+                        // launch. A failed read now only pauses the automatic statuses until the profile changes.
+                        .catch { error -> if (error is CancellationException) throw error
+                            Log.w(TAG, "Library status inputs failed for profile $profileId", error) }
+                }
                 .collect { (profileId, changes) ->
                     try {
                         libraryRepository.applyAutomaticStatusChanges(profileId, changes)
                     } catch (error: CancellationException) {
                         throw error
-                    } catch (error: Exception) {
+                    } catch (error: Throwable) {
                         Log.w(TAG, "Failed to update library statuses for profile $profileId", error)
                     }
                 }

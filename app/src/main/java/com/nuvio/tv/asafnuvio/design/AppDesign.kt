@@ -47,7 +47,7 @@ object Designs {
     private val chosenPlayer = MutableStateFlow(AppDesign.STANDARD)
     private val gate = MutableStateFlow(false)
     private val cinemaTitleTopFlow = MutableStateFlow(false)
-    private val regularTitleRightFlow = MutableStateFlow(false)
+    private val regularTitleRightFlow = MutableStateFlow<Boolean?>(null)
     private val effectiveApp = MutableStateFlow(AppDesign.STANDARD)
     private val effectivePlayer = MutableStateFlow(AppDesign.STANDARD)
     @Volatile private var loaded = false
@@ -61,8 +61,11 @@ object Designs {
     val chosenPlayerDesign: StateFlow<AppDesign> = chosenPlayer.asStateFlow()
     /** Cinema's player: the show's name on top in the middle (true), or on the side above the bar (false, the default). */
     val cinemaTitleTop: StateFlow<Boolean> = cinemaTitleTopFlow.asStateFlow()
-    /** The app's own player: the show's name on the right above the bar instead of the left (only where designs show). */
-    val regularTitleRight: StateFlow<Boolean> = regularTitleRightFlow.asStateFlow()
+    /**
+     * The app's own player: the show's name on the right above the bar (true) or the left (false); unset follows the
+     * language (Hebrew on the right). Only where the designs may be shown.
+     */
+    val regularTitleRight: StateFlow<Boolean?> = regularTitleRightFlow.asStateFlow()
 
     fun load(context: Context) {
         if (loaded) return
@@ -71,7 +74,7 @@ object Designs {
         chosenPlayer.value = AppDesign.of(prefs.getString(KEY_PLAYER, null))
         gate.value = BuildConfig.IS_DEBUG_BUILD || prefs.getBoolean(KEY_GATE, false)
         cinemaTitleTopFlow.value = prefs.getBoolean(KEY_CINEMA_TITLE_TOP, false)
-        regularTitleRightFlow.value = prefs.getBoolean(KEY_REGULAR_TITLE_RIGHT, false)
+        regularTitleRightFlow.value = if (prefs.contains(KEY_REGULAR_TITLE_RIGHT)) prefs.getBoolean(KEY_REGULAR_TITLE_RIGHT, false) else null
         loaded = true
         publish()
     }

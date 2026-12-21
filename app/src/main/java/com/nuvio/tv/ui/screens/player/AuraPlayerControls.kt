@@ -2,6 +2,8 @@ package com.nuvio.tv.ui.screens.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Box
@@ -94,14 +96,16 @@ internal fun AuraPlayerControls(
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
-    val (main, more) = designPlayerItems(uiState, actions, reportCodeVisible)
+    val hasTimeline = rememberDesignHasTimeline(viewModel)
+    val pauseOnTimeline = rememberPauseOnTimeline(uiState, hasTimeline)
+    val (main, more) = designPlayerItems(uiState, actions, reportCodeVisible, hasTimeline)
     val moreItem = DesignPlayerItem(V2PlayerControl.MORE, stringResource(R.string.player_more_actions_title), actions.more)
     val infoItem = DesignPlayerItem(V2PlayerControl.STATS, stringResource(R.string.asafnuvio_player_info), actions.stats)
     val buttons = main + more + moreItem + infoItem
-    DesignFocusReturn(focus, buttons, statsFocus)
+    val returnTarget = DesignFocusReturn(focus, buttons, statsFocus)
     // Nothing chosen once the controls settle (a slower box): the timeline when paused, else play.
     var controlsFocused by remember { mutableStateOf(false) }
-    DesignSettleFocus({ controlsFocused }, { !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) },
+    DesignSettleFocus({ controlsFocused }, pauseOnTimeline,
         { !(uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed) && uiState.postPlayMode !is PostPlayMode.AutoPlay },
         playFocus, progressFocus)
 
@@ -117,43 +121,44 @@ internal fun AuraPlayerControls(
         Column(
             Modifier.fillMaxWidth()
                 .onFocusChanged { controlsFocused = it.hasFocus }
-                .designControlsEntry({ !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) }, playFocus, progressFocus)
+                .designControlsEntry(pauseOnTimeline, playFocus, progressFocus, returnTarget)
                 .clip(RoundedCornerShape(22.dp)).background(AuraPanel)
                 .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(22.dp))
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp)
         ) {
+            // Live streams have no bar to seek. The times read the position on their own, so the row does not
+            // recompose with every tick.
+            if (hasTimeline) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    AuraTimes(viewModel) { position, left ->
-                        Text(position, color = Color.White.copy(alpha = .88f), fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                            modifier = Modifier.widthIn(min = 58.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Box(Modifier.weight(1f).onGloballyPositioned { c ->
-                            onSkipAnchorChanged(with(density) { (view.height - c.positionInRoot().y).toDp() } + 12.dp)
-                        }) {
-                            PlayerControlsProgressBarHost(viewModel, progressFocus,
-                                upFocusRequester = progressUpFocus ?: FocusRequester.Cancel,
-                                downFocusRequester = playFocus, onFocused = actions.interaction, onClick = actions.playPause)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Text(left, color = Color.White.copy(alpha = .88f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    AuraTime(viewModel, remaining = false, Modifier.widthIn(min = 58.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Box(Modifier.weight(1f).onGloballyPositioned { c ->
+                        onSkipAnchorChanged(with(density) { (view.height - c.positionInRoot().y).toDp() } + 12.dp)
+                    }) {
+                        PlayerControlsProgressBarHost(viewModel, progressFocus,
+                            upFocusRequester = progressUpFocus ?: FocusRequester.Cancel,
+                            downFocusRequester = playFocus, onFocused = actions.interaction, onClick = actions.playPause)
                     }
+                    Spacer(Modifier.width(12.dp))
+                    AuraTime(viewModel, remaining = true)
                 }
             }
             Spacer(Modifier.height(10.dp))
+            }
             // The play buttons on the left in every language, under the bar's start; who and the chips keep the
             // language's order.
             val textDirection = LocalLayoutDirection.current
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AuraRound(Icons.Default.Replay10, stringResource(R.string.asafnuvio_player_back10),
-                            focus.target(V2PlayerControl.RESTART), progressFocus, actions, actions.seekBack)
+                        if (hasTimeline) AuraRound(Icons.Default.Replay10, stringResource(R.string.asafnuvio_player_back10),
+                            null, progressFocus, actions, actions.seekBack)
                         val canPause = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent
                         AuraRound(if (canPause) Icons.Default.Pause else Icons.Default.PlayArrow,
                             stringResource(if (canPause) R.string.player_pill_pause else R.string.player_pill_play),
                             playFocus, progressFocus, actions, actions.playPause, big = true)
-                        AuraRound(Icons.Default.Forward10, stringResource(R.string.asafnuvio_player_fwd10),
+                        if (hasTimeline) AuraRound(Icons.Default.Forward10, stringResource(R.string.asafnuvio_player_fwd10),
                             null, progressFocus, actions, actions.seekForward)
                         if (uiState.nextEpisode?.hasAired == true &&
                             (uiState.postPlayMode as? PostPlayMode.AutoPlay)?.let { !it.searching && it.countdownSec == null } != false) {
@@ -162,20 +167,22 @@ internal fun AuraPlayerControls(
                         }
                     }
                 Spacer(Modifier.width(16.dp))
+                // What is chosen now, and the rest: at the far edge, scrolling rather than squeezing when there are many.
+                Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) {
                 CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
-                Spacer(Modifier.weight(1f))
-                Spacer(Modifier.width(12.dp))
-                // What is chosen now, and the rest.
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    buttons.forEach { item ->
+                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Keyed by id: More opening adds chips before it, and focus must stay on the same chip.
+                    buttons.forEach { item -> androidx.compose.runtime.key(item.id) {
                         val requester = if (item.id == V2PlayerControl.STATS) statsFocus else focus.target(item.id)
                         val worded = !uiState.showMoreDialog && item.id in AURA_WORDED
-                        AuraChip(cinemaIcon(item.id), item.label, if (worded) (item.value ?: item.label) else null,
+                        AuraChip(item.icon ?: cinemaIcon(item.id), item.label, if (worded) (item.value ?: item.label) else null,
                             requester, progressFocus, actions, enabled = item.enabled) {
                             if (item.panel) focus.pendingReturn = item.id
                             item.action()
                         }
-                    }
+                    } }
+                }
                 }
                 }
             }
@@ -208,14 +215,13 @@ private fun AuraTitle(uiState: PlayerUiState, modifier: Modifier) {
 
 private val AURA_WORDED = setOf(V2PlayerControl.SUBTITLES, V2PlayerControl.AUDIO)
 
+/** The position, or the time left, read here alone so only this text redraws as the film plays. */
 @Composable
-private fun AuraTimes(viewModel: PlayerViewModel, content: @Composable androidx.compose.foundation.layout.RowScope.(String, String) -> Unit) {
+private fun AuraTime(viewModel: PlayerViewModel, remaining: Boolean, modifier: Modifier = Modifier) {
     val timeline by viewModel.playbackTimeline.collectAsState()
     val shown = if (ScrubGlide.active) ScrubGlide.positionMs else timeline.currentPosition
-    val left = (timeline.duration - shown).coerceAtLeast(0L)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        content(formatSeekTime(shown), "-" + formatSeekTime(left))
-    }
+    val text = if (remaining) "-" + formatSeekTime((timeline.duration - shown).coerceAtLeast(0L)) else formatSeekTime(shown)
+    Text(text, color = Color.White.copy(alpha = .88f), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = modifier)
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)

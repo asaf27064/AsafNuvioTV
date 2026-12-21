@@ -1,6 +1,8 @@
 package com.nuvio.tv.ui.screens.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Box
@@ -99,14 +101,16 @@ internal fun CinemaPlayerControls(
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
-    val (main, more) = designPlayerItems(uiState, actions, reportCodeVisible)
+    val hasTimeline = rememberDesignHasTimeline(viewModel)
+    val pauseOnTimeline = rememberPauseOnTimeline(uiState, hasTimeline)
+    val (main, more) = designPlayerItems(uiState, actions, reportCodeVisible, hasTimeline)
     val moreItem = DesignPlayerItem(V2PlayerControl.MORE, stringResource(R.string.player_more_actions_title), actions.more)
     val infoItem = DesignPlayerItem(V2PlayerControl.STATS, stringResource(R.string.asafnuvio_player_info), actions.stats)
     val buttons = main + more + moreItem + infoItem
-    DesignFocusReturn(focus, buttons, statsFocus)
+    val returnTarget = DesignFocusReturn(focus, buttons, statsFocus)
     // Nothing chosen once the controls settle (a slower box): the timeline when paused, else play.
     var controlsFocused by remember { mutableStateOf(false) }
-    DesignSettleFocus({ controlsFocused }, { !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) },
+    DesignSettleFocus({ controlsFocused }, pauseOnTimeline,
         { !(uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed) && uiState.postPlayMode !is PostPlayMode.AutoPlay },
         playFocus, progressFocus)
 
@@ -124,11 +128,11 @@ internal fun CinemaPlayerControls(
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 40.dp, end = 40.dp, bottom = 22.dp)
             .onFocusChanged { controlsFocused = it.hasFocus }
-                .designControlsEntry({ !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) }, playFocus, progressFocus)) {
+                .designControlsEntry(pauseOnTimeline, playFocus, progressFocus, returnTarget)) {
             if (!titleTop && uiState.activeSkipInterval == null) CinemaTitleBlock(uiState, playerBadges, centred = false,
                 modifier = Modifier.padding(bottom = 14.dp).hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged))
-            // Time runs left to right in every language, like the remote's arrows.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            // Time runs left to right in every language, like the remote's arrows. Live streams have no bar to seek.
+            if (hasTimeline) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).onGloballyPositioned { c ->
                         onSkipAnchorChanged(with(density) { (view.height - c.positionInRoot().y).toDp() } + 12.dp)
@@ -152,28 +156,36 @@ internal fun CinemaPlayerControls(
                         CinemaRoundButton(if (canPause) Icons.Default.Pause else Icons.Default.PlayArrow,
                             stringResource(if (canPause) R.string.player_pill_pause else R.string.player_pill_play),
                             playFocus, progressFocus, actions, actions.playPause, big = true)
-                        CinemaRoundButton(Icons.Default.Replay10, stringResource(R.string.asafnuvio_player_back10),
-                            focus.target(V2PlayerControl.RESTART), progressFocus, actions, actions.seekBack)
-                        CinemaRoundButton(Icons.Default.Forward10, stringResource(R.string.asafnuvio_player_fwd10),
-                            null, progressFocus, actions, actions.seekForward)
+                        if (hasTimeline) {
+                            CinemaRoundButton(Icons.Default.Replay10, stringResource(R.string.asafnuvio_player_back10),
+                                null, progressFocus, actions, actions.seekBack)
+                            CinemaRoundButton(Icons.Default.Forward10, stringResource(R.string.asafnuvio_player_fwd10),
+                                null, progressFocus, actions, actions.seekForward)
+                        }
                     }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(16.dp))
+                // The worded buttons fill the rest at the far edge; with many buttons (or a large UI scale) they scroll
+                // rather than squeeze, and focus brings the hidden ones into view.
+                Box(Modifier.weight(1f), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) {
                 CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (uiState.nextEpisode?.hasAired == true &&
                         (uiState.postPlayMode as? PostPlayMode.AutoPlay)?.let { !it.searching && it.countdownSec == null } != false) {
                         CinemaWordButton(Icons.Default.SkipNext, stringResource(R.string.player_pill_next_episode), null,
                             progressFocus, actions, actions.playNext)
                     }
-                    buttons.forEach { item ->
+                    // Keyed by id: More opening adds buttons before it, and focus must stay on the same button.
+                    buttons.forEach { item -> androidx.compose.runtime.key(item.id) {
                         val requester = if (item.id == V2PlayerControl.STATS) statsFocus else focus.target(item.id)
                         // Worded: the everyday four; the rest are icons, and all are icons while More is open.
                         val iconOnly = uiState.showMoreDialog || item.id !in CINEMA_WORDED
-                        CinemaWordButton(cinemaIcon(item.id), item.label, requester, progressFocus, actions, {
+                        CinemaWordButton(item.icon ?: cinemaIcon(item.id), item.label, requester, progressFocus, actions, {
                             if (item.panel) focus.pendingReturn = item.id
                             item.action()
                         }, iconOnly = iconOnly, enabled = item.enabled)
-                    }
+                    } }
+                }
                 }
                 }
             }

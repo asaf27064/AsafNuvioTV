@@ -39,9 +39,10 @@ internal fun DesignChoiceRows() {
     )
     if (player == AppDesign.STANDARD) {
         val titleRight by Designs.regularTitleRight.collectAsState()
+        val hebrew = rememberHebrewUi()
         V2ChoiceRow(
             title = stringResource(R.string.asafnuvio_cinema_title_place),
-            selected = titleRight,
+            selected = titleRight ?: hebrew,
             options = listOf(
                 false to stringResource(R.string.asafnuvio_regular_title_left),
                 true to stringResource(R.string.asafnuvio_regular_title_right)

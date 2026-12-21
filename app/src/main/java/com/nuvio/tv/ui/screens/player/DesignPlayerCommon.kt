@@ -1,6 +1,13 @@
 package com.nuvio.tv.ui.screens.player
 
 import android.view.KeyEvent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -30,7 +37,9 @@ internal data class DesignPlayerItem(
     val panel: Boolean = false,
     val enabled: Boolean = true,
     /** What is chosen now (Aura shows it on the button: the audio or subtitle language). */
-    val value: String? = null
+    val value: String? = null,
+    /** Its own icon, for a button without a control id of its own (watch party). */
+    val icon: androidx.compose.ui.graphics.vector.ImageVector? = null
 )
 
 /** A language code as the viewer's own word for it ("heb" -> "עברית" / "Hebrew"); the code itself when unknown. */
@@ -94,12 +103,16 @@ internal fun Modifier.designPlayerKeys(requester: FocusRequester?, progress: Foc
 @Composable
 internal fun DesignSettleFocus(controlsFocused: () -> Boolean, paused: () -> Boolean, allowed: () -> Boolean,
     playFocus: FocusRequester, progressFocus: FocusRequester) {
+    // The newest answers, not the ones from when the controls appeared (the next-episode card can come meanwhile).
+    val focusedNow by androidx.compose.runtime.rememberUpdatedState(controlsFocused)
+    val pausedNow by androidx.compose.runtime.rememberUpdatedState(paused)
+    val allowedNow by androidx.compose.runtime.rememberUpdatedState(allowed)
     LaunchedEffect(Unit) {
         repeat(4) {
             kotlinx.coroutines.delay(if (it == 0) 420L else 160L)
             // Skip intro and the next-episode card keep the focus they take.
-            if (controlsFocused() || !allowed()) return@LaunchedEffect
-            val target = if (paused()) progressFocus else playFocus
+            if (focusedNow() || !allowedNow()) return@LaunchedEffect
+            val target = if (pausedNow()) progressFocus else playFocus
             if (!runCatching { target.requestFocus() }.getOrDefault(false)) runCatching { playFocus.requestFocus() }
         }
     }
@@ -107,15 +120,57 @@ internal fun DesignSettleFocus(controlsFocused: () -> Boolean, paused: () -> Boo
 
 /** Focus that comes into the controls from outside (the system's own pick) lands on the timeline when paused, else play. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-internal fun Modifier.designControlsEntry(paused: () -> Boolean, playFocus: FocusRequester, progressFocus: FocusRequester): Modifier =
+internal fun Modifier.designControlsEntry(paused: () -> Boolean, playFocus: FocusRequester, progressFocus: FocusRequester,
+    returnTarget: FocusRequester? = null): Modifier =
     focusProperties {
         @Suppress("DEPRECATION")
-        enter = { if (paused()) progressFocus else playFocus }
+        enter = { returnTarget ?: if (paused()) progressFocus else playFocus }
     }.then(Modifier.focusGroup())
+
+/**
+ * Whether a pause lands on the timeline, as in the app's own player (PauseOnTimeline): paused, with a timeline, and
+ * with seek thumbnails on; otherwise play is the place.
+ */
+@Composable
+internal fun rememberPauseOnTimeline(uiState: PlayerUiState, hasTimeline: Boolean): () -> Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val thumbs = androidx.compose.runtime.remember { com.nuvio.tv.core.player.thumbnail.SeekThumbnailPreferences.enabledFlow(context) }
+        .collectAsState(initial = false)
+    val state = androidx.compose.runtime.rememberUpdatedState(uiState)
+    val timeline = androidx.compose.runtime.rememberUpdatedState(hasTimeline)
+    return androidx.compose.runtime.remember {
+        { timeline.value && thumbs.value && !(state.value.isPlaying || state.value.isExoBufferingWithPlayIntent) }
+    }
+}
+
+/** Whether the stream has a timeline to seek (not live, length known); changes rarely, so this does not tick. */
+@Composable
+internal fun rememberDesignHasTimeline(viewModel: PlayerViewModel): Boolean {
+    val flow = androidx.compose.runtime.remember(viewModel) {
+        viewModel.playbackTimeline.map { !it.isLive && it.duration > 0L }.distinctUntilChanged()
+    }
+    return flow.collectAsState(initial = true).value
+}
 
 /** Focus comes back to the button whose panel was open, as in the app's own player. */
 @Composable
-internal fun DesignFocusReturn(focus: V2PlayerFocusState, items: List<DesignPlayerItem>, statsFocus: FocusRequester) {
+internal fun DesignFocusReturn(focus: V2PlayerFocusState, items: List<DesignPlayerItem>, statsFocus: FocusRequester): FocusRequester? {
+    // The controls are drawn afresh when a panel closes; the button that opened it is known at that moment (the screen
+    // clears it a little later), so it is kept here. Focus cannot be placed while the panel is still leaving, so the
+    // button is also where focus goes when it next enters the controls (designControlsEntry), and it is asked for a few
+    // times until the screen can take it.
+    val returnTo = androidx.compose.runtime.remember { focus.pendingReturn }
+    val returnTarget = returnTo?.let { if (it == V2PlayerControl.STATS) statsFocus else focus.target(it) }
+    LaunchedEffect(Unit) {
+        val target = returnTarget ?: return@LaunchedEffect
+        // After the key that closed the panel is released (as the screen waits too): taken earlier, that key's release
+        // reaches the controls as Back and hides them.
+        kotlinx.coroutines.delay(300)
+        repeat(30) {
+            withFrameNanos { }
+            if (runCatching { target.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        }
+    }
     val requested = focus.requestedControl
     LaunchedEffect(requested, items.map { it.id }) {
         val item = items.firstOrNull { it.id == requested } ?: return@LaunchedEffect
@@ -125,6 +180,7 @@ internal fun DesignFocusReturn(focus: V2PlayerFocusState, items: List<DesignPlay
             if (runCatching { target.requestFocus() }.getOrDefault(false)) focus.requestedControl = null
         }
     }
+    return returnTarget
 }
 
 /** The buttons both designs offer, in the order they show them; the More items join while More is open. */
@@ -132,7 +188,8 @@ internal fun DesignFocusReturn(focus: V2PlayerFocusState, items: List<DesignPlay
 internal fun designPlayerItems(
     uiState: PlayerUiState,
     actions: com.nuvio.tv.ui.v2.player.V2PlayerActions,
-    reportCodeVisible: Boolean
+    reportCodeVisible: Boolean,
+    hasTimeline: Boolean = true
 ): Pair<List<DesignPlayerItem>, List<DesignPlayerItem>> {
     val main = buildList {
         if (uiState.currentSeason != null && uiState.currentEpisode != null)
@@ -150,11 +207,18 @@ internal fun designPlayerItems(
             add(DesignPlayerItem(V2PlayerControl.DISC_TITLES, stringResource(R.string.player_disc_titles), actions.discTitles))
         add(DesignPlayerItem(V2PlayerControl.SPEED, stringResource(R.string.asafnuvio_player_speed), actions.speed, panel = true))
     }
+    // The same buttons, under the same rules, as the app's own player (PlayerControlAvailability).
     val more = if (!uiState.showMoreDialog) emptyList() else buildList {
-        add(DesignPlayerItem(V2PlayerControl.ASPECT, stringResource(R.string.cd_aspect_ratio), actions.aspect))
+        if (hasTimeline) add(DesignPlayerItem(V2PlayerControl.RESTART, stringResource(R.string.player_pill_restart), actions.seekToStart,
+            icon = Icons.Default.RestartAlt))
+        val exoTunnelFitFill = uiState.tunnelingEnabled && uiState.internalPlayerEngine != com.nuvio.tv.data.local.InternalPlayerEngine.MVP_PLAYER
+        if (!uiState.tunnelingEnabled || exoTunnelFitFill)
+            add(DesignPlayerItem(V2PlayerControl.ASPECT, stringResource(R.string.cd_aspect_ratio), actions.aspect))
         if (!uiState.isServerStream) add(DesignPlayerItem(V2PlayerControl.EXTERNAL, stringResource(R.string.cd_open_external_player), actions.external))
         add(DesignPlayerItem(V2PlayerControl.ENGINE, stringResource(R.string.cd_switch_player_engine), actions.engine))
-        if (uiState.playbackIssueReportsEnabled) add(DesignPlayerItem(V2PlayerControl.REPORT,
+        add(DesignPlayerItem(V2PlayerControl.INFO, stringResource(R.string.party_title), actions.party,
+            icon = Icons.Default.Groups))
+        if (reportButtonSwitchedOn(uiState.playbackIssueReportsEnabled)) add(DesignPlayerItem(V2PlayerControl.REPORT,
             if (reportCodeVisible && uiState.playbackIssueReportId != null) uiState.playbackIssueReportId else stringResource(R.string.player_report_issue),
             actions.report, enabled = !uiState.playbackIssueReportStatus.isReportBusyOrDone))
     }

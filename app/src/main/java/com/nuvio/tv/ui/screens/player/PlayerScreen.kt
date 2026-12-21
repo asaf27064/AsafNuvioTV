@@ -272,6 +272,8 @@ fun PlayerScreen(
     com.nuvio.tv.ui.v2.components.ObsidianGlass.MarkPlayer()
     val savedUiState by viewModel.uiState.collectAsState()
     val isV2 = LocalV2Appearance.current != null
+    // AsafNuvio designs (Cinema / Aura) draw their own controls: focus comes back the V2 way, not to the button deck.
+    val designPlayerOn = com.nuvio.tv.asafnuvio.design.LocalPlayerDesign.current != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
     val uiState = remember(savedUiState, isV2) {
         savedUiState.copy(controlLayout = com.nuvio.tv.data.local.PlayerControlLayout.effective(savedUiState.controlLayout, isV2))
     }
@@ -833,12 +835,12 @@ fun PlayerScreen(
             !((isV2 || uiState.controlLayout != null) && uiState.showStreamInfoOverlay)
         ) {
             // Let the returning control deck attach after the outgoing panel fades.
-            val returning = if (isV2 && uiState.controlLayout == null) v2Focus.pendingReturn else null
-            if (returning == V2PlayerControl.SPEED) {
+            val returning = if (designPlayerOn || (isV2 && uiState.controlLayout == null)) v2Focus.pendingReturn else null
+            if (returning == V2PlayerControl.SPEED && !designPlayerOn) {
                 viewModel.onEvent(PlayerEvent.OnShowMoreDialog)
             }
             delay(250)
-            val returningLayout = uiState.controlLayout
+            val returningLayout = uiState.controlLayout.takeUnless { designPlayerOn }
             val settle = PauseOnTimeline.afterSettle(
                 pauseRequest = pauseRequest,
                 seenRequest = pauseSeen,
@@ -3798,7 +3800,8 @@ private fun PlayerControlsOverlay(
             aspect = onToggleAspectRatio, engine = requestEngineSwitch, report = onReportPlaybackIssue,
             more = onToggleMoreActions, external = onOpenInExternalPlayer, info = onShowStreamInfo,
             stats = onTogglePlaybackStats, interaction = onResetHideTimer, hide = onHideControls,
-            discTitles = onShowDiscTitles, seekBack = onSeekBackward, seekForward = onSeekForward
+            discTitles = onShowDiscTitles, seekBack = onSeekBackward, seekForward = onSeekForward,
+            party = { viewModel.onEvent(PlayerEvent.OnShowPartyPanel) }
         )
         if (playerDesign == com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA) CinemaPlayerControls(
             uiState, viewModel, v2Focus, playPauseFocusRequester, progressBarFocusRequester, streamInfoFocusRequester,

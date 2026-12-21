@@ -271,7 +271,7 @@ internal class PlayerMediaSourceFactory(
 
     /** Connections playback opens to [url]. */
     fun playbackConnections(url: String?): Int {
-        val mediaServer = url != null && isMediaServerUrl(url)
+        val mediaServer = url != null && (isMediaServerUrl(url) || com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(url))
         return if (usesParallelConnections(useParallelConnections, mediaServer)) parallelConnectionCount else 1
     }
 
@@ -334,7 +334,10 @@ internal class PlayerMediaSourceFactory(
         // The Usenet engine owns its own connections and read-ahead; a second layer here would make it
         // fetch articles at other positions.
         val nativeUsenet = com.nuvio.tv.core.usenet.UsenetSidecar.isSessionUrl(url)
-        val parallel = !nativeUsenet && usesParallelConnections(useParallelConnections, mediaServer)
+        // AsafNuvio: a Telegram file streams through one connection; parallel chunks pull TDLib's single download
+        // point back and forth and can starve each other (2026-12-21).
+        val parallel = !nativeUsenet && !com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(url) &&
+            usesParallelConnections(useParallelConnections, mediaServer)
         val mp4SessionMode = !nativeUsenet &&
             usesMp4Session(parallel, mediaServer, isHls || isDash, resolvedMimeType, url)
         val useChunkSessionSource = (parallel || mp4SessionMode) && !isHls && !isDash
@@ -486,7 +489,8 @@ internal class PlayerMediaSourceFactory(
         }
 
         val parallelCount =
-            if (usesParallelConnections(useParallelConnections, isMediaServerUrl(url))) parallelConnectionCount else 0
+            if (usesParallelConnections(useParallelConnections, isMediaServerUrl(url) ||
+                    com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(url))) parallelConnectionCount else 0
         PlayerMemoryReporter.logWithSnapshot(
             "PlayerMediaSource",
             "PLAYBACK_CONFIG: native=$nativeEngineEnabled " +

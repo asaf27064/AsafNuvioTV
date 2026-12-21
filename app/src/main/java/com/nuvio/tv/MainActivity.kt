@@ -781,8 +781,11 @@ open class MainActivity : ComponentActivity() {
             val appDesign by com.nuvio.tv.asafnuvio.design.Designs.app.collectAsState()
             val playerDesign by com.nuvio.tv.asafnuvio.design.Designs.player.collectAsState()
             val designUserId = (authState as? AuthState.FullAccount)?.userId
-            LaunchedEffect(designUserId) {
-                com.nuvio.tv.asafnuvio.design.Designs.refreshGate(applicationContext, designUserId)
+            // Only once the account is known: while it loads the kept answer stands (the design does not blink off at
+            // every start, and offline it stays).
+            val authKnown = authState !is AuthState.Loading
+            LaunchedEffect(designUserId, authKnown) {
+                if (authKnown) com.nuvio.tv.asafnuvio.design.Designs.refreshGate(applicationContext, designUserId)
             }
             val designOn = appDesign != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
             val device = devicePreferences?.let { d ->
