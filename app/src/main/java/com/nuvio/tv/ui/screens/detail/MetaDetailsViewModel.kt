@@ -2893,7 +2893,8 @@ class MetaDetailsViewModel @Inject constructor(
         val anchoredProgress = resolveNextToWatchLatestProgress(
             latestProgress = latestProgress,
             progressEntries = fallbackProgressMap.values,
-            isResumable = ::shouldResumeProgress
+            isResumable = ::shouldResumeProgress,
+            nextUpFromFurthestEpisode = !isRewatchMode
         )
 
         if (anchoredProgress?.season != null && anchoredProgress.episode != null) {
