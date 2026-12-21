@@ -1,5 +1,6 @@
 package com.nuvio.tv
 
+import com.nuvio.tv.asafnuvio.design.forDesign
 import androidx.compose.runtime.SideEffect
 import com.nuvio.tv.data.local.DeviceUiPreferenceStore
 import com.nuvio.tv.data.local.V2AppearancePreferenceStore
@@ -775,12 +776,24 @@ open class MainActivity : ComponentActivity() {
                 .collectAsState(initial = null)
             val appearancePreferences by remember { V2AppearancePreferenceStore.flow(applicationContext) }
                 .collectAsState(initial = null)
-            val device = devicePreferences
+            // AsafNuvio designs (Cinema / Aura): drawn over the look for as long as one is on; nothing saved is changed.
+            remember { com.nuvio.tv.asafnuvio.design.Designs.load(applicationContext) }
+            val appDesign by com.nuvio.tv.asafnuvio.design.Designs.app.collectAsState()
+            val playerDesign by com.nuvio.tv.asafnuvio.design.Designs.player.collectAsState()
+            val designUserId = (authState as? AuthState.FullAccount)?.userId
+            LaunchedEffect(designUserId) {
+                com.nuvio.tv.asafnuvio.design.Designs.refreshGate(applicationContext, designUserId)
+            }
+            val designOn = appDesign != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
+            val device = devicePreferences?.let { d ->
+                if (designOn && d.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO)
+                    d.copy(interfaceExperience = com.nuvio.tv.domain.model.InterfaceExperience.ASAFNUVIO) else d
+            }
             // Our look (AsafNuvio): V2 without the profile-entry intro.
             val appearance = appearancePreferences?.let { a ->
-                if (devicePreferences?.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.ASAFNUVIO)
+                if (device?.interfaceExperience == com.nuvio.tv.domain.model.InterfaceExperience.ASAFNUVIO)
                     a.copy(introAnimationEnabled = false, introSoundEnabled = false) else a
-            }
+            }?.forDesign(appDesign)
             val originalScale = uiScalePercent
             // Resolve the device snapshot before profile selection's first themed frame.
             if (device == null || appearance == null || originalScale == null) {
@@ -802,7 +815,9 @@ open class MainActivity : ComponentActivity() {
                 amoledSurfacesMode = mainUiPrefs.amoledSurfacesMode,
                 settingsUiStyle = mainUiPrefs.settingsUiStyle,
                 uiScalePercent = scaleDecision.percent,
-                presentation = ResolvedAppearance(device, appearance, scaleDecision, qualityDecision, playbackUiActive)
+                presentation = ResolvedAppearance(device, appearance, scaleDecision, qualityDecision, playbackUiActive),
+                design = appDesign,
+                playerDesign = playerDesign
             ) {
                 SideEffect {
                     com.nuvio.tv.ui.util.RecompositionHighlighterFlag.enabled =

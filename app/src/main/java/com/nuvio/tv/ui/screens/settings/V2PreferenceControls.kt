@@ -69,6 +69,7 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                 if (value == InterfaceExperience.ASAFNUVIO) com.nuvio.tv.asafnuvio.AsafNuvioLook.apply(context)
             }
         )
+        com.nuvio.tv.asafnuvio.design.DesignChoiceRows()
         if (appearance != null) {
             // Our look has no intro, so its switches only show for V2.
             if (device.interfaceExperience != InterfaceExperience.ASAFNUVIO) SettingsToggleRow(

@@ -104,4 +104,18 @@
     <string name="asafnuvio_library_look_posters_full">פוסטרים עם שם מלא</string>
     <string name="asafnuvio_library_look_posters">פוסטרים</string>
     <string name="asafnuvio_library_look_list">רשימה</string>
+    <!-- Designs: Cinema and Aura (2026-12-20) -->
+    <string name="asafnuvio_design_title">עיצובים (בבדיקה)</string>
+    <string name="asafnuvio_design_app">עיצוב האפליקציה</string>
+    <string name="asafnuvio_design_player">עיצוב הנגן</string>
+    <string name="asafnuvio_design_standard">AsafNuvio (כמו היום)</string>
+    <string name="asafnuvio_design_cinema">קולנוע</string>
+    <string name="asafnuvio_design_aura">הילה</string>
+    <string name="asafnuvio_player_audio">שמע</string>
+    <string name="asafnuvio_player_subs">כתוביות</string>
+    <string name="asafnuvio_player_subs_off">כבויות</string>
+    <string name="asafnuvio_player_speed">מהירות</string>
+    <string name="asafnuvio_player_back10">10 שניות אחורה</string>
+    <string name="asafnuvio_player_fwd10">10 שניות קדימה</string>
+    <string name="asafnuvio_player_info">מידע</string>
 </resources>

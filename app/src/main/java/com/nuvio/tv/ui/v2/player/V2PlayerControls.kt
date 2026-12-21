@@ -63,7 +63,10 @@ data class V2PlayerActions(
     val stats: () -> Unit, val interaction: () -> Unit, val hide: () -> Unit,
     val party: () -> Unit = {},
     val chapters: () -> Unit = {},
-    val discTitles: () -> Unit = {}
+    val discTitles: () -> Unit = {},
+    // AsafNuvio designs: the Cinema and Aura players have their own 10-second steps.
+    val seekBack: () -> Unit = {},
+    val seekForward: () -> Unit = {}
 )
 
 private data class Utility(val id: V2PlayerControl, val icon: ImageVector, val label: String, val action: () -> Unit, val panel: Boolean = false, val enabled: Boolean = true)

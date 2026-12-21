@@ -3788,6 +3788,27 @@ private fun PlayerControlsOverlay(
             onDismiss = { showEngineSwitchConfirm = false }
         )
     }
+    // AsafNuvio designs: the Cinema or Aura player, drawn with the same actions, focus targets and seek bar.
+    val playerDesign = com.nuvio.tv.asafnuvio.design.LocalPlayerDesign.current
+    if (playerDesign != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD) {
+        val designActions = V2PlayerActions(
+            playPause = onPlayPause, playNext = onPlayNextEpisode, seekToStart = { onSeekTo(0L) },
+            episodes = onShowEpisodesPanel, chapters = onShowChaptersPanel, sources = onShowSourcesPanel,
+            audio = onShowAudioDialog, subtitles = onShowSubtitleDialog, speed = onShowSpeedDialog,
+            aspect = onToggleAspectRatio, engine = requestEngineSwitch, report = onReportPlaybackIssue,
+            more = onToggleMoreActions, external = onOpenInExternalPlayer, info = onShowStreamInfo,
+            stats = onTogglePlaybackStats, interaction = onResetHideTimer, hide = onHideControls,
+            discTitles = onShowDiscTitles, seekBack = onSeekBackward, seekForward = onSeekForward
+        )
+        if (playerDesign == com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA) CinemaPlayerControls(
+            uiState, viewModel, v2Focus, playPauseFocusRequester, progressBarFocusRequester, streamInfoFocusRequester,
+            progressBarUpFocusRequester, reportSkipAnchor, designActions, reportCodeVisible, playerBadges, onTitleBlockChanged
+        ) else AuraPlayerControls(
+            uiState, viewModel, v2Focus, playPauseFocusRequester, progressBarFocusRequester, streamInfoFocusRequester,
+            progressBarUpFocusRequester, reportSkipAnchor, designActions, reportCodeVisible, playerBadges, onTitleBlockChanged
+        )
+        return
+    }
     uiState.controlLayout?.let { layout ->
         PlayerCustomControls(uiState, viewModel, layout, customAvailable, customFocus,
             progressBarFocusRequester, progressBarUpFocusRequester, containerFocusRequester, customHasTimeline,
@@ -4557,9 +4578,17 @@ private fun ProgressBar(
     chapterFractions: List<Float> = emptyList(),
     warming: Boolean = false
 ) {
-    val v2ProgressBrush = if (com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null) {
-        com.nuvio.tv.ui.theme.createThemeBrush(com.nuvio.tv.ui.v2.appearance.v2AccentColors())
-    } else androidx.compose.ui.graphics.SolidColor(Color.White)
+    // AsafNuvio designs: the player's design colours the played part (Cinema red, Aura blue to violet) and the marker.
+    val playerDesign = com.nuvio.tv.asafnuvio.design.LocalPlayerDesign.current
+    val v2ProgressBrush = when (playerDesign) {
+        com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA -> androidx.compose.ui.graphics.SolidColor(Color(0xFFE50914))
+        com.nuvio.tv.asafnuvio.design.AppDesign.AURA -> androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF38A8FF), Color(0xFF7B6CFF)))
+        else -> if (com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null) {
+            com.nuvio.tv.ui.theme.createThemeBrush(com.nuvio.tv.ui.v2.appearance.v2AccentColors())
+        } else androidx.compose.ui.graphics.SolidColor(Color.White)
+    }
+    val markerColor = if (playerDesign == com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA) Color(0xFFE50914) else Color.White
+    val designMarker = playerDesign != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
     val geometry = PlaybackTimelineGeometry.from(playbackPosition, currentPosition, bufferedPosition, duration)
     val progress = geometry.played
     val bufferedProgress = geometry.buffered
@@ -4724,7 +4753,8 @@ private fun ProgressBar(
         }
         }
         if (geometry.hasDuration) {
-            val markerSize = if (isFocused && !geometry.isPreviewing) 12.dp else 8.dp
+            val markerSize = if (designMarker) (if (isFocused && !geometry.isPreviewing) 18.dp else 12.dp)
+                else if (isFocused && !geometry.isPreviewing) 12.dp else 8.dp
             Box(
                 modifier = Modifier.align(Alignment.CenterStart)
                     .offset {
@@ -4735,7 +4765,7 @@ private fun ProgressBar(
                             0
                         )
                     }
-                    .size(markerSize).clip(CircleShape).background(Color.White)
+                    .size(markerSize).clip(CircleShape).background(markerColor)
             )
             if (geometry.isPreviewing) {
                 // A hollow seek cursor leaves the solid marker at actual playback.
