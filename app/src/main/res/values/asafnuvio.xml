@@ -115,6 +115,8 @@
     <string name="asafnuvio_cinema_title_place">Show name in the player</string>
     <string name="asafnuvio_cinema_title_side">On the side, above the bar</string>
     <string name="asafnuvio_cinema_title_top">On top, in the middle</string>
+    <string name="asafnuvio_regular_title_left">On the left, above the bar</string>
+    <string name="asafnuvio_regular_title_right">On the right, above the bar</string>
     <string name="asafnuvio_player_audio">Audio</string>
     <string name="asafnuvio_player_subs">Subtitles</string>
     <string name="asafnuvio_player_subs_off">Off</string>

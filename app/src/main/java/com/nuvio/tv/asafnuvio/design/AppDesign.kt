@@ -38,6 +38,7 @@ object Designs {
     private const val KEY_PLAYER = "design_player"
     private const val KEY_GATE = "design_gate"
     private const val KEY_CINEMA_TITLE_TOP = "design_cinema_title_top"
+    private const val KEY_REGULAR_TITLE_RIGHT = "design_regular_title_right"
     private const val KEY_GATE_USER = "design_gate_user"
     private const val KEY_GATE_AT = "design_gate_at"
     private const val GATE_MAX_AGE_MS = 6 * 3600_000L
@@ -46,6 +47,7 @@ object Designs {
     private val chosenPlayer = MutableStateFlow(AppDesign.STANDARD)
     private val gate = MutableStateFlow(false)
     private val cinemaTitleTopFlow = MutableStateFlow(false)
+    private val regularTitleRightFlow = MutableStateFlow(false)
     private val effectiveApp = MutableStateFlow(AppDesign.STANDARD)
     private val effectivePlayer = MutableStateFlow(AppDesign.STANDARD)
     @Volatile private var loaded = false
@@ -59,6 +61,8 @@ object Designs {
     val chosenPlayerDesign: StateFlow<AppDesign> = chosenPlayer.asStateFlow()
     /** Cinema's player: the show's name on top in the middle (true), or on the side above the bar (false, the default). */
     val cinemaTitleTop: StateFlow<Boolean> = cinemaTitleTopFlow.asStateFlow()
+    /** The app's own player: the show's name on the right above the bar instead of the left (only where designs show). */
+    val regularTitleRight: StateFlow<Boolean> = regularTitleRightFlow.asStateFlow()
 
     fun load(context: Context) {
         if (loaded) return
@@ -67,6 +71,7 @@ object Designs {
         chosenPlayer.value = AppDesign.of(prefs.getString(KEY_PLAYER, null))
         gate.value = BuildConfig.IS_DEBUG_BUILD || prefs.getBoolean(KEY_GATE, false)
         cinemaTitleTopFlow.value = prefs.getBoolean(KEY_CINEMA_TITLE_TOP, false)
+        regularTitleRightFlow.value = prefs.getBoolean(KEY_REGULAR_TITLE_RIGHT, false)
         loaded = true
         publish()
     }
@@ -89,6 +94,12 @@ object Designs {
         load(context)
         cinemaTitleTopFlow.value = top
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_CINEMA_TITLE_TOP, top).apply()
+    }
+
+    fun setRegularTitleRight(context: Context, right: Boolean) {
+        load(context)
+        regularTitleRightFlow.value = right
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_REGULAR_TITLE_RIGHT, right).apply()
     }
 
     /**

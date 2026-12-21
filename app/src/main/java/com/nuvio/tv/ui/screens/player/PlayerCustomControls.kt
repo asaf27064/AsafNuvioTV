@@ -211,16 +211,18 @@ internal fun PlayerCustomControls(
         PlayerControlChrome(v2, Modifier.align(Alignment.BottomCenter).verticalScroll(rememberScrollState()),
             gap = gap,
             title = {
-            if (state.activeSkipInterval == null) Column(Modifier.hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // AsafNuvio: the name can sit on the right (owner-only for now, Settings > Appearance).
+            val titleRight = com.nuvio.tv.asafnuvio.design.rememberRegularTitleRight()
+            if (state.activeSkipInterval == null) Column(com.nuvio.tv.asafnuvio.design.regularTitlePlace(Modifier, titleRight).hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged),
+                verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = com.nuvio.tv.asafnuvio.design.regularTitleAlignment(titleRight)) {
                 val title = state.contentName ?: state.title
                 var failed by remember(state.logo) { mutableStateOf(false) }
                 if (!state.logo.isNullOrBlank() && !failed && !com.nuvio.tv.ui.components.titlesAsText()) AsyncImage(state.logo, title,
                     Modifier.sizeIn(maxWidth = 300.dp, maxHeight = 64.dp), contentScale = ContentScale.Fit,
-                    alignment = Alignment.CenterStart, onError = { failed = true })
+                    alignment = if (titleRight) Alignment.CenterEnd else Alignment.CenterStart, onError = { failed = true })
                 else Text(title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = com.nuvio.tv.ui.components.titleStyle(MaterialTheme.typography.titleLarge))
-                PlayerSecondaryMetadata(state, chapter = rememberCurrentChapter(viewModel, state.chapters))
+                PlayerSecondaryMetadata(state, com.nuvio.tv.asafnuvio.design.regularTitleLine(titleRight), chapter = rememberCurrentChapter(viewModel, state.chapters))
                 if (playerBadges.isNotEmpty()) PlayerBadges(playerBadges)
             }
             }, timeline = {
