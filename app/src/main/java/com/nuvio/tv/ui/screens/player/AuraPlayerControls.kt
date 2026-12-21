@@ -106,12 +106,16 @@ internal fun AuraPlayerControls(
         playFocus, progressFocus)
 
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(220.dp)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .62f)))))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(320.dp)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .66f)))))
         if (playerBadges.isNotEmpty()) PlayerBadges(playerBadges, Modifier.align(Alignment.TopStart).padding(top = 24.dp, start = 40.dp))
 
+        Column(Modifier.align(Alignment.BottomCenter).padding(start = 36.dp, end = 36.dp, bottom = 22.dp).fillMaxWidth()) {
+        // The show above the panel at the start: its logo (or name) at a size that reads, and the episode under it.
+        if (uiState.activeSkipInterval == null) AuraTitle(uiState,
+            Modifier.padding(start = 10.dp, bottom = 12.dp).hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged))
         Column(
-            Modifier.align(Alignment.BottomCenter).padding(start = 36.dp, end = 36.dp, bottom = 22.dp).fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .onFocusChanged { controlsFocused = it.hasFocus }
                 .designControlsEntry({ !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) }, playFocus, progressFocus)
                 .clip(RoundedCornerShape(22.dp)).background(AuraPanel)
@@ -159,35 +163,7 @@ internal fun AuraPlayerControls(
                     }
                 Spacer(Modifier.width(16.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
-                // Who: the picture, the title, the episode; it gives up room first.
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    if (uiState.activeSkipInterval == null) Row(
-                        Modifier.hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val art = uiState.backdrop
-                        if (!art.isNullOrBlank()) {
-                            AsyncImage(art, null, Modifier.size(56.dp, 32.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
-                            Spacer(Modifier.width(10.dp))
-                        }
-                        Column {
-                            // The show's logo when it has one, else its name.
-                            val name = uiState.contentName ?: uiState.title
-                            var logoFailed by remember(uiState.logo) { mutableStateOf(false) }
-                            if (!uiState.logo.isNullOrBlank() && !logoFailed && !com.nuvio.tv.ui.components.titlesAsText()) {
-                                AsyncImage(uiState.logo, name, Modifier.sizeIn(maxWidth = 190.dp, maxHeight = 30.dp),
-                                    contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, onError = { logoFailed = true })
-                            } else Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val designation = if (uiState.currentSeason != null && uiState.currentEpisode != null)
-                                stringResource(R.string.season_episode_format, uiState.currentSeason, uiState.currentEpisode) else ""
-                            val episodeTitle = uiState.currentEpisodeTitle?.localizeEpisodeTitle(androidx.compose.ui.platform.LocalContext.current)
-                            playerSecondaryMetadata(uiState, designation, episodeTitle)?.let { line ->
-                                Text(line, color = Color.White.copy(alpha = .62f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
+                Spacer(Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 // What is chosen now, and the rest.
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -204,6 +180,28 @@ internal fun AuraPlayerControls(
                 }
             }
             }
+        }
+        }
+    }
+}
+
+/** The logo (or the name) and the episode line, drawn over the picture above the panel. */
+@Composable
+private fun AuraTitle(uiState: PlayerUiState, modifier: Modifier) {
+    Column(modifier) {
+        val name = uiState.contentName ?: uiState.title
+        var logoFailed by remember(uiState.logo) { mutableStateOf(false) }
+        if (!uiState.logo.isNullOrBlank() && !logoFailed && !com.nuvio.tv.ui.components.titlesAsText()) {
+            AsyncImage(uiState.logo, name, Modifier.sizeIn(maxWidth = 320.dp, maxHeight = 64.dp),
+                contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, onError = { logoFailed = true })
+        } else Text(name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val designation = if (uiState.currentSeason != null && uiState.currentEpisode != null)
+            stringResource(R.string.season_episode_format, uiState.currentSeason, uiState.currentEpisode) else ""
+        val episodeTitle = uiState.currentEpisodeTitle?.localizeEpisodeTitle(androidx.compose.ui.platform.LocalContext.current)
+        playerSecondaryMetadata(uiState, designation, episodeTitle)?.let { line ->
+            Text(line, color = Color.White.copy(alpha = .85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp))
         }
     }
 }
