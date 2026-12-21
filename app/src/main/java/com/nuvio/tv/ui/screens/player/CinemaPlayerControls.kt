@@ -104,6 +104,11 @@ internal fun CinemaPlayerControls(
     val infoItem = DesignPlayerItem(V2PlayerControl.STATS, stringResource(R.string.asafnuvio_player_info), actions.stats)
     val buttons = main + more + moreItem + infoItem
     DesignFocusReturn(focus, buttons, statsFocus)
+    // Nothing chosen once the controls settle (a slower box): the timeline when paused, else play.
+    var controlsFocused by remember { mutableStateOf(false) }
+    DesignSettleFocus({ controlsFocused }, { !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) },
+        { !(uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed) && uiState.postPlayMode !is PostPlayMode.AutoPlay },
+        playFocus, progressFocus)
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(150.dp)
@@ -138,7 +143,9 @@ internal fun CinemaPlayerControls(
         // The clock sits at the top end, so the badges take the top start.
         if (playerBadges.isNotEmpty()) PlayerBadges(playerBadges, Modifier.align(Alignment.TopStart).padding(top = 24.dp, start = 40.dp))
 
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 40.dp, end = 40.dp, bottom = 22.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 40.dp, end = 40.dp, bottom = 22.dp)
+            .onFocusChanged { controlsFocused = it.hasFocus }
+                .designControlsEntry({ !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) }, playFocus, progressFocus)) {
             // Time runs left to right in every language, like the remote's arrows.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

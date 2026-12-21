@@ -7,6 +7,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,6 +84,34 @@ internal fun Modifier.designPlayerKeys(requester: FocusRequester?, progress: Foc
                 true
             } else false
         }
+
+/**
+ * The controls never show with nothing chosen. The screen puts focus on the timeline (paused) or on play once the
+ * controls settle; on a slower box that request can come before the controls are there, and the next key then lands
+ * on whichever button the system picks first. If nothing here holds focus once the screen has had its turn, the
+ * timeline (paused) or play takes it.
+ */
+@Composable
+internal fun DesignSettleFocus(controlsFocused: () -> Boolean, paused: () -> Boolean, allowed: () -> Boolean,
+    playFocus: FocusRequester, progressFocus: FocusRequester) {
+    LaunchedEffect(Unit) {
+        repeat(4) {
+            kotlinx.coroutines.delay(if (it == 0) 420L else 160L)
+            // Skip intro and the next-episode card keep the focus they take.
+            if (controlsFocused() || !allowed()) return@LaunchedEffect
+            val target = if (paused()) progressFocus else playFocus
+            if (!runCatching { target.requestFocus() }.getOrDefault(false)) runCatching { playFocus.requestFocus() }
+        }
+    }
+}
+
+/** Focus that comes into the controls from outside (the system's own pick) lands on the timeline when paused, else play. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal fun Modifier.designControlsEntry(paused: () -> Boolean, playFocus: FocusRequester, progressFocus: FocusRequester): Modifier =
+    focusProperties {
+        @Suppress("DEPRECATION")
+        enter = { if (paused()) progressFocus else playFocus }
+    }.then(Modifier.focusGroup())
 
 /** Focus comes back to the button whose panel was open, as in the app's own player. */
 @Composable

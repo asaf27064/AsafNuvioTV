@@ -99,6 +99,11 @@ internal fun AuraPlayerControls(
     val infoItem = DesignPlayerItem(V2PlayerControl.STATS, stringResource(R.string.asafnuvio_player_info), actions.stats)
     val buttons = main + more + moreItem + infoItem
     DesignFocusReturn(focus, buttons, statsFocus)
+    // Nothing chosen once the controls settle (a slower box): the timeline when paused, else play.
+    var controlsFocused by remember { mutableStateOf(false) }
+    DesignSettleFocus({ controlsFocused }, { !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) },
+        { !(uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed) && uiState.postPlayMode !is PostPlayMode.AutoPlay },
+        playFocus, progressFocus)
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(220.dp)
@@ -107,6 +112,8 @@ internal fun AuraPlayerControls(
 
         Column(
             Modifier.align(Alignment.BottomCenter).padding(start = 36.dp, end = 36.dp, bottom = 22.dp).fillMaxWidth()
+                .onFocusChanged { controlsFocused = it.hasFocus }
+                .designControlsEntry({ !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) }, playFocus, progressFocus)
                 .clip(RoundedCornerShape(22.dp)).background(AuraPanel)
                 .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(22.dp))
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp)
