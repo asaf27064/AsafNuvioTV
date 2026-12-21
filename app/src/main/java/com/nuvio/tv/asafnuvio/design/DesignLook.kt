@@ -85,7 +85,7 @@ val LocalDesignLook = staticCompositionLocalOf<DesignLook?> { null }
 /** The look's knobs a design sets for as long as it is on (nothing is saved). */
 fun V2AppearancePreferences.forDesign(design: AppDesign): V2AppearancePreferences = when (design) {
     AppDesign.STANDARD -> this
-    AppDesign.CINEMA -> copy(visualStyle = VisualStyle.PURE_BLACK, navigationStyle = NavigationStyle.FLOATING_SIDEBAR,
+    AppDesign.CINEMA -> copy(visualStyle = VisualStyle.PURE_BLACK, navigationStyle = NavigationStyle.TOP_NAVIGATION,
         focusStyle = FocusStyle.OUTLINE, glintRing = null, matchAccentToGlass = false)
     AppDesign.AURA -> copy(visualStyle = VisualStyle.PURE_BLACK, navigationStyle = NavigationStyle.TOP_NAVIGATION,
         focusStyle = FocusStyle.GLOW, glintRing = GlintRing.PRISM, matchAccentToGlass = false)
