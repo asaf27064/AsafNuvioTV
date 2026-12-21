@@ -112,6 +112,9 @@
     <string name="asafnuvio_design_standard">Standard (as it is)</string>
     <string name="asafnuvio_design_cinema">Cinema</string>
     <string name="asafnuvio_design_aura">Aura</string>
+    <string name="asafnuvio_cinema_title_place">Show name in the player</string>
+    <string name="asafnuvio_cinema_title_side">On the side, above the bar</string>
+    <string name="asafnuvio_cinema_title_top">On top, in the middle</string>
     <string name="asafnuvio_player_audio">Audio</string>
     <string name="asafnuvio_player_subs">Subtitles</string>
     <string name="asafnuvio_player_subs_off">Off</string>

@@ -37,4 +37,16 @@ internal fun DesignChoiceRows() {
         options = options,
         onSelect = { Designs.setPlayer(context, it) }
     )
+    if (player == AppDesign.CINEMA) {
+        val titleTop by Designs.cinemaTitleTop.collectAsState()
+        V2ChoiceRow(
+            title = stringResource(R.string.asafnuvio_cinema_title_place),
+            selected = titleTop,
+            options = listOf(
+                false to stringResource(R.string.asafnuvio_cinema_title_side),
+                true to stringResource(R.string.asafnuvio_cinema_title_top)
+            ),
+            onSelect = { Designs.setCinemaTitleTop(context, it) }
+        )
+    }
 }

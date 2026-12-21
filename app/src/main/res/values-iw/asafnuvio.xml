@@ -111,6 +111,9 @@
     <string name="asafnuvio_design_standard">רגיל (כמו היום)</string>
     <string name="asafnuvio_design_cinema">קולנוע</string>
     <string name="asafnuvio_design_aura">הילה</string>
+    <string name="asafnuvio_cinema_title_place">שם הסדרה בנגן</string>
+    <string name="asafnuvio_cinema_title_side">בצד, מעל הפס</string>
+    <string name="asafnuvio_cinema_title_top">למעלה, באמצע</string>
     <string name="asafnuvio_player_audio">שמע</string>
     <string name="asafnuvio_player_subs">כתוביות</string>
     <string name="asafnuvio_player_subs_off">כבויות</string>

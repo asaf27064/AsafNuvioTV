@@ -113,39 +113,20 @@ internal fun CinemaPlayerControls(
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(150.dp)
             .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .78f), Color.Transparent))))
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp)
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(320.dp)
             .background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color.Black.copy(alpha = .55f), 1f to Color.Black.copy(alpha = .92f))))
 
-        // The title, centred on top: the show (or film) and, for an episode, its number and name.
-        if (uiState.activeSkipInterval == null) Column(
-            Modifier.align(Alignment.TopCenter).padding(top = 22.dp, start = 140.dp, end = 140.dp)
-                .hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // The show's logo when it has one (as on the home screen), else its name.
-            val name = uiState.contentName ?: uiState.title
-            var logoFailed by remember(uiState.logo) { mutableStateOf(false) }
-            if (!uiState.logo.isNullOrBlank() && !logoFailed && !com.nuvio.tv.ui.components.titlesAsText()) {
-                coil3.compose.AsyncImage(uiState.logo, name, Modifier.sizeIn(maxWidth = 300.dp, maxHeight = 60.dp),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.Center,
-                    onError = { logoFailed = true })
-            } else Text(name, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            // The episode (or the film's year), centred under the title.
-            val designation = if (uiState.currentSeason != null && uiState.currentEpisode != null)
-                stringResource(R.string.season_episode_format, uiState.currentSeason, uiState.currentEpisode) else ""
-            val episodeTitle = uiState.currentEpisodeTitle?.localizeEpisodeTitle(androidx.compose.ui.platform.LocalContext.current)
-            playerSecondaryMetadata(uiState, designation, episodeTitle)?.let { line ->
-                Text(line, color = Color.White.copy(alpha = .78f), fontSize = 14.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
-            }
-        }
-        // The clock sits at the top end, so the badges take the top start.
-        if (playerBadges.isNotEmpty()) PlayerBadges(playerBadges, Modifier.align(Alignment.TopStart).padding(top = 24.dp, start = 40.dp))
+        // The show's name: by default on the side above the bar (as in the app's own player), or on top in the middle.
+        val titleTop by com.nuvio.tv.asafnuvio.design.Designs.cinemaTitleTop.collectAsState()
+        if (titleTop && uiState.activeSkipInterval == null) CinemaTitleBlock(uiState, playerBadges, centred = true,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 22.dp, start = 140.dp, end = 140.dp)
+                .hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged))
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 40.dp, end = 40.dp, bottom = 22.dp)
             .onFocusChanged { controlsFocused = it.hasFocus }
                 .designControlsEntry({ !(uiState.isPlaying || uiState.isExoBufferingWithPlayIntent) }, playFocus, progressFocus)) {
+            if (!titleTop && uiState.activeSkipInterval == null) CinemaTitleBlock(uiState, playerBadges, centred = false,
+                modifier = Modifier.padding(bottom = 14.dp).hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged))
             // Time runs left to right in every language, like the remote's arrows.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -198,6 +179,33 @@ internal fun CinemaPlayerControls(
             }
             }
         }
+    }
+}
+
+/** The logo (or the name), the episode line and the badges, centred on top or at the start above the bar. */
+@Composable
+private fun CinemaTitleBlock(uiState: PlayerUiState, playerBadges: List<PlayerBadge>, centred: Boolean, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
+        val name = uiState.contentName ?: uiState.title
+        var logoFailed by remember(uiState.logo) { mutableStateOf(false) }
+        if (!uiState.logo.isNullOrBlank() && !logoFailed && !com.nuvio.tv.ui.components.titlesAsText()) {
+            coil3.compose.AsyncImage(uiState.logo, name, Modifier.sizeIn(maxWidth = 300.dp, maxHeight = 60.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                alignment = if (centred) Alignment.Center else Alignment.CenterStart,
+                onError = { logoFailed = true })
+        } else Text(name, color = Color.White, fontSize = if (centred) 19.sp else 22.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = if (centred) TextAlign.Center else TextAlign.Start)
+        // The episode (or the film's year) under the name.
+        val designation = if (uiState.currentSeason != null && uiState.currentEpisode != null)
+            stringResource(R.string.season_episode_format, uiState.currentSeason, uiState.currentEpisode) else ""
+        val episodeTitle = uiState.currentEpisodeTitle?.localizeEpisodeTitle(androidx.compose.ui.platform.LocalContext.current)
+        playerSecondaryMetadata(uiState, designation, episodeTitle)?.let { line ->
+            Text(line, color = Color.White.copy(alpha = .78f), fontSize = 14.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, textAlign = if (centred) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.padding(top = 4.dp))
+        }
+        // The badges under the name, never over it (the clock keeps the top corner).
+        if (playerBadges.isNotEmpty()) PlayerBadges(playerBadges, Modifier.padding(top = 8.dp))
     }
 }
 
