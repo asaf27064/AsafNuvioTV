@@ -90,6 +90,10 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                     } }
                 )
             }
+            // AsafNuvio: Cinema and Aura set the look, the focus and the menu themselves, so those choices hide while one is on.
+            val designOn = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
+            val playerDesignOn = com.nuvio.tv.asafnuvio.design.LocalPlayerDesign.current != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
+            if (!designOn) {
             V2ChoiceRow(
                 title = stringResource(R.string.v2_look_title),
                 selected = appearance.visualStyle,
@@ -150,6 +154,7 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                     }
                 )
             }
+            }
             V2ChoiceRow(
                 title = stringResource(R.string.v2_settings_background),
                 subtitle = stringResource(R.string.v2_page_background_help),
@@ -162,7 +167,7 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                 ),
                 onSelect = { value -> V2AppearancePreferenceStore.update(context) { it.copy(settingsBackground = value) } }
             )
-            V2ChoiceRow(
+            if (!designOn) V2ChoiceRow(
                 title = stringResource(R.string.v2_navigation_title),
                 selected = appearance.navigationStyle,
                 options = listOf(
@@ -173,7 +178,7 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                     V2AppearancePreferenceStore.update(context) { it.copy(navigationStyle = value) }
                 }
             )
-            V2ChoiceRow(
+            if (!playerDesignOn) V2ChoiceRow(
                 title = stringResource(R.string.v2_player_chrome),
                 selected = appearance.playerChromeStyle,
                 options = listOf(
