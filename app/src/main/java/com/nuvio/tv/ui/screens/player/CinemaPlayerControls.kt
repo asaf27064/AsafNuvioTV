@@ -2,6 +2,7 @@ package com.nuvio.tv.ui.screens.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -116,7 +117,14 @@ internal fun CinemaPlayerControls(
                 .hideUnderSeekThumbnails().reportControlsTitleBlock(onTitleBlockChanged),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(uiState.contentName ?: uiState.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+            // The show's logo when it has one (as on the home screen), else its name.
+            val name = uiState.contentName ?: uiState.title
+            var logoFailed by remember(uiState.logo) { mutableStateOf(false) }
+            if (!uiState.logo.isNullOrBlank() && !logoFailed && !com.nuvio.tv.ui.components.titlesAsText()) {
+                coil3.compose.AsyncImage(uiState.logo, name, Modifier.sizeIn(maxWidth = 300.dp, maxHeight = 60.dp),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.Center,
+                    onError = { logoFailed = true })
+            } else Text(name, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             // The episode (or the film's year), centred under the title.
             val designation = if (uiState.currentSeason != null && uiState.currentEpisode != null)
@@ -146,8 +154,11 @@ internal fun CinemaPlayerControls(
                 }
             }
             Spacer(Modifier.height(10.dp))
+            // Play and the jumps sit on the left in every language (under the bar's start); the worded buttons keep
+            // the language's order on the right.
+            val textDirection = LocalLayoutDirection.current
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val canPause = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent
                         CinemaRoundButton(if (canPause) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -158,8 +169,8 @@ internal fun CinemaPlayerControls(
                         CinemaRoundButton(Icons.Default.Forward10, stringResource(R.string.asafnuvio_player_fwd10),
                             null, progressFocus, actions, actions.seekForward)
                     }
-                }
                 Spacer(Modifier.weight(1f))
+                CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (uiState.nextEpisode?.hasAired == true &&
                         (uiState.postPlayMode as? PostPlayMode.AutoPlay)?.let { !it.searching && it.countdownSec == null } != false) {
@@ -176,6 +187,8 @@ internal fun CinemaPlayerControls(
                         }, iconOnly = iconOnly, enabled = item.enabled)
                     }
                 }
+                }
+            }
             }
         }
     }

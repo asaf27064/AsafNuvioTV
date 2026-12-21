@@ -3,6 +3,7 @@ package com.nuvio.tv.ui.screens.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -129,9 +130,11 @@ internal fun AuraPlayerControls(
                 }
             }
             Spacer(Modifier.height(10.dp))
+            // The play buttons on the left in every language, under the bar's start; who and the chips keep the
+            // language's order.
+            val textDirection = LocalLayoutDirection.current
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // The play buttons first, left to right in every language.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AuraRound(Icons.Default.Replay10, stringResource(R.string.asafnuvio_player_back10),
                             focus.target(V2PlayerControl.RESTART), progressFocus, actions, actions.seekBack)
@@ -147,8 +150,8 @@ internal fun AuraPlayerControls(
                                 null, progressFocus, actions, actions.playNext)
                         }
                     }
-                }
                 Spacer(Modifier.width(16.dp))
+                CompositionLocalProvider(LocalLayoutDirection provides textDirection) {
                 // Who: the picture, the title, the episode; it gives up room first.
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     if (uiState.activeSkipInterval == null) Row(
@@ -161,7 +164,13 @@ internal fun AuraPlayerControls(
                             Spacer(Modifier.width(10.dp))
                         }
                         Column {
-                            Text(uiState.contentName ?: uiState.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            // The show's logo when it has one, else its name.
+                            val name = uiState.contentName ?: uiState.title
+                            var logoFailed by remember(uiState.logo) { mutableStateOf(false) }
+                            if (!uiState.logo.isNullOrBlank() && !logoFailed && !com.nuvio.tv.ui.components.titlesAsText()) {
+                                AsyncImage(uiState.logo, name, Modifier.sizeIn(maxWidth = 190.dp, maxHeight = 30.dp),
+                                    contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, onError = { logoFailed = true })
+                            } else Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val designation = if (uiState.currentSeason != null && uiState.currentEpisode != null)
                                 stringResource(R.string.season_episode_format, uiState.currentSeason, uiState.currentEpisode) else ""
@@ -185,6 +194,8 @@ internal fun AuraPlayerControls(
                         }
                     }
                 }
+                }
+            }
             }
         }
     }
