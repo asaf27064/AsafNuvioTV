@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.home
 
+import com.nuvio.tv.asafnuvio.design.cinemaRank
 import androidx.compose.ui.unit.Constraints
 import com.nuvio.tv.ui.v2.components.v2FocusDrawsOwnEdge
 import kotlin.math.roundToInt
@@ -913,6 +914,9 @@ internal fun ModernRowSection(
     @Suppress("NAME_SHADOWING") val loadMoreRequestedTotals = loadMoreRequestedTotals.value
     @Suppress("NAME_SHADOWING") val itemFocusRequesters = itemFocusRequesters.value
     val rowKey = row.key
+    // AsafNuvio Cinema: the "Top 10" row shows posters with their rank.
+    val cinemaTop10 = com.nuvio.tv.asafnuvio.design.LocalCinemaTop10RowKey.current == row.key
+    @Suppress("NAME_SHADOWING") val useLandscapePosters = useLandscapePosters && !cinemaTop10
     val rowBlurUnwatched = if (rowKey == MODERN_COMING_UP_ROW_KEY) blurComingUpEpisodes else blurUnwatchedEpisodes
 
     // Per-row derived state: only invalidates when THIS row's focused index
@@ -971,7 +975,8 @@ internal fun ModernRowSection(
             } else Modifier
         )
     ) {
-        val rowTitle = row.title
+        val rowTitle = if (cinemaTop10) androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.asafnuvio_cinema_top10) + " · " + row.title
+            else row.title
         val rowLeadingInset = if (LocalV2Appearance.current != null) 24.dp else 52.dp
         val railHeaderModifier = remember(rowTitleBottom, rowLeadingInset) {
             Modifier
@@ -1587,9 +1592,13 @@ internal fun ModernRowSection(
                                 onExpandedCatalogFocusKeyChange = onExpandedCatalogFocusKeyChange,
                                 enrichedPreviews = enrichedPreviews,
                                 // The card is the row item itself, so its zIndex puts the focused one over its neighbours.
-                                modifier = if (placeholderFocusBlock) {
+                                modifier = (if (placeholderFocusBlock) {
                                     Modifier.focusProperties { canFocus = false }
-                                } else Modifier
+                                } else Modifier).then(
+                                    if (cinemaTop10 && index < 10 && !isPlaceholder) {
+                                        Modifier.cinemaRank(index + 1)
+                                    } else Modifier
+                                )
                             )
                         }
                     }

@@ -119,4 +119,10 @@
     <string name="asafnuvio_player_back10">Back 10 seconds</string>
     <string name="asafnuvio_player_fwd10">Forward 10 seconds</string>
     <string name="asafnuvio_player_info">Info</string>
+    <string name="asafnuvio_cinema_play">Play</string>
+    <string name="asafnuvio_cinema_resume">Resume</string>
+    <string name="asafnuvio_cinema_info">More info</string>
+    <string name="asafnuvio_cinema_top10">Top 10</string>
+    <string name="asafnuvio_aura_hint_ok">Details</string>
+    <string name="asafnuvio_aura_hint_menu">Options</string>
 </resources>

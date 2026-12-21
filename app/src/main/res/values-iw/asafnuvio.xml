@@ -118,4 +118,10 @@
     <string name="asafnuvio_player_back10">10 שניות אחורה</string>
     <string name="asafnuvio_player_fwd10">10 שניות קדימה</string>
     <string name="asafnuvio_player_info">מידע</string>
+    <string name="asafnuvio_cinema_play">ניגון</string>
+    <string name="asafnuvio_cinema_resume">המשך צפייה</string>
+    <string name="asafnuvio_cinema_info">פרטים נוספים</string>
+    <string name="asafnuvio_cinema_top10">10 המובילים</string>
+    <string name="asafnuvio_aura_hint_ok">פרטים</string>
+    <string name="asafnuvio_aura_hint_menu">אפשרויות</string>
 </resources>

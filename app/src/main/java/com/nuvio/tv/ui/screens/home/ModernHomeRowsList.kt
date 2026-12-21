@@ -500,6 +500,14 @@ internal fun ModernHomeRowsList(
     }
 
     val rowListKeys = remember(carouselRows) { HomeLazyKeys.unique("rows", carouselRows.list.map { it.key }) }
+    // AsafNuvio Cinema: the first catalog row is shown as "Top 10".
+    val cinemaDesign = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current == com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA
+    val cinemaTop10RowKey = remember(carouselRows, cinemaDesign) {
+        if (!cinemaDesign) null else carouselRows.list.firstOrNull { row ->
+            row.key != MODERN_CONTINUE_WATCHING_ROW_KEY && row.key != MODERN_UPCOMING_ROW_KEY && row.key != MODERN_COMING_UP_ROW_KEY &&
+                row.items.list.size >= 3 && row.items.list.take(3).all { it.payload is ModernPayload.Catalog }
+        }?.key
+    }
 
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides verticalRowBringIntoViewSpec,
@@ -715,7 +723,8 @@ internal fun ModernHomeRowsList(
                 HomeRowPinScope(row.key, rowIndex, rowPinGates) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.nuvio.tv.core.image.LocalHomePosterPriority provides
-                        com.nuvio.tv.core.image.HomePosterPriority(imageViewport, rowIndex)
+                        com.nuvio.tv.core.image.HomePosterPriority(imageViewport, rowIndex),
+                    com.nuvio.tv.asafnuvio.design.LocalCinemaTop10RowKey provides cinemaTop10RowKey
                 ) {
                 ModernRowSection(
                     row = row,

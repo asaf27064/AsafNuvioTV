@@ -1185,6 +1185,33 @@ fun ModernHomeContent(
                         homeRowsMoving(verticalRowListState.isScrollInProgress, verticalMoveInFlight)
                 }
             }
+            // AsafNuvio Cinema: Play and More info for the title the billboard shows (the focused card's).
+            val cinemaHome = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current == com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA
+            val auraHome = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current == com.nuvio.tv.asafnuvio.design.AppDesign.AURA
+            val cinemaHeroButtons: (@Composable () -> Unit)? = if (auraHome) {
+                { com.nuvio.tv.asafnuvio.design.AuraRemoteHint() }
+            } else if (!cinemaHome) null else {
+                {
+                    val payload = activeRowKey.value?.let { rowByKey.map[it] }?.items?.list
+                        ?.getOrNull(activeItemIndex.intValue)?.payload
+                    com.nuvio.tv.asafnuvio.design.CinemaHeroButtons(
+                        resume = payload is ModernPayload.ContinueWatching,
+                        onPlay = when (payload) {
+                            is ModernPayload.ContinueWatching -> { { onContinueWatchingClick(payload.item) } }
+                            is ModernPayload.Catalog -> if (payload.itemId.startsWith("__placeholder_")) null
+                                else { { onNavigateToDetail(payload.itemId, payload.itemType, payload.addonBaseUrl) } }
+                            else -> null
+                        },
+                        onInfo = when (payload) {
+                            is ModernPayload.ContinueWatching -> { { onContinueWatchingDetails(payload.item) } }
+                            is ModernPayload.Catalog -> if (payload.itemId.startsWith("__placeholder_")) null
+                                else { { onNavigateToDetail(payload.itemId, payload.itemType, payload.addonBaseUrl) } }
+                            is ModernPayload.CollectionFolder -> { { onNavigateToFolderDetail(payload.collectionId, payload.folderId) } }
+                            null -> null
+                        }
+                    )
+                }
+            }
             ModernHomeHero(
                 liveScene = liveHeroSceneState,
                 atmospherePaused = atmospherePaused,
@@ -1203,7 +1230,8 @@ fun ModernHomeContent(
                 trailerShowing = heroTrailerShowing,
                 descriptionMaxLines = heroDescriptionMaxLines,
                 descriptionAutoScrollEnabled = uiState.heroDescriptionAutoScrollEnabled,
-                titleModifier = heroMetadataModifier
+                titleModifier = heroMetadataModifier,
+                titleFooter = cinemaHeroButtons
             )
 
             val latestOnFocusedRowKeyChanged by rememberUpdatedState(onFocusedRowKeyChanged)
@@ -1454,7 +1482,8 @@ private fun ModernHomeHero(
     trailerShowing: () -> Boolean,
     descriptionMaxLines: Int,
     descriptionAutoScrollEnabled: Boolean,
-    titleModifier: Modifier
+    titleModifier: Modifier,
+    titleFooter: (@Composable () -> Unit)? = null
 ) {
     val preparedHeroScene = rememberPreparedHeroScene(liveScene, heroMediaWidthPx, heroMediaHeightPx)
     val heroSceneState = remember(preparedHeroScene) { { preparedHeroScene.value } }
@@ -1497,7 +1526,8 @@ private fun ModernHomeHero(
         },
         descriptionMaxLines = descriptionMaxLines,
         descriptionAutoScrollEnabled = descriptionAutoScrollEnabled,
-        modifier = titleModifier
+        modifier = titleModifier,
+        footer = titleFooter
     )
 }
 

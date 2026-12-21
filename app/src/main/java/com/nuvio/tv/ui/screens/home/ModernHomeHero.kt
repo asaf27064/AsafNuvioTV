@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -413,7 +414,9 @@ internal fun HeroTitleBlock(
     mdbListRatingOrder: List<String> = com.nuvio.tv.domain.model.MDBListSettings.DEFAULT_RATING_ORDER,
     trailerPlaying: () -> Boolean = { false },
     descriptionAutoScrollEnabled: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // AsafNuvio designs: what sits under the description (Cinema's Play and More info), or nothing.
+    footer: (@Composable () -> Unit)? = null
 ) {
     // The providers read hero state that is rewritten on every focus move, often with an equal
     // value. Deriving the pair recomposes this block only when what it shows actually changes.
@@ -446,6 +449,27 @@ internal fun HeroTitleBlock(
     val displayPreview = if (com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null) currentPreview
         else if (!isEnriching && currentPreview != null) currentPreview else stablePreview
     if (displayPreview == null) return
+    if (footer != null) {
+        Column(modifier, verticalArrangement = Arrangement.Bottom) {
+            Box(Modifier.weight(1f, fill = false), contentAlignment = Alignment.BottomStart) {
+                HeroTitleContent(
+                    preview = displayPreview,
+                    preparedLogo = logo.first,
+                    logoPending = logo.second,
+                    portraitMode = portraitMode,
+                    descriptionMaxLines = descriptionMaxLines,
+                    showImdbRatings = showImdbRatings,
+                    mdbListShowOnHero = mdbListShowOnHero,
+                    mdbListRatingOrder = mdbListRatingOrder,
+                    trailerPlaying = trailerPlaying,
+                    descriptionAutoScrollEnabled = descriptionAutoScrollEnabled
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            footer()
+        }
+        return
+    }
     
     Box(
         modifier = modifier,
@@ -597,7 +621,15 @@ private fun HeroTitleContent(
         val showImdbInPrimaryWithHighlight = showImdbRatings && reserveImdbInPrimaryWithHighlight
         val showImdbInSecondary = showImdbRatings && reserveImdbInSecondary
 
-        Row(
+        // AsafNuvio Aura: the facts as chips (kind and genre, length, year, rating).
+        if (designLook?.design == com.nuvio.tv.asafnuvio.design.AppDesign.AURA) com.nuvio.tv.asafnuvio.design.AuraMetaChips(
+            kindAndGenre = listOfNotNull(preview.contentTypeText?.takeIf { it.isNotBlank() },
+                preview.genres.firstOrNull()?.takeIf { it.isNotBlank() }?.let { com.nuvio.tv.ui.util.localizedGenreLabel(context, it) })
+                .joinToString(" · ").takeIf { it.isNotBlank() },
+            runtime = preview.runtimeText, year = preview.yearText,
+            rating = preview.imdbText?.takeIf { showImdbRatings },
+            modifier = Modifier.graphicsLayer { alpha = metaAlpha }
+        ) else Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { alpha = metaAlpha },
@@ -624,9 +656,7 @@ private fun HeroTitleContent(
                 Text(
                     text = leadingMetaText,
                     style = labelMedium,
-                    // AsafNuvio Aura: the kind and genre read in the design's light blue, above the rest.
-                    color = if (designLook?.design == com.nuvio.tv.asafnuvio.design.AppDesign.AURA) Color(0xFF6FD3FF)
-                        else NuvioTheme.colors.TextSecondary,
+                    color = NuvioTheme.colors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = if (hasTrailingMeta) {
