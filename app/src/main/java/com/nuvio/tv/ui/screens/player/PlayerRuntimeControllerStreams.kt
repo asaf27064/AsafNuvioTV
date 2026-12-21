@@ -1578,6 +1578,11 @@ internal fun PlayerRuntimeController.loadStreamsForEpisode(
         val sourceOrder = streamSourceOrder(installedAddons)
         val installedAddonNames = installedAddonOrder.toSet()
         val preferredServerNames = serverStreams.preferredSourceNames(type, video.id)
+        val preferWatchedAddon = (
+            if (hasObservedPlayerSettings) currentPlayerSettingsForReport
+            else playerSettingsDataStore.playerSettings.first()
+        ).streamAutoPlayPreferBingeGroupForNextEpisode
+        val firstAddonName = currentAddonName.takeIf { preferWatchedAddon && video.id == nextEpisodeVideo?.id }
         var debridPreparationLaunched = false
 
         // The episode list and the fallback picker search every source. Plugin-only
@@ -1599,7 +1604,9 @@ internal fun PlayerRuntimeController.loadStreamsForEpisode(
         ).collect { result ->
             when (result) {
                 is NetworkResult.Success -> {
-                    val addonStreams = StreamAutoPlaySelector.orderAddonStreams(result.data, sourceOrder, preferredServerNames)
+                    val addonStreams = StreamAutoPlaySelector.orderAddonStreams(
+                        result.data, sourceOrder, preferredServerNames, firstAddonName
+                    )
                     val allStreams = addonStreams.flattenInSearchOrder()
                     val availableAddons = addonStreams.map { it.addonName }
                     val currentFilter = _uiState.value.episodeSelectedAddonFilter?.takeIf { it in availableAddons }
@@ -2325,6 +2332,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
     }
     val nextVideo = nextEpisodeVideo ?: return
     val type = contentType ?: return
+    val wasPreloaded = nextEpisodePreloadTriggered
     nextEpisodePreloadTriggered = false
 
     // Stamps the press so the addon scrape and the bounded
@@ -2406,7 +2414,8 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                         postPlayDismissedForCurrentEpisode = true,
                     )
                 }
-                showEpisodeStreamPicker(video = nextVideo, forceRefresh = true)
+                // Keep what was preloaded instead of searching the addons a second time.
+                showEpisodeStreamPicker(video = nextVideo, forceRefresh = !wasPreloaded)
                 return@launch
             }
 

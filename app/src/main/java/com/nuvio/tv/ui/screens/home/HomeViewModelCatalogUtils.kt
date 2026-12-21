@@ -127,6 +127,10 @@ internal fun HomeViewModel.hasAnyCatalogRows(): Boolean = synchronized(catalogSt
     catalogsMap.isNotEmpty()
 }
 
+internal fun HomeViewModel.hasRenderableCatalogRows(): Boolean = synchronized(catalogStateLock) {
+    catalogsMap.values.any { it.items.isNotEmpty() }
+}
+
 internal fun HomeViewModel.isCatalogOrderEmpty(): Boolean = synchronized(catalogStateLock) {
     catalogOrder.isEmpty()
 }
@@ -382,21 +386,84 @@ internal fun HomeViewModel.isCatalogDisabled(
     type: String,
     catalogId: String,
     catalogName: String
-): Boolean {
-    if (disableCatalogKey(addonBaseUrl, type, catalogId, catalogName) in disabledHomeCatalogKeys) {
-        return true
-    }
-    // Backward compatibility with previously stored keys.
-    return catalogKey(addonId, type, catalogId) in disabledHomeCatalogKeys
-}
+): Boolean = isHomeCatalogDisabled(
+    disabledHomeCatalogKeys = disabledHomeCatalogKeys,
+    addonBaseUrl = addonBaseUrl,
+    addonId = addonId,
+    type = type,
+    catalogId = catalogId,
+    catalogName = catalogName
+)
 
 internal fun HomeViewModel.disableCatalogKey(
     addonBaseUrl: String,
     type: String,
     catalogId: String,
     catalogName: String
+): String = disableHomeCatalogKey(addonBaseUrl, type, catalogId, catalogName)
+
+internal fun disableHomeCatalogKey(
+    addonBaseUrl: String,
+    type: String,
+    catalogId: String,
+    catalogName: String
 ): String {
     return "${addonBaseUrl}_${catalogTypeKey(type)}_${catalogId}_${catalogName}"
+}
+
+internal fun isHomeCatalogDisabled(
+    disabledHomeCatalogKeys: Set<String>,
+    addonBaseUrl: String,
+    addonId: String,
+    type: String,
+    catalogId: String,
+    catalogName: String
+): Boolean {
+    if (disableHomeCatalogKey(addonBaseUrl, type, catalogId, catalogName) in disabledHomeCatalogKeys) {
+        return true
+    }
+    // Backward compatibility with previously stored keys.
+    return catalogRowLegacyKey(addonId, type, catalogId) in disabledHomeCatalogKeys
+}
+
+internal fun collectHomeCatalogsToLoad(
+    addons: List<Addon>,
+    disabledHomeCatalogKeys: Set<String>,
+    heroCatalogKeys: Set<String>
+): Pair<List<Pair<Addon, CatalogDescriptor>>, List<Pair<Addon, CatalogDescriptor>>> {
+    val catalogsToLoad = addons.flatMap { addon ->
+        addon.catalogs
+            .filterNot { catalog ->
+                !catalog.shouldShowOnHome() || isHomeCatalogDisabled(
+                    disabledHomeCatalogKeys = disabledHomeCatalogKeys,
+                    addonBaseUrl = addon.baseUrl,
+                    addonId = addon.id,
+                    type = catalog.apiType,
+                    catalogId = catalog.id,
+                    catalogName = catalog.name
+                )
+            }
+            .map { catalog -> addon to catalog }
+    }
+
+    val alreadyLoadingKeys = catalogsToLoad.map { (addon, catalog) ->
+        catalogRowLegacyKey(addonId = addon.id, type = catalog.apiType, catalogId = catalog.id)
+    }.toSet()
+
+    val heroOnlyCatalogs = if (heroCatalogKeys.isNotEmpty()) {
+        addons.flatMap { addon ->
+            addon.catalogs
+                .filter { catalog ->
+                    val key = catalogRowLegacyKey(addonId = addon.id, type = catalog.apiType, catalogId = catalog.id)
+                    key in heroCatalogKeys && key !in alreadyLoadingKeys && !catalog.isSearchOnlyCatalog()
+                }
+                .map { catalog -> addon to catalog }
+        }
+    } else {
+        emptyList()
+    }
+
+    return catalogsToLoad to heroOnlyCatalogs
 }
 
 internal fun CatalogDescriptor.shouldShowOnHome(): Boolean {
@@ -408,9 +475,11 @@ internal fun MetaPreview.hasHeroArtwork(): Boolean {
     return !background.isNullOrBlank()
 }
 
+private val CATALOG_YEAR_REGEX = Regex("\\b(19|20)\\d{2}\\b")
+
 internal fun HomeViewModel.extractYear(releaseInfo: String?): String? {
     if (releaseInfo.isNullOrBlank()) return null
-    return Regex("\\b(19|20)\\d{2}\\b").find(releaseInfo)?.value
+    return CATALOG_YEAR_REGEX.find(releaseInfo)?.value
 }
 
 private fun buildAddonKeyOwnerMap(addons: List<Addon>): Map<String, String> {

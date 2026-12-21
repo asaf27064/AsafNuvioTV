@@ -1,6 +1,8 @@
 package com.nuvio.tv.ui.screens.library
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -13,11 +15,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nuvio.tv.R
-import com.nuvio.tv.core.tracking.LOCAL_LIBRARY_LIST_KEY
+import com.nuvio.tv.core.tracking.TrackingListStatus
+import com.nuvio.tv.core.tracking.localLibraryMembership
+import com.nuvio.tv.core.tracking.localLibraryStatusTabs
 import com.nuvio.tv.core.tracking.TrackingListManagementCapabilities
 import com.nuvio.tv.domain.model.LibraryListPrivacy
 import com.nuvio.tv.domain.model.LibraryListTab
@@ -57,18 +60,27 @@ class LibraryListDialogsTest {
     }
 
     @Test
-    fun pickerMarksSavedListsAsChecked() {
-        val tabs = listOf(
-            LibraryListTab(LOCAL_LIBRARY_LIST_KEY, "Nuvio", LibraryListTab.Type.WATCHLIST),
+    fun pickerMarksTheSavedStatusAndListsAsChecked() {
+        val tabs = localLibraryStatusTabs +
             LibraryListTab("favorites", "Favorites", LibraryListTab.Type.PERSONAL, trackingProviderId = "trakt")
-        )
         composeRule.setContent {
             NuvioTheme {
-                PosterListPickerDialog("Lists", tabs, mapOf(LOCAL_LIBRARY_LIST_KEY to true, "favorites" to false), false, null, {}, {}, {})
+                PosterListPickerDialog(
+                    "Lists",
+                    tabs,
+                    localLibraryMembership(TrackingListStatus.PLAN_TO_WATCH) + ("favorites" to false),
+                    false,
+                    null,
+                    {},
+                    {},
+                    {}
+                )
             }
         }
-        composeRule.onNode(hasText("Nuvio", substring = true) and isToggleable()).assertIsOn()
+        composeRule.onNode(hasText(context.getString(R.string.library_status_plan_to_watch), substring = true) and isToggleable()).assertIsOn()
+        composeRule.onNode(hasText(context.getString(R.string.library_status_watching), substring = true) and isToggleable()).assertIsOff()
         composeRule.onNode(hasText("Favorites", substring = true) and isToggleable()).assertIsOff()
+        composeRule.onAllNodes(isToggleable()).assertCountEquals(tabs.size)
     }
 
     @Test
