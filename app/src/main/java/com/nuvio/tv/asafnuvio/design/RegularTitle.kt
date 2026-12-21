@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 
 /**
  * The app's own player (the button layout, drawn left to right in every language): whether the show's name sits on
- * the right above the bar. Only where the designs may be shown (the owner, for now); everyone else keeps the left.
+ * the right above the bar. Only where the designs may be shown (everyone since 2026-12-21, admin_settings tv_designs); elsewhere the left.
  */
 @Composable
 fun rememberRegularTitleRight(): Boolean {

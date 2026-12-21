@@ -106,23 +106,21 @@ object Designs {
     }
 
     /**
-     * Asks the site whether this account may see the designs. Signed out = no. The answer is kept, so the app opens in
+     * Asks the site whether this account may see the designs. The answer is kept, so the app opens in
      * the same design offline; it is asked again after six hours, or at once when the account changes.
      */
     suspend fun refreshGate(context: Context, nuvioUserId: String?, force: Boolean = false) {
         load(context)
         if (BuildConfig.IS_DEBUG_BUILD) return
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (nuvioUserId.isNullOrBlank()) {
-            if (gate.value) { gate.value = false; prefs.edit().putBoolean(KEY_GATE, false).remove(KEY_GATE_USER).apply(); publish() }
-            return
-        }
-        val sameUser = prefs.getString(KEY_GATE_USER, null) == nuvioUserId
+        // Signed out asks too (as no one): the site says yes to everyone when the designs are open to all.
+        val user = nuvioUserId?.trim().orEmpty()
+        val sameUser = prefs.getString(KEY_GATE_USER, null) == user
         if (!force && sameUser && System.currentTimeMillis() - prefs.getLong(KEY_GATE_AT, 0L) < GATE_MAX_AGE_MS) return
         if (!sameUser && gate.value) { gate.value = false; publish() }
         val answer = withContext(Dispatchers.IO) {
             runCatching {
-                val url = URL("${AsafNuvioLink.SITE}/api/app/designs?u=" + URLEncoder.encode(nuvioUserId, "UTF-8"))
+                val url = URL("${AsafNuvioLink.SITE}/api/app/designs?u=" + URLEncoder.encode(user, "UTF-8"))
                 val conn = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 6_000; readTimeout = 6_000; useCaches = false
                 }
@@ -132,7 +130,7 @@ object Designs {
                 } finally { conn.disconnect() }
             }.getOrNull()
         } ?: return // No answer (offline, site down): keep what we had.
-        prefs.edit().putBoolean(KEY_GATE, answer).putString(KEY_GATE_USER, nuvioUserId)
+        prefs.edit().putBoolean(KEY_GATE, answer).putString(KEY_GATE_USER, user)
             .putLong(KEY_GATE_AT, System.currentTimeMillis()).apply()
         if (gate.value != answer) { gate.value = answer; publish() }
     }
