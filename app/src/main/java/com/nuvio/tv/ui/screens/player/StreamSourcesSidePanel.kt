@@ -512,8 +512,18 @@ internal fun StreamSourcesSidePanel(
                                     )
                                 }
                                 val panelRes = LocalContext.current.resources
-                                val reasonLine = remember(listView.rows.getOrNull(index), panelRes) {
-                                    com.nuvio.tv.ui.screens.stream.streamReasonText(panelRes, listView.rows.getOrNull(index))
+                                // AsafNuvio TV: Arc's "why this one" line goes with the star (PlayBestForScreen's link), not with
+                                // the first link of the list, which is where the Custom style puts it.
+                                val rowInfo = listView.rows.getOrNull(index)
+                                val starred = bestKey != null && stream.playerBestKey() == bestKey
+                                val shownInfo = when {
+                                    bestKey == null || rowInfo == null -> rowInfo
+                                    starred && rowInfo.tier != com.nuvio.tv.core.streamrules.Tier.BEST -> rowInfo.copy(tier = com.nuvio.tv.core.streamrules.Tier.BEST)
+                                    !starred && rowInfo.tier == com.nuvio.tv.core.streamrules.Tier.BEST -> rowInfo.copy(tier = com.nuvio.tv.core.streamrules.Tier.GOOD)
+                                    else -> rowInfo
+                                }
+                                val reasonLine = remember(shownInfo, panelRes) {
+                                    com.nuvio.tv.ui.screens.stream.streamReasonText(panelRes, shownInfo)
                                 }
                                 StreamItem(
                                     stream = stream,

@@ -1570,9 +1570,20 @@ private fun StreamsList(
                         modifier = Modifier.padding(bottom = NuvioTheme.spacing.sm)
                     )
                 }
+                // AsafNuvio: the tag on the link the row plays (by key: badges arriving replace each link with a copy), and
+                // Arc's "why this one" line with it: in the Custom style Arc puts that line on the first link of the list,
+                // which is not the one the row plays when PlayBestForScreen picked another.
+                val isBestLink = playBest != null && playBest.stream.stableKey(0) == stream.stableKey(0)
+                val cardInfo = when {
+                    playBest == null || info == null -> info
+                    isBestLink && info.tier != com.nuvio.tv.core.streamrules.Tier.BEST -> info.copy(tier = com.nuvio.tv.core.streamrules.Tier.BEST, reasons = playBest.reasons)
+                    !isBestLink && info.tier == com.nuvio.tv.core.streamrules.Tier.BEST -> info.copy(tier = com.nuvio.tv.core.streamrules.Tier.GOOD)
+                    else -> info
+                }
                 StreamCard(
                     stream = stream,
-                    info = info,
+                    bestMark = isBestLink,
+                    info = cardInfo,
                     onLongPress = info?.item?.let { item -> onStreamLongPress?.let { handler -> { handler(item.copy(stream = stream)) } } },
                     partyLabel = partyFingerprint?.let { partyMatchLabel(it, stream) },
                     showFileSizeBadges = showFileSizeBadges,
@@ -1679,7 +1690,8 @@ private fun StreamCard(
     onFocusSettled: () -> Unit = {},
     focusRequester: FocusRequester? = null,
     onFocusChanged: ((Boolean) -> Unit)? = null,
-    onUpKey: (() -> Unit)? = null
+    onUpKey: (() -> Unit)? = null,
+    bestMark: Boolean = false // AsafNuvio: the link the "Play the best for this TV" row plays
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1758,6 +1770,7 @@ private fun StreamCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {
+                if (bestMark) com.nuvio.tv.asafnuvio.BestMark(focused = isFocused) // AsafNuvio
                 if (partyLabel != null) {
                     Text(
                         text = partyLabel,

@@ -364,7 +364,10 @@ internal class StreamRanking(
         val items = view.mapNotNull { stream -> shownByKey[keyOf(stream)]?.copy(stream = stream) }
         if (items.isEmpty()) return null
         val list = RankedList(ranked.rulesVersion, items, emptyList(), ranked.nothingMatched, items.map { it.stream })
-        val pick: Pick = StreamChoice.pick(list, rules, Purpose.PLAY_BEST) ?: return null
+        val arcPick: Pick? = StreamChoice.pick(list, rules, Purpose.PLAY_BEST)
+        // AsafNuvio TV: the link that fits this screen (PlayBestForScreen): Arc's row knows no screen resolution.
+        val ours = com.nuvio.tv.asafnuvio.PlayBestForScreen.pick(items, rules.isCustom, arcPick?.let { p -> items.firstOrNull { it.stream === p.stream } }, rules.legacy)
+        val pick: Pick = ours?.let { Pick(it.stream, it.reasons) } ?: arcPick ?: return null
         val addon = pick.stream.addonName.takeIf {
             rules.aggregators[it] == com.nuvio.tv.core.streamrules.AggregatorMode.ADDON_DECIDES
         }
