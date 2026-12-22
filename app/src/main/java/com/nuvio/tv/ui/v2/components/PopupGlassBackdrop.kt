@@ -36,7 +36,10 @@ class PopupGlassBackdrop {
     var covers by mutableIntStateOf(0)
         private set
     fun cover() {
-        if (covers == 0) pageStill.onCover?.invoke()
+        if (covers == 0) {
+            pageStill.resetPanel()
+            pageStill.onCover?.invoke()
+        }
         covers++
     }
     fun uncover() { covers = (covers - 1).coerceAtLeast(0) }
@@ -83,7 +86,8 @@ fun PopupGlassSource(content: @Composable () -> Unit) {
         !com.nuvio.tv.core.player.ScreensaverPage.black
     Box(
         modifier = Modifier.softWhenCovered(softPage, backdrop?.pageStill,
-            peek = backdrop != null && backdrop.peeks > 0 && lensWanted, lens = lensWanted && backdrop?.liveTrailers == 0).then(if (enabled && backdrop != null) Modifier.hazeSource(backdrop.state).drawWithContent {
+            peek = backdrop != null && backdrop.peeks > 0 && lensWanted, lens = lensWanted && backdrop?.liveTrailers == 0,
+            softens = backdrop != null && backdrop.liveTrailers == 0 && LocalResolvedAppearance.current?.playbackActive != true).then(if (enabled && backdrop != null) Modifier.hazeSource(backdrop.state).drawWithContent {
             // TextureView frames do not invalidate an ancestor's captured layer.
             // Refresh only during a visible popup and a moving compatible trailer.
             if (refreshVideo) frame.longValue

@@ -95,6 +95,11 @@ fun NuvioDialog(
     ) {
         AmbientDialogEffect(onDismiss)
         com.nuvio.tv.ui.screens.ambient.ScreensaverDialogEffect(engage = allowScreensaver)
+        if (pageCover != null) androidx.compose.runtime.LaunchedEffect(Unit) {
+            androidx.compose.runtime.withFrameNanos { }
+            pageCover.pageStill.panelShown()
+            com.nuvio.tv.ui.v2.components.LiquidLens.trace { "dialog first frame" }
+        }
         // Dialog creates a new Android window and resets LocalDensity. Keep V2 geometry
         // consistent with the activity; Original retains its existing dialog behavior.
         CompositionLocalProvider(

@@ -28,6 +28,7 @@ import com.nuvio.tv.domain.model.GlassPreset
 import com.nuvio.tv.domain.model.GlassTintMode
 import com.nuvio.tv.domain.model.NavigationStyle
 import com.nuvio.tv.domain.model.PlayerChromeStyle
+import com.nuvio.tv.domain.model.IntroStyle
 import com.nuvio.tv.domain.model.SettingsBackground
 import com.nuvio.tv.domain.model.FocusStyle
 import com.nuvio.tv.domain.model.UiScaleMode
@@ -39,6 +40,8 @@ import com.nuvio.tv.ui.v2.appearance.LocalUiScaleDecision
 import com.nuvio.tv.ui.v2.quality.LocalVisualQuality
 import com.nuvio.tv.ui.v2.quality.VisualQualityTier
 import com.nuvio.tv.ui.v2.appearance.LocalV2Appearance
+import com.nuvio.tv.ui.v2.components.ArcLook
+import com.nuvio.tv.ui.v2.components.arcLook
 import kotlinx.coroutines.launch
 
 internal enum class V2PreferencePart { EXPERIENCE, QUALITY, SCALE }
@@ -71,26 +74,54 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
             }
         )
         com.nuvio.tv.asafnuvio.design.DesignChoiceRows()
-        if (appearance != null) {
-            // Our look has no intro, so its switches only show for V2.
-            if (device.interfaceExperience != InterfaceExperience.ASAFNUVIO) SettingsToggleRow(
+        // The intro plays in both interfaces, so its rows read the stored appearance when the Arc one is not in use.
+        val stored by remember { V2AppearancePreferenceStore.flow(context) }.collectAsState(initial = null)
+        val intro = appearance ?: stored
+        // AsafNuvio: our look has no intro, so its rows do not show there.
+        if (intro != null && device.interfaceExperience != InterfaceExperience.ASAFNUVIO) {
+            SettingsToggleRow(
                 title = stringResource(R.string.v2_intro_animation_title),
                 subtitle = stringResource(R.string.v2_intro_animation_subtitle),
-                checked = appearance.introAnimationEnabled,
+                checked = intro.introAnimationEnabled,
                 onToggle = { scope.launch {
                     V2AppearancePreferenceStore.update(context) { it.copy(introAnimationEnabled = !it.introAnimationEnabled) }
                 } }
             )
-            if (appearance.introAnimationEnabled && device.interfaceExperience != InterfaceExperience.ASAFNUVIO) {
+            if (intro.introAnimationEnabled) {
+                V2ChoiceRow(
+                    title = stringResource(R.string.v2_intro_style_title),
+                    subtitle = stringResource(R.string.v2_intro_style_subtitle),
+                    selected = intro.introStyle,
+                    options = listOf(
+                        IntroStyle.ARC_OF_LIGHT to stringResource(R.string.v2_intro_style_arc_of_light),
+                        IntroStyle.IGNITION to stringResource(R.string.v2_intro_style_ignition)
+                    ),
+                    onSelect = { value ->
+                        V2AppearancePreferenceStore.update(context) { it.copy(introStyle = value) }
+                    }
+                )
+                if (intro.introStyle == IntroStyle.ARC_OF_LIGHT) {
+                    val glowOn = intro.introGlow(arcLook() == ArcLook.PURE_BLACK)
+                    SettingsToggleRow(
+                        title = stringResource(R.string.v2_intro_glow_title),
+                        subtitle = stringResource(R.string.v2_intro_glow_subtitle),
+                        checked = glowOn,
+                        onToggle = { scope.launch {
+                            V2AppearancePreferenceStore.update(context) { it.copy(introGlowEnabled = !glowOn) }
+                        } }
+                    )
+                }
                 SettingsToggleRow(
                     title = stringResource(R.string.v2_intro_sound_title),
                     subtitle = stringResource(R.string.v2_intro_sound_subtitle),
-                    checked = appearance.introSoundEnabled,
+                    checked = intro.introSoundEnabled,
                     onToggle = { scope.launch {
                         V2AppearancePreferenceStore.update(context) { it.copy(introSoundEnabled = !it.introSoundEnabled) }
                     } }
                 )
             }
+        }
+        if (appearance != null) {
             // AsafNuvio: Cinema and Aura set the look, the focus and the menu themselves, so those choices hide while one is on.
             val designOn = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD
             val playerDesignOn = com.nuvio.tv.asafnuvio.design.LocalPlayerDesign.current != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD

@@ -52,6 +52,7 @@ import com.nuvio.tv.R
 import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
+import com.nuvio.tv.ui.v2.components.originalPressLight
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -138,7 +139,7 @@ fun GridContentCard(
                     onClick()
                 }
             },
-            modifier = Modifier
+            modifier = Modifier.originalPressLight(cardShape)
                 .then(
                     if (globalLandscape) Modifier.fillMaxWidth().aspectRatio(PosterShape.LANDSCAPE.aspectRatio())
                     else Modifier.width(posterCardStyle.width).height(cardHeight)
@@ -206,7 +207,8 @@ fun GridContentCard(
                     shape = cardShape
                 )
             ),
-            scale = CardDefaults.scale(focusedScale = if (isV2) 1f else posterCardStyle.focusedScale)
+            scale = CardDefaults.scale(focusedScale = if (isV2) 1f else posterCardStyle.focusedScale,
+                pressedScale = com.nuvio.tv.ui.v2.components.arcPressedScale(posterCardStyle.focusedScale))
         ) {
             Box(
                 modifier = Modifier

@@ -66,10 +66,11 @@ data class V2PlayerActions(
     val discTitles: () -> Unit = {},
     // AsafNuvio designs: the Cinema and Aura players have their own 10-second steps.
     val seekBack: () -> Unit = {},
-    val seekForward: () -> Unit = {}
+    val seekForward: () -> Unit = {},
+    val subtitlesHold: (() -> Unit)? = null
 )
 
-private data class Utility(val id: V2PlayerControl, val icon: ImageVector, val label: String, val action: () -> Unit, val panel: Boolean = false, val enabled: Boolean = true)
+private data class Utility(val id: V2PlayerControl, val icon: ImageVector, val label: String, val action: () -> Unit, val panel: Boolean = false, val enabled: Boolean = true, val hold: (() -> Unit)? = null)
 
 @Composable
 fun V2PlayerControls(
@@ -96,7 +97,7 @@ fun V2PlayerControls(
             actions.stats()
         }))
         if (uiState.audioTracks.isNotEmpty()) add(Utility(V2PlayerControl.AUDIO, Icons.Default.Speaker, stringResource(R.string.cd_audio_tracks), actions.audio, true))
-        if (uiState.subtitleTracks.isNotEmpty() || uiState.addonSubtitles.isNotEmpty()) add(Utility(V2PlayerControl.SUBTITLES, Icons.Default.Subtitles, stringResource(R.string.cd_subtitles), actions.subtitles, true))
+        if (uiState.subtitleTracks.isNotEmpty() || uiState.addonSubtitles.isNotEmpty()) add(Utility(V2PlayerControl.SUBTITLES, Icons.Default.Subtitles, stringResource(R.string.cd_subtitles), actions.subtitles, true, hold = actions.subtitlesHold))
         add(Utility(V2PlayerControl.SOURCES, Icons.Default.Cloud, stringResource(R.string.cd_sources), actions.sources, true))
         if (uiState.offersDiscTitles) add(Utility(V2PlayerControl.DISC_TITLES, Icons.Default.Album, stringResource(R.string.player_disc_titles), actions.discTitles))
         if (uiState.currentSeason != null && uiState.currentEpisode != null) add(Utility(V2PlayerControl.EPISODES, Icons.AutoMirrored.Filled.List, stringResource(R.string.player_pill_episodes), actions.episodes, true))
@@ -235,25 +236,25 @@ private fun UtilityRow(items: List<Utility>, focus: V2PlayerFocusState, statsFoc
                 modifier = Modifier.animateItem(fadeInSpec = tween(V2Motion.PanelInMs), placementSpec = tween(V2Motion.PanelInMs), fadeOutSpec = tween(V2Motion.PanelOutMs)), onClick = {
                 if (item.panel) focus.pendingReturn = item.id
                 item.action()
-            }, onFocused = actions.interaction)
+            }, onLongClick = item.hold, onFocused = actions.interaction)
         }
     }
 }
 
 @Composable
 private fun PlayerUtility(item: Utility, focus: FocusRequester, down: FocusRequester,
-    modifier: Modifier = Modifier, onClick: () -> Unit, onFocused: () -> Unit) {
-    V2StyledUtilityButton(item.icon, item.label, item.enabled, onClick, onFocused, modifier, focus, down)
+    modifier: Modifier = Modifier, onClick: () -> Unit, onLongClick: (() -> Unit)?, onFocused: () -> Unit) {
+    V2StyledUtilityButton(item.icon, item.label, item.enabled, onClick, onFocused, modifier, focus, down, onLongClick)
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun V2StyledUtilityButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, onFocused: () -> Unit,
-    modifier: Modifier = Modifier, focus: FocusRequester? = null, up: FocusRequester? = null) {
+    modifier: Modifier = Modifier, focus: FocusRequester? = null, up: FocusRequester? = null, onLongClick: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
     val shape = CircleShape
     Column(modifier.size(42.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Button(onClick, enabled = enabled,
+        Button(onClick, enabled = enabled, onLongClick = onLongClick,
             modifier = Modifier.size(36.dp).then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                 .then(if (up != null) Modifier.focusProperties { this.up = up } else Modifier)
                 .onFocusChanged { focused = it.isFocused; if (focused) onFocused() }
