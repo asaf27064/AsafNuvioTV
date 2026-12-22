@@ -48,9 +48,13 @@ private here.
 - Telegram (`asafnuvio/telegram/`): the viewer's own Telegram account (QR sign-in, per profile, this device only);
   sources found in their chats, groups and channels by the title's names, with a local index; live broadcasts of their
   channels; all played through a local stream server. Needs the repo secrets `TELEGRAM_API_ID`/`TELEGRAM_API_HASH`.
-- Sources page (`SourceSort.kt`, `SourceSortUi.kt`): a bar with sort (the build's order is the default; Best match,
-  best quality, resolution then size, largest, smallest), filters (resolution, HDR, size, cinema copies), "best for
-  this screen" with a star on its card, choices per profile, and an off switch in Settings > Playback.
+- Sources page: Arc's Stream choice (sort, filters, "Play the best for this TV", viewing styles). Our own sort bar
+  was retired on 2026-12-22 by Asaf's choice; do not bring it back. Ours on top of Arc's: every profile starts on
+  Custom, the build's order (`ASAFNUVIO_BUILD_ORDER_FIRST` in `StreamRulesSource`), never on Arc's Recommended.
+  `SourceSort.kt` still holds what the player's "closest version" uses (`PlayerBestSource.kt`).
+- Arc's own AI translation row in the subtitles list stays hidden (`showTranslateRow` in `SubtitleSelectionOverlay`):
+  AI subtitles come from the site. The intro is always Ignition (`V2AppearancePreferenceStore`): Arc of light draws
+  Arc's name from `ArcLetteringOutlines`, which our lettering picture does not cover.
 - Player: Dolby Vision and HDR films are released when the app leaves and rebuilt on return (a screensaver such as
   Aerial Views takes the box's one Dolby Vision decoder) (`isHdrVideo`, `releaseForBackground`).
 - Skip intro/recap/credits for series through IntroDB (`INTRODB_API_URL` in the build).
