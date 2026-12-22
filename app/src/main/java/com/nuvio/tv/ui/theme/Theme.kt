@@ -19,6 +19,8 @@ import com.nuvio.tv.ui.v2.quality.VisualQualityTier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.ReadOnlyComposable
@@ -173,13 +175,22 @@ fun NuvioTheme(
         com.nuvio.tv.asafnuvio.design.LocalDesignLook provides com.nuvio.tv.asafnuvio.design.DesignLooks.of(design)
     ) {
         val baseDensity = LocalDensity.current
-        val scaledDensity = remember(baseDensity, uiScalePercent) {
+        // AsafNuvio: larger text in the menus where chosen (MenuText), never in the player (Asaf, 2026-12-22: "הנגן עצמו
+        // נראה הרבה יותר טוב בקנה מידה אוטומטי... הבעיה בתפריטים"). Off = as before.
+        val menuText by com.nuvio.tv.asafnuvio.design.MenuText.flow(androidx.compose.ui.platform.LocalContext.current)
+            .collectAsState()
+        val textPercent = if (appearance == null) uiScalePercent
+            else com.nuvio.tv.asafnuvio.design.MenuText.textPercent(uiScalePercent, menuText, presentation?.playbackActive == true)
+        val scaledDensity = remember(baseDensity, uiScalePercent, textPercent) {
             Density(
                 density = baseDensity.density * (uiScalePercent / 100f),
-                fontScale = baseDensity.fontScale
+                fontScale = baseDensity.fontScale * (textPercent.toFloat() / uiScalePercent)
             )
         }
-        CompositionLocalProvider(LocalDensity provides scaledDensity) {
+        CompositionLocalProvider(
+            LocalDensity provides scaledDensity,
+            com.nuvio.tv.asafnuvio.design.LocalMenuTextFactor provides textPercent.toFloat() / uiScalePercent
+        ) {
             MaterialTheme(
                 colorScheme = materialColorScheme,
                 typography = typography,

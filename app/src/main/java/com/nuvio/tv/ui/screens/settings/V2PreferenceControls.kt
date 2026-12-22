@@ -12,6 +12,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -221,7 +222,12 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
         SettingsGroupCard(title = stringResource(R.string.ui_scale_title)) {
             V2ChoiceRow(
                 title = stringResource(R.string.ui_scale_title),
-                subtitle = stringResource(R.string.v2_scale_resolved, LocalUiScaleDecision.current.percent),
+                subtitle = LocalUiScaleDecision.current.percent.let { percent ->
+                    val chosen by com.nuvio.tv.asafnuvio.design.MenuText.flow(context).collectAsState()
+                    val text = com.nuvio.tv.asafnuvio.design.MenuText.textPercent(percent, chosen, playerOpen = false)
+                    if (text != percent) stringResource(R.string.asafnuvio_scale_resolved_text, percent, text)
+                    else stringResource(R.string.v2_scale_resolved, percent)
+                },
                 selected = device.uiScaleMode,
                 options = listOf(
                     UiScaleMode.AUTOMATIC to stringResource(R.string.v2_scale_automatic),
@@ -254,6 +260,19 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                     onFocused = {}
                 )
             }
+            // AsafNuvio: larger text in the menus, a choice (off = as before); the player keeps its size.
+            val menuText by com.nuvio.tv.asafnuvio.design.MenuText.flow(context).collectAsState()
+            V2ChoiceRow(
+                title = stringResource(R.string.asafnuvio_menu_text_title),
+                subtitle = stringResource(R.string.asafnuvio_menu_text_subtitle),
+                selected = menuText,
+                options = listOf(
+                    0 to stringResource(R.string.asafnuvio_menu_text_off),
+                    90 to stringResource(R.string.asafnuvio_menu_text_large),
+                    100 to stringResource(R.string.asafnuvio_menu_text_larger)
+                ),
+                onSelect = { value -> com.nuvio.tv.asafnuvio.design.MenuText.set(context, value) }
+            )
         }
     }
 }

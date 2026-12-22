@@ -859,10 +859,12 @@ open class MainActivity : ComponentActivity() {
                     defaultBringIntoViewSpec
                 }
                 val systemDensity = LocalDensity.current
-                val clampedFontScaleDensity = remember(systemDensity) {
+                // The cap is for the system's font size; the menu text size chosen in the app (MenuText) rides on top.
+                val menuTextFactor = com.nuvio.tv.asafnuvio.design.LocalMenuTextFactor.current
+                val clampedFontScaleDensity = remember(systemDensity, menuTextFactor) {
                     Density(
                         density = systemDensity.density,
-                        fontScale = systemDensity.fontScale.coerceAtMost(MAX_SUPPORTED_FONT_SCALE)
+                        fontScale = systemDensity.fontScale.coerceAtMost(MAX_SUPPORTED_FONT_SCALE * menuTextFactor)
                     )
                 }
                 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

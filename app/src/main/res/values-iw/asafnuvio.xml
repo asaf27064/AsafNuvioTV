@@ -129,4 +129,10 @@
     <string name="asafnuvio_cinema_top10">10 המובילים</string>
     <string name="asafnuvio_aura_hint_ok">פרטים</string>
     <string name="asafnuvio_aura_hint_menu">אפשרויות</string>
+    <string name="asafnuvio_scale_resolved_text">קנה מידה מיושם: %1$d%% · גודל הכתב: %2$d%%</string>
+    <string name="asafnuvio_menu_text_title">גודל הכתב בתפריטים</string>
+    <string name="asafnuvio_menu_text_subtitle">כתב גדול יותר בתפריטים ובתקצירים, והמסך נשאר מסודר כמו שהוא. הנגן נשאר באותו גודל.</string>
+    <string name="asafnuvio_menu_text_off">לפי קנה המידה</string>
+    <string name="asafnuvio_menu_text_large">גדול</string>
+    <string name="asafnuvio_menu_text_larger">גדול מאוד</string>
 </resources>

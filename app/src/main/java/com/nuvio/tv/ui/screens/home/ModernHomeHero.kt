@@ -811,18 +811,42 @@ private fun HeroTitleContent(
 
         // The block sits on the rows and grows upwards, so a short description leaves no gap above them.
         // Weighted, the description is measured last and gives up lines first when the hero is short.
+        // AsafNuvio (2026-12-22): only whole lines. With a large scale (or the update banner on top) the space left could
+        // hold part of a line, and the description showed as a cut sliver; now it gives up the lines that do not fit.
         preview.description?.takeIf { it.isNotBlank() }?.let { description ->
-            AutoScrollingText(
-                text = description,
-                style = scaledDescriptionStyle.directedFor(description),
-                color = NuvioTheme.colors.TextPrimary,
-                maxLines = heroDescriptionLines(descriptionMaxLines, hasScoutLine),
-                autoScrollEnabled = descriptionAutoScrollEnabled,
-                paused = trailerPlaying,
-                modifier = Modifier.weight(1f, fill = false).graphicsLayer { alpha = metaAlpha }
-            )
+            val descriptionStyle = scaledDescriptionStyle.directedFor(description)
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                Modifier.weight(1f, fill = false).graphicsLayer { alpha = metaAlpha }
+            ) {
+                val wanted = heroDescriptionLines(descriptionMaxLines, hasScoutLine)
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val mergedStyle = androidx.tv.material3.LocalTextStyle.current.merge(descriptionStyle)
+                val lines = remember(description, mergedStyle, constraints.maxWidth, constraints.maxHeight, wanted) {
+                    if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) wanted
+                    else {
+                        val layout = measurer.measure(description, mergedStyle,
+                            constraints = androidx.compose.ui.unit.Constraints(maxWidth = constraints.maxWidth))
+                        wholeLinesThatFit(wanted, layout.lineCount, constraints.maxHeight.toFloat()) { layout.getLineBottom(it) }
+                    }
+                }
+                if (lines > 0) AutoScrollingText(
+                    text = description,
+                    style = descriptionStyle,
+                    color = NuvioTheme.colors.TextPrimary,
+                    maxLines = lines,
+                    autoScrollEnabled = descriptionAutoScrollEnabled,
+                    paused = trailerPlaying
+                )
+            }
         }
     }
+}
+
+/** How many of the [wanted] lines fit in [maxHeight] px, whole lines only; 0 = not even one ([lineBottom] of line i). */
+internal fun wholeLinesThatFit(wanted: Int, lineCount: Int, maxHeight: Float, lineBottom: (Int) -> Float): Int {
+    var n = minOf(wanted, lineCount)
+    while (n > 0 && lineBottom(n - 1) > maxHeight + 0.5f) n--
+    return n
 }
 
 /** With Scout's line shown, the description gives up a line, so the rows below stay where they were. */

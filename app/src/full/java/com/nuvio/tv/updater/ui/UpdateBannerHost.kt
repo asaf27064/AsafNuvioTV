@@ -65,8 +65,17 @@ fun UpdateBannerHost(
     }
 
     // A newer release takes the banner; otherwise it can report the release that was just installed automatically.
+    // Debug builds only: `adb shell setprop debug.asafnuvio.banner 1` shows a pretend update, to check how screens fit
+    // under the banner (a debug build never finds a real update).
+    val testBanner = com.nuvio.tv.BuildConfig.IS_DEBUG_BUILD && remember {
+        runCatching {
+            Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+                .invoke(null, "debug.asafnuvio.banner") as String
+        }.getOrNull() == "1"
+    }
     val update = state.update ?: state.installedUpdate
-    val showBanner = state.showBanner && update != null
+        ?: if (testBanner) com.nuvio.tv.updater.model.AppUpdate("v1.2.0-an.999", "AsafNuvio TV", "", null, "test.apk", "", 52_000_000L) else null
+    val showBanner = (state.showBanner || testBanner) && update != null
 
     Column(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
