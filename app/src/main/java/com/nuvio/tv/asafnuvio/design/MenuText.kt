@@ -18,21 +18,25 @@ object MenuText {
     private const val PREFS = "asafnuvio"
     private const val KEY = "menu_text_percent"
 
-    /** Off, large (what a manual 90% gives), larger (100%). */
-    val OPTIONS = listOf(0, 90, 100)
+    /** Off, then 80% to 130% in steps of 5 (Asaf, 2026-12-23: finer steps; it began as off / 90 / 100). */
+    const val MIN = 80
+    const val MAX = 130
+    const val STEP = 5
+
+    private fun valid(percent: Int) = percent == 0 || (percent in MIN..MAX && (percent - MIN) % STEP == 0)
 
     private val state = MutableStateFlow(-1)
 
     fun flow(context: Context): StateFlow<Int> {
         if (state.value < 0) {
             state.value = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY, 0)
-                .takeIf { it in OPTIONS } ?: 0
+                .takeIf(::valid) ?: 0
         }
         return state.asStateFlow()
     }
 
     fun set(context: Context, percent: Int) {
-        val value = percent.takeIf { it in OPTIONS } ?: 0
+        val value = percent.takeIf(::valid) ?: 0
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, value).apply()
         state.value = value
     }

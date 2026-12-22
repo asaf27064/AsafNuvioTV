@@ -96,7 +96,7 @@ internal fun rememberPlayerBadges(viewModel: PlayerViewModel, uiState: PlayerUiS
 internal fun PlayerBadges(
     badges: List<PlayerBadge>,
     modifier: Modifier = Modifier
-) {
+) = com.nuvio.tv.asafnuvio.design.PlayerInfoScaled { // AsafNuvio: the player's information size
     val gapDp = NuvioTheme.spacing.xs
     Layout(
         content = {

@@ -132,7 +132,10 @@
     <string name="asafnuvio_aura_hint_menu">Options</string>
     <string name="asafnuvio_scale_resolved_text">Applied scale: %1$d%% · Text: %2$d%%</string>
     <string name="asafnuvio_menu_text_title">Menu text size</string>
-    <string name="asafnuvio_menu_text_subtitle">Larger text in the menus and descriptions, the layout stays as it is. The player keeps its size.</string>
+    <string name="asafnuvio_menu_text_subtitle">Larger text in the menus and descriptions, the layout stays as it is. The player has its own size.</string>
+    <string name="asafnuvio_player_text_title">Player text size</string>
+    <string name="asafnuvio_player_text_subtitle">The clock, the end time, the times, the episode line and the badges in the player. The buttons keep their size.</string>
+    <string name="asafnuvio_player_text_normal">Normal</string>
     <string name="asafnuvio_menu_text_off">As the scale</string>
     <string name="asafnuvio_menu_text_large">Large</string>
     <string name="asafnuvio_menu_text_larger">Larger</string>

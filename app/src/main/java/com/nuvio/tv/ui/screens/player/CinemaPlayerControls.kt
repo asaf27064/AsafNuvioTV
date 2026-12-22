@@ -212,9 +212,11 @@ private fun CinemaTitleBlock(uiState: PlayerUiState, playerBadges: List<PlayerBa
             stringResource(R.string.season_episode_format, uiState.currentSeason, uiState.currentEpisode) else ""
         val episodeTitle = uiState.currentEpisodeTitle?.localizeEpisodeTitle(androidx.compose.ui.platform.LocalContext.current)
         playerSecondaryMetadata(uiState, designation, episodeTitle)?.let { line ->
-            Text(line, color = Color.White.copy(alpha = .78f), fontSize = 14.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, textAlign = if (centred) TextAlign.Center else TextAlign.Start,
-                modifier = Modifier.padding(top = 4.dp))
+            com.nuvio.tv.asafnuvio.design.PlayerInfoScaled {
+                Text(line, color = Color.White.copy(alpha = .78f), fontSize = 14.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, textAlign = if (centred) TextAlign.Center else TextAlign.Start,
+                    modifier = Modifier.padding(top = 4.dp))
+            }
         }
         // The badges under the name, never over it (the clock keeps the top corner).
         if (playerBadges.isNotEmpty()) PlayerBadges(playerBadges, Modifier.padding(top = 8.dp))
@@ -244,8 +246,10 @@ private fun CinemaTimeLeft(viewModel: PlayerViewModel) {
     val timeline by viewModel.playbackTimeline.collectAsState()
     val shown = if (ScrubGlide.active) ScrubGlide.positionMs else timeline.currentPosition
     val left = (timeline.duration - shown).coerceAtLeast(0L)
-    Text("-" + formatSeekTime(left), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.widthIn(min = 64.dp), textAlign = TextAlign.End)
+    com.nuvio.tv.asafnuvio.design.PlayerInfoScaled {
+        Text("-" + formatSeekTime(left), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.widthIn(min = 64.dp), textAlign = TextAlign.End)
+    }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)

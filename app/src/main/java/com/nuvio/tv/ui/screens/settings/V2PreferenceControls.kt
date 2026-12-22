@@ -292,18 +292,35 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                     onFocused = {}
                 )
             }
-            // AsafNuvio: larger text in the menus, a choice (off = as before); the player keeps its size.
+            // AsafNuvio: larger text in the menus (off = as before), in steps of 5; the player has its own size below.
             val menuText by com.nuvio.tv.asafnuvio.design.MenuText.flow(context).collectAsState()
-            V2ChoiceRow(
+            val menuOff = com.nuvio.tv.asafnuvio.design.MenuText.MIN - com.nuvio.tv.asafnuvio.design.MenuText.STEP
+            SliderSettingsItem(
                 title = stringResource(R.string.asafnuvio_menu_text_title),
                 subtitle = stringResource(R.string.asafnuvio_menu_text_subtitle),
-                selected = menuText,
-                options = listOf(
-                    0 to stringResource(R.string.asafnuvio_menu_text_off),
-                    90 to stringResource(R.string.asafnuvio_menu_text_large),
-                    100 to stringResource(R.string.asafnuvio_menu_text_larger)
-                ),
-                onSelect = { value -> com.nuvio.tv.asafnuvio.design.MenuText.set(context, value) }
+                value = if (menuText == 0) menuOff else menuText,
+                valueText = if (menuText == 0) stringResource(R.string.asafnuvio_menu_text_off) else "$menuText%",
+                minValue = menuOff,
+                maxValue = com.nuvio.tv.asafnuvio.design.MenuText.MAX,
+                step = com.nuvio.tv.asafnuvio.design.MenuText.STEP,
+                onValueChange = { value ->
+                    com.nuvio.tv.asafnuvio.design.MenuText.set(context, if (value <= menuOff) 0 else value)
+                },
+                onFocused = {}
+            )
+            // AsafNuvio: the player's information (clock, times, episode line, badges) larger; 100% = as before.
+            val playerInfo by com.nuvio.tv.asafnuvio.design.PlayerInfoText.flow(context).collectAsState()
+            SliderSettingsItem(
+                title = stringResource(R.string.asafnuvio_player_text_title),
+                subtitle = stringResource(R.string.asafnuvio_player_text_subtitle),
+                value = playerInfo,
+                valueText = if (playerInfo <= com.nuvio.tv.asafnuvio.design.PlayerInfoText.MIN)
+                    stringResource(R.string.asafnuvio_player_text_normal) else "$playerInfo%",
+                minValue = com.nuvio.tv.asafnuvio.design.PlayerInfoText.MIN,
+                maxValue = com.nuvio.tv.asafnuvio.design.PlayerInfoText.MAX,
+                step = com.nuvio.tv.asafnuvio.design.PlayerInfoText.STEP,
+                onValueChange = { value -> com.nuvio.tv.asafnuvio.design.PlayerInfoText.set(context, value) },
+                onFocused = {}
             )
         }
     }

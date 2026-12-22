@@ -4407,16 +4407,20 @@ internal fun PlayerControlsTimeTextHost(viewModel: PlayerViewModel) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = formatSeekTime(shownPosition),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.9f)
-        )
-        Text(
-            text = "-" + formatSeekTime(remainingMs),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.9f)
-        )
+        com.nuvio.tv.asafnuvio.design.PlayerInfoScaled {
+            Text(
+                text = formatSeekTime(shownPosition),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.9f)
+            )
+        }
+        com.nuvio.tv.asafnuvio.design.PlayerInfoScaled {
+            Text(
+                text = "-" + formatSeekTime(remainingMs),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.9f)
+            )
+        }
     }
 }
 
@@ -4877,11 +4881,13 @@ private fun SeekOverlay(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Text(
-                    text = "${formatSeekTime(currentPosition)} / ${formatSeekTime(duration)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.9f)
-                )
+                com.nuvio.tv.asafnuvio.design.PlayerInfoScaled {
+                    Text(
+                        text = "${formatSeekTime(currentPosition)} / ${formatSeekTime(duration)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.9f)
+                    )
+                }
             }
         }
     }
@@ -4962,11 +4968,13 @@ private fun PlayerClockOverlay(
 private fun PlayerClockOverlayHost(viewModel: PlayerViewModel, playbackSpeed: Float) {
     val playbackTimeline by viewModel.playbackTimeline.collectAsState()
 
-    PlayerClockOverlay(
-        currentPosition = playbackTimeline.currentPosition,
-        duration = playbackTimeline.duration,
-        playbackSpeed = playbackSpeed
-    )
+    com.nuvio.tv.asafnuvio.design.PlayerInfoScaled { // AsafNuvio: the player's information size
+        PlayerClockOverlay(
+            currentPosition = playbackTimeline.currentPosition,
+            duration = playbackTimeline.duration,
+            playbackSpeed = playbackSpeed
+        )
+    }
 }
 
 @Composable

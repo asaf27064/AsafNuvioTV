@@ -64,6 +64,7 @@ internal fun PlayerSecondaryMetadata(
     val tracker = remember { TextEdgeTracker() }
     tracker.rtl = rtl
     tracker.onEdges = onTextEdgesInWindow
+    com.nuvio.tv.asafnuvio.design.PlayerInfoScaled { // AsafNuvio: the player's information size
     Text(text, color = Color.White.copy(alpha = .9f), style = MaterialTheme.typography.bodyMedium,
         maxLines = 1,
         onTextLayout = { tracker.layout = it; tracker.report() },
@@ -72,6 +73,7 @@ internal fun PlayerSecondaryMetadata(
                 Modifier.onGloballyPositioned { tracker.coordinates = it; tracker.report() }
             } else Modifier)
             .basicMarquee(iterations = MarqueeIterations, initialDelayMillis = 1200, velocity = 45.dp))
+    }
 }
 
 private class TextEdgeTracker {

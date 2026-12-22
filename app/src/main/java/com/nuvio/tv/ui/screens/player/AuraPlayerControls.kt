@@ -207,8 +207,10 @@ private fun AuraTitle(uiState: PlayerUiState, modifier: Modifier) {
             stringResource(R.string.season_episode_format, uiState.currentSeason, uiState.currentEpisode) else ""
         val episodeTitle = uiState.currentEpisodeTitle?.localizeEpisodeTitle(androidx.compose.ui.platform.LocalContext.current)
         playerSecondaryMetadata(uiState, designation, episodeTitle)?.let { line ->
-            Text(line, color = Color.White.copy(alpha = .85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 6.dp))
+            com.nuvio.tv.asafnuvio.design.PlayerInfoScaled {
+                Text(line, color = Color.White.copy(alpha = .85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp))
+            }
         }
     }
 }
@@ -221,7 +223,11 @@ private fun AuraTime(viewModel: PlayerViewModel, remaining: Boolean, modifier: M
     val timeline by viewModel.playbackTimeline.collectAsState()
     val shown = if (ScrubGlide.active) ScrubGlide.positionMs else timeline.currentPosition
     val text = if (remaining) "-" + formatSeekTime((timeline.duration - shown).coerceAtLeast(0L)) else formatSeekTime(shown)
-    Text(text, color = Color.White.copy(alpha = .88f), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = modifier)
+    Box(modifier) {
+        com.nuvio.tv.asafnuvio.design.PlayerInfoScaled {
+            Text(text, color = Color.White.copy(alpha = .88f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+    }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
