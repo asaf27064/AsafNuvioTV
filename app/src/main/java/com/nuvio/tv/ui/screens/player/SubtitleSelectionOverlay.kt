@@ -492,7 +492,9 @@ internal fun SubtitleSelectionOverlay(
                                 modifier = Modifier.panelRadioSemantics(currentSelectedOptionId == null)
                             )
                         }
-                        val showTranslateRow = translateOffer != null || mainTranslating
+                        // AsafNuvio TV (Asaf, 2026-12-22): Arc's own AI translation row stays hidden; the AI subtitles come from
+                        // the AsafNuvio site, and a viewer has no AI key of their own ("add an AI key in Settings").
+                        val showTranslateRow = false && (translateOffer != null || mainTranslating)
                         val translateUnder = translateRowUnder(translateOffer, languageItems.map { it.key })
                         val translateRow: LazyListScope.() -> Unit = {
                             item(key = "ai_translate") {

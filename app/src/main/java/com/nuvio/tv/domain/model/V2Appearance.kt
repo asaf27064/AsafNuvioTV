@@ -109,7 +109,7 @@ data class V2AppearancePreferences(
     val playerChromeStyle: PlayerChromeStyle = PlayerChromeStyle.INVISIBLE,
     val introAnimationEnabled: Boolean = false,
     val introSoundEnabled: Boolean = false,
-    val introStyle: IntroStyle = IntroStyle.ARC_OF_LIGHT,
+    val introStyle: IntroStyle = IntroStyle.IGNITION, // AsafNuvio TV: our lettering (Arc of light draws Arc's name)
     /** Arc of light: the coloured glow behind the name. Null follows the look. */
     val introGlowEnabled: Boolean? = null,
     val glassPreset: GlassPreset = GlassPreset.BALANCED,

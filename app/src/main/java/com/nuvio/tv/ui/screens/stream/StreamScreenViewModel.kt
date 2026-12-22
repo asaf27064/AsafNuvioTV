@@ -280,10 +280,6 @@ class StreamScreenViewModel @Inject constructor(
     private var shownMore: Set<Tier> = emptySet()
     private val listOrderLock = Any()
     private var listOrderJob: Job? = null
-    // AsafNuvio: sort and filters on the sources page (asafnuvio/SourceSort.kt). Untouched, the list is Arc's.
-    internal val sourceView = com.nuvio.tv.asafnuvio.SourceView(com.nuvio.tv.asafnuvio.SourceView.prefs(context,
-        savedStateHandle.get<String>("profileId")?.toIntOrNull() ?: profileManager.activeProfileId.value))
-    private val deviceScreen by lazy { com.nuvio.tv.asafnuvio.DeviceScreen.read(context) }
     @Volatile private var rankedAiringSeason: Int? = null
     private var streamBadgePresentationRequestId = 0L
     private val computedBadges = ConcurrentHashMap<String, List<StreamBadge>>()
@@ -615,10 +611,7 @@ class StreamScreenViewModel @Inject constructor(
             // badge-merge and chip-merge work on Main afterwards. Logging only.
             val loadSplitT0 = SystemClock.elapsedRealtime()
             val playerSettings = playerSettingsDataStore.playerSettings.first().forMixPick(pickForMe)
-            // AsafNuvio: a sort chosen on the page (or remembered) comes before Settings' sort.
-            sourceView.settingsSort(playerSettings.streamListSort)
-            val newListSort = sourceView.pageSort?.let { it.arcSort ?: StreamListSort.SOURCE_ORDER }
-                ?: playerSettings.streamListSort
+            val newListSort = playerSettings.streamListSort
             synchronized(listOrderLock) {
                 if (newListSort != listSort) {
                     listSort = newListSort
@@ -1871,82 +1864,7 @@ class StreamScreenViewModel @Inject constructor(
             val allStreams = groups.flattenInSearchOrder()
             val fullFiltered = state.selectedAddonFilter?.let { filter -> allStreams.filter { it.addonGroupName == filter } } ?: allStreams
             state.copy(addonStreams = groups, allStreams = allStreams)
-                .withCut(if (sourceView.active) viewOf(allStreams, state.selectedAddonFilter) // AsafNuvio
-                    else StreamRanking.Cut(fullFiltered, state.listView.copy(rows = rowsFor(fullFiltered), total = fullFiltered.size)))
-        }
-    }
-
-    // ---- AsafNuvio: sort and filters on the sources page ----
-
-    fun setSourceSort(sort: com.nuvio.tv.asafnuvio.SourceSort) {
-        sourceView.setSort(sort)
-        rememberArcSortIfAsked()
-        applySourceView()
-    }
-
-    fun setSourceFilters(filters: com.nuvio.tv.asafnuvio.SourceFilters) {
-        sourceView.setFilters(filters)
-        applySourceView()
-    }
-
-    fun setSourceRememberForAll(on: Boolean) {
-        sourceView.setRememberForAll(on)
-        rememberArcSortIfAsked()
-    }
-
-    /** The build's order and no filters, on this page and, when remembered, for every title. */
-    fun resetSourceView() {
-        val remembered = sourceView.state.value.rememberForAll
-        sourceView.reset()
-        if (remembered) viewModelScope.launch { playerSettingsDataStore.setStreamListSort(StreamListSort.SOURCE_ORDER) }
-        applySourceView()
-    }
-
-    /** The same link across the copies the list makes of it (badges arriving give each link a new copy). */
-    internal fun sourceKey(stream: Stream): String = stream.badgeMergeKey()
-
-    /** The link "best for this screen" would play, and a short line about it. */
-    fun bestForScreen(): Pair<Stream, String>? {
-        val shown = streamFilterFullList.ifEmpty { _uiState.value.filteredStreams }
-        matchContext()
-        val pick = sourceView.bestForScreen(shown, latestDebridStreamPreferences) { it.badgeMergeKey() }
-            ?: return null
-        return pick to sourceView.describe(pick, latestDebridStreamPreferences) { it.badgeMergeKey() }
-    }
-
-    /** The best match weighs the bitrate by the title's length: the runtime when known, else a film or an episode. */
-    private fun matchContext() {
-        sourceView.screen = deviceScreen
-        sourceView.runtimeSeconds = _uiState.value.runtime?.takeIf { it in 5..600 }?.times(60)
-            ?: if (season != null) 45 * 60 else 120 * 60
-    }
-
-    /** Arc's three orders are remembered in Settings' "Sort sources", which auto play follows too. */
-    private fun rememberArcSortIfAsked() {
-        val state = sourceView.state.value
-        val arcSort = sourceView.pageSort?.arcSort ?: return
-        if (!state.rememberForAll) return
-        viewModelScope.launch { playerSettingsDataStore.setStreamListSort(arcSort) }
-    }
-
-    private fun applySourceView() {
-        // One of Arc's orders picked on the bar is this visit's sort in Arc's ranking, as Arc's own sort choice is.
-        when (sourceView.pageSort?.arcSort) {
-            StreamListSort.SOURCE_ORDER -> setListSort(ListSort.SOURCE_ORDER)
-            StreamListSort.BEST_QUALITY_FIRST -> setListSort(ListSort.BEST_MATCH)
-            StreamListSort.RESOLUTION_THEN_SIZE -> setListSort(ListSort.RESOLUTION_THEN_SIZE)
-            null -> Unit
-        }
-        streamFilterExpandJob?.cancel()
-        updateUiStateIfChanged { state ->
-            val cut = viewOf(state.allStreams, state.selectedAddonFilter)
-            val fullFiltered = cut.streams
-            streamFilterFullList = fullFiltered
-            state.copy(
-                filteredStreams = if (fullFiltered.size > STREAM_FILTER_PAGE_SIZE) fullFiltered.subList(0, STREAM_FILTER_PAGE_SIZE)
-                    else fullFiltered,
-                listView = cut.view
-            )
+                .withCut(StreamRanking.Cut(fullFiltered, state.listView.copy(rows = rowsFor(fullFiltered), total = fullFiltered.size)))
         }
     }
 
@@ -2010,13 +1928,7 @@ class StreamScreenViewModel @Inject constructor(
      * Links that arrived after it go last until it catches up.
      */
     private fun viewOf(all: List<Stream>, addonName: String?): StreamRanking.Cut {
-        val inView = if (addonName == null) all else all.filter { it.addonGroupName == addonName }
-        // AsafNuvio: the page's filters, and our own order (best match, largest, smallest) when one is chosen.
-        val chosen = if (sourceView.active) {
-            matchContext()
-            sourceView.apply(inView, latestDebridStreamPreferences) { it.badgeMergeKey() }
-        } else inView
-        sourceView.counted(shown = chosen.size, total = inView.size)
+        val chosen = if (addonName == null) all else all.filter { it.addonGroupName == addonName }
         val rules = currentListRules()
         val sort = StreamRanking.effectiveSort(rules, sortOverride)
         // A list ranked before SeaDex answered stays up until the new ranking is in.
@@ -2024,12 +1936,6 @@ class StreamScreenViewModel @Inject constructor(
             it.sortOverride == sortOverride && it.rules.copy(best = rules.best).version == rules.version
         }
         if (all.isNotEmpty() && (current == null || !current.covers(all) || current.rules.version != rules.version)) scheduleRanking(all)
-        if (sourceView.pageSort?.ownOrder == true) { // AsafNuvio: our order as it is, without Arc's headings
-            return StreamRanking.Cut(chosen, StreamListView(
-                rows = rowsFor(chosen), total = chosen.size, sort = sort, sortChanged = true,
-                filters = visitFilters.filterValues { it != FilterState.SHOW }, ranked = false, style = rules.style
-            ))
-        }
         if (current == null) {
             val ordered = if (sort == ListSort.SOURCE_ORDER) groupStreamsByProvider(chosen) else chosen
             return StreamRanking.Cut(ordered, StreamListView(

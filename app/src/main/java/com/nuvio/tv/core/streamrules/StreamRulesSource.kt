@@ -104,9 +104,15 @@ class StreamRulesRepository @Inject constructor(
     private val seaDex: dagger.Lazy<SeaDexLookup>
 ) : StreamRulesSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val ASAFNUVIO_BUILD_ORDER_FIRST = true // AsafNuvio TV: see choices
 
-    /** The choice store; a new profile on a new install starts on Recommended, every other one stays as it is. */
+    /**
+     * The choice store; a new profile on a new install starts on Recommended, every other one stays as it is.
+     * AsafNuvio TV (Asaf, 2026-12-22): not in this app. Every profile starts on Custom, the build's order, as before:
+     * the build orders its sources on purpose. Recommended stays one choice away in Settings.
+     */
     private val choices = choiceStore.settings.onEach {
+        if (ASAFNUVIO_BUILD_ORDER_FIRST) return@onEach
         if (it.style != null || !deviceFacts.installedWithStreamChoice()) return@onEach
         if (choiceStore.startOnRecommended(newInstall = true, profileUntouched = playerSettingsDataStore.isUntouched())) {
             playerSettingsDataStore.seedOriginalAudioFirst(java.util.Locale.getDefault().language)

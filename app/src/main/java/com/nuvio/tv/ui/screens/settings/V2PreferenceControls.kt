@@ -88,7 +88,8 @@ internal fun V2PreferenceControls(part: V2PreferencePart, initialFocusRequester:
                 } }
             )
             if (intro.introAnimationEnabled) {
-                V2ChoiceRow(
+                // AsafNuvio TV: one intro only (Ignition, with our lettering); Arc of light draws Arc's own name.
+                if (false) V2ChoiceRow(
                     title = stringResource(R.string.v2_intro_style_title),
                     subtitle = stringResource(R.string.v2_intro_style_subtitle),
                     selected = intro.introStyle,

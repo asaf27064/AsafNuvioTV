@@ -15,6 +15,8 @@ import kotlinx.coroutines.withContext
  * as on the page.
  */
 
+private const val STAR_OFF = true
+
 private object PlayerBestScreen {
     @Volatile private var screen: DeviceScreen? = null
     fun of(context: Context): DeviceScreen = screen ?: DeviceScreen.read(context).also { screen = it }
@@ -30,7 +32,9 @@ internal fun Stream.playerBestKey(): String {
 
 /** The key of the best link among [shown], or null with fewer than two links or with the sources bar off. */
 internal suspend fun PlayerRuntimeController.bestSourceKey(shown: List<Stream>): String? {
-    if (shown.size < 2) return null
+    // AsafNuvio TV (Asaf, 2026-12-22): Arc's Stream choice took the place of our sort bar and its star, so the player's
+    // lists no longer mark a link of their own. Kept off here rather than removed, so the closest version below stays.
+    if (STAR_OFF || shown.size < 2) return null
     return runCatching {
         withContext(Dispatchers.Default) {
             val view = SourceView(SourceView.prefs(context, profileId))

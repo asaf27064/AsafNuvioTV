@@ -106,7 +106,8 @@ object V2AppearancePreferenceStore {
             playerChromeStyle = PlayerChromeStyle.entries.firstOrNull { it.name == p[player] } ?: PlayerChromeStyle.INVISIBLE,
             introAnimationEnabled = p[intro] ?: false,
             introSoundEnabled = p[introSound] ?: false,
-            introStyle = com.nuvio.tv.domain.model.IntroStyle.decode(p[introStyle]),
+            // AsafNuvio TV: always Ignition, which draws our lettering; Arc of light draws "NUVIO Arc" from its own outlines.
+            introStyle = com.nuvio.tv.domain.model.IntroStyle.IGNITION,
             introGlowEnabled = p[introGlow],
             glassPreset = storedFrost(p),
             profilePickerPosters = p[pickerPosters] ?: true,

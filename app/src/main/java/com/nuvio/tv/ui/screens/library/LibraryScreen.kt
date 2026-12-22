@@ -1426,7 +1426,7 @@ private fun LibrarySelectorsRow(
                 value = lookLabels[look].orEmpty(),
                 selectedValue = look.key,
                 expanded = expandedPicker == "look",
-                options = lookLabels.map { (option, label) -> LibraryOption(label, option.key) },
+                options = { lookLabels.map { (option, label) -> LibraryOption(label, option.key) } },
                 onExpandedChange = { onExpandedChange("look", it) },
                 onSelect = { option -> onSelectLook(com.nuvio.tv.asafnuvio.LibraryLook.of(option.value)) }
             )

@@ -6,9 +6,9 @@ import com.nuvio.tv.ui.v2.components.arcControlLine
 import com.nuvio.tv.ui.v2.components.arcSurfaceColor
 import com.nuvio.tv.ui.v2.components.ArcOwnCard
 import coil3.request.transformations
+import com.nuvio.tv.ui.util.directedFor // AsafNuvio TV (from Lite c760295eb): a cached text direction per string
 import com.nuvio.tv.ui.util.RoundedKeepSizeTransformation
 import com.nuvio.tv.core.util.TtffTrace
-import com.nuvio.tv.ui.util.directedFor
 import com.nuvio.tv.ui.util.towardEnd
 import com.nuvio.tv.ui.util.isRtlLayout
 import android.content.Intent
@@ -591,24 +591,8 @@ fun StreamScreen(
                 )
 
                 // Right side - Streams container
-                // AsafNuvio: the link "best for this screen" plays, for the bar's button and the mark on its card.
-                // Worked out off the main thread: it reads every shown link's facts.
-                val sourceViewState by viewModel.sourceView.state.collectAsState()
-                val bestPick by androidx.compose.runtime.produceState<Pair<Stream, String>?>(null, uiState.filteredStreams, sourceViewState) {
-                    value = if (!viewModel.sourceView.enabled || uiState.filteredStreams.isEmpty()) null
-                        else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                            runCatching { viewModel.bestForScreen() }.getOrNull()
-                        }
-                }
-                // Marked by key, not by object: badges arriving replace each link with a copy of it.
-                val bestKey = remember(bestPick) { bestPick?.first?.let(viewModel::sourceKey) }
                 RightStreamSection(
                     runtimeMinutes = uiState.runtime,
-                    isBest = bestKey?.let { key -> { stream: Stream -> viewModel.sourceKey(stream) == key } },
-                    sourceBar = if (!viewModel.sourceView.enabled) null
-                        else { play, toFirst ->
-                            com.nuvio.tv.asafnuvio.SourceSortBar(viewModel = viewModel, best = bestPick, onPlay = play, onChanged = toFirst)
-                        },
                     pluginFooter = pluginSearchSummary?.takeIf { it.total > 0 }?.let { summary ->
                         { PluginSearchSummaryRow(summary = summary, onClick = { showPluginBreakdown = true }) }
                     },
@@ -1016,14 +1000,7 @@ private fun RightStreamSection(
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
     runtimeMinutes: Int? = null,
-    pluginFooter: (@Composable () -> Unit)? = null,
-    /**
-     * AsafNuvio: the sort and filter bar above the addon chips; it plays through [onStreamSelected], and after a
-     * change it sends the focus to the first source, as picking an addon chip does.
-     */
-    sourceBar: (@Composable (play: (Stream) -> Unit, toFirst: () -> Unit) -> Unit)? = null,
-    /** AsafNuvio: tells the link marked "best for this screen" in the list. */
-    isBest: ((Stream) -> Boolean)? = null
+    pluginFooter: (@Composable () -> Unit)? = null
 ) {
     val isRtl = isRtlLayout()
     var enter by remember { mutableStateOf(false) }
@@ -1100,15 +1077,6 @@ private fun RightStreamSection(
             StreamResumePill(text = text, modifier = Modifier.padding(bottom = NuvioTheme.spacing.sm))
         }
         val chipRowHeight = NuvioTheme.spacing.huge
-
-        // AsafNuvio: sort, filters and "best for this screen", once there are sources.
-        if (sourceBar != null && streams.isNotEmpty()) {
-            sourceBar(onStreamSelected) {
-                userMovedFromFirstResult = false
-                firstStreamFocusRequestId += 1
-            }
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
-        }
 
         // Addon filter chips
         Box(modifier = Modifier.height(chipRowHeight)) {
@@ -1201,7 +1169,6 @@ private fun RightStreamSection(
                     else -> {
                         StreamsList(
                             streams = streams,
-                            isBest = isBest,
                             listView = listView,
                             onShowMore = onShowMore,
                             onStreamLongPress = onStreamLongPress,
@@ -1360,7 +1327,6 @@ private fun EmptyState() {
 @Composable
 private fun StreamsList(
     streams: List<Stream>,
-    isBest: ((Stream) -> Boolean)? = null,
     listView: StreamListView = StreamListView(),
     onShowMore: (com.nuvio.tv.core.streamrules.Tier) -> Unit = {},
     onStreamLongPress: ((com.nuvio.tv.core.streamrules.RankedStream) -> Unit)? = null,
@@ -1606,7 +1572,6 @@ private fun StreamsList(
                 }
                 StreamCard(
                     stream = stream,
-                    bestMark = isBest?.invoke(stream) == true,
                     info = info,
                     onLongPress = info?.item?.let { item -> onStreamLongPress?.let { handler -> { handler(item.copy(stream = stream)) } } },
                     partyLabel = partyFingerprint?.let { partyMatchLabel(it, stream) },
@@ -1701,7 +1666,6 @@ private fun StreamsList(
 @Composable
 private fun StreamCard(
     stream: Stream,
-    bestMark: Boolean = false,
     info: StreamRowInfo? = null,
     onLongPress: (() -> Unit)? = null,
     partyLabel: String? = null,
@@ -1794,7 +1758,6 @@ private fun StreamCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {
-                if (bestMark) com.nuvio.tv.asafnuvio.BestMark(focused = isFocused) // AsafNuvio
                 if (partyLabel != null) {
                     Text(
                         text = partyLabel,
