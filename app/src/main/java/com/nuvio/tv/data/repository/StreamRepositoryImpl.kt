@@ -553,7 +553,7 @@ class StreamRepositoryImpl @Inject constructor(
                 else -> addons.filter { addon ->
                     addon.supportsStreamResource(type, videoId)
                 }
-            }
+            }.let { list -> com.nuvio.tv.asafnuvio.SiteStreamRows.withoutSpareBackup(list) { it.baseUrl } } // AsafNuvio: no second copy of the site's sources
             val skippedAddonNames = java.util.Collections.synchronizedSet(mutableSetOf<String>())
             val usenetAddonName = usenetSources.customAddonName.ifBlank { BuiltInUsenetService.GROUP_NAME }
             val attemptedFailures = java.util.Collections.synchronizedList(
