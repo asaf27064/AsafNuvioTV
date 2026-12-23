@@ -45,7 +45,7 @@ class TelegramStreams @Inject constructor(
     /** One "Telegram" source when this device is signed in to Telegram; none otherwise. */
     fun sources(type: String, videoId: String, season: Int?, episode: Int?): List<ServerStreamSource> {
         if (!TdClient.available() || !TdClient.hasSession(context)) return emptyList()
-        if (!videoId.startsWith("tt") && !videoId.startsWith("tmdb:")) return emptyList()
+        if (!searches(videoId)) return emptyList()
         TgIndex.kick(context)
         // First and on its own among the sources, not after the add-ons (a viewer, 2026-12-11).
         return listOf(ServerStreamSource(SOURCE_NAME, preferred = true) { search(type, videoId, season, episode) })
@@ -71,10 +71,10 @@ class TelegramStreams @Inject constructor(
         }
         val (found, tagged) = withTimeoutOrNull(SEARCH_BUDGET_MS) {
             coroutineScope {
-                val byName = title.queries.flatMap { q -> FILTERS.map { f -> async { runCatching { searchAll(q, f, if (series) 2 else 1) }.getOrDefault(emptyList()) } } }
-                val byTag = ids.map { id -> async { runCatching { taggedVideos(id) }.getOrDefault(emptyList()) } }
+                val byName = title.queries.flatMap { q -> FILTERS.map { f -> async { bounded { searchAll(q, f, if (series) 2 else 1) } } } }
+                val byTag = ids.map { id -> async { bounded { taggedVideos(id) } } }
                 // The local index (TgIndex): videos Telegram's search does not find by their words.
-                val byIndex = async { runCatching { fromIndex(title, series, s, e) }.getOrDefault(emptyList()) }
+                val byIndex = async { bounded { fromIndex(title, series, s, e) } }
                 (byIndex.await() + byName.awaitAll().flatten()) to byTag.awaitAll().flatten()
             }
         } ?: (emptyList<JsonObject>() to emptyList())
@@ -88,6 +88,10 @@ class TelegramStreams @Inject constructor(
             .sortedWith(compareByDescending<Candidate> { it.qualityValue }.thenByDescending { it.size })
         return (pinned + matched).take(MAX_RESULTS).mapIndexed { i, c -> toStream(c, tagged = i < pinned.size) }
     }
+
+    /** One search of the several: given up before the whole budget ends, so a slow one never throws away what the others found. */
+    private suspend fun bounded(search: suspend () -> List<JsonObject>): List<JsonObject> =
+        withTimeoutOrNull(SEARCH_BUDGET_MS - 2_000L) { runCatching { search() }.getOrDefault(emptyList()) } ?: emptyList()
 
     /** Videos a "/tag <id>" reply points to (the reply's text names exactly [id]). */
     private suspend fun taggedVideos(id: String): List<JsonObject> {
@@ -307,6 +311,10 @@ class TelegramStreams @Inject constructor(
 
     companion object {
         const val SOURCE_NAME = "Telegram"
+
+        /** The ids Telegram is searched for (the title's names come from its IMDb or TMDB id). */
+        fun searches(videoId: String): Boolean = videoId.startsWith("tt") || videoId.startsWith("tmdb:")
+
         private const val SEARCH_BUDGET_MS = 15_000L
         private const val MAX_RESULTS = 40
         private const val MIN_SIZE_BYTES = 40L * 1024 * 1024

@@ -32,3 +32,16 @@ for f in files:
         open(f, 'w', encoding='utf-8', newline='').write(out)
         changed += 1
 print(f'{changed} of {len(files)} files renamed')
+
+# Our own Hebrew for texts that came without it: once the base project ships a text's Hebrew, ours goes (two would not build).
+OURS = os.path.join(ROOT, 'app', 'src', 'main', 'res', 'values-iw', 'asafnuvio_texts.xml')
+if os.path.exists(OURS):
+    names = set()
+    for f in glob.glob(os.path.join(os.path.dirname(OURS), '*.xml')):
+        if os.path.abspath(f) != os.path.abspath(OURS):
+            names |= set(re.findall(r'<string name="([^"]+)"', open(f, encoding='utf-8').read()))
+    lines = open(OURS, encoding='utf-8').read().splitlines(True)
+    kept = [l for l in lines if not (m := re.search(r'<string name="([^"]+)"', l)) or m.group(1) not in names]
+    if len(kept) != len(lines):
+        open(OURS, 'w', encoding='utf-8', newline='').writelines(kept)
+    print(f'{len(lines) - len(kept)} of our Hebrew texts dropped (the base project has its own)')

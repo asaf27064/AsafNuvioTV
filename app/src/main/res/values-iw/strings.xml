@@ -646,9 +646,9 @@
     <string name="sentry_help_title">איך זה עוזר</string>
     <string name="sentry_help_body">הדוחות מקובצים לפי גרסת האפליקציה, דגם המכשיר, גרסת Android ומעקב הקריאות (stack trace), כדי שניתן יהיה לתקן קודם את הקריסות הנפוצות ביותר.</string>
     <string name="sentry_sent_title">נשלח</string>
-    <string name="sentry_sent_body">Crashes, current ANRs, stack traces, app version, build type, flavor, device and OS metadata, plus safe network breadcrumbs with method, host, path, status, duration, and exception type.</string>
+    <string name="sentry_sent_body">קריסות, מקרים שבהם האפליקציה הפסיקה להגיב, עקבות שגיאה, גרסת האפליקציה, סוג הבנייה, פרטי המכשיר ומערכת ההפעלה, ומידע בטוח על בקשות רשת: שיטה, שרת, נתיב, סטטוס, משך וסוג השגיאה.</string>
     <string name="sentry_not_sent_title">לא נשלח</string>
-    <string name="sentry_not_sent_body">Passwords, access tokens, refresh tokens, request bodies, response bodies, headers, cookies, screenshots, view hierarchy, session replay, raw diagnostics, and stream URL query or fragment values.</string>
+    <string name="sentry_not_sent_body">סיסמאות, אסימוני גישה ורענון, תוכן של בקשות ותשובות, כותרות, עוגיות, צילומי מסך, מבנה המסך, הקלטת שימוש, אבחון גולמי, ופרמטרים שבכתובות של מקורות.</string>
     <string name="sentry_keep_enabled">להשאיר מופעל</string>
     <string name="sentry_turn_off">כיבוי</string>
     <string name="sentry_turn_on">הפעלה</string>
@@ -1906,7 +1906,7 @@
     <string name="stream_type_torrent">טורנט</string>
     <string name="stream_type_youtube">יוטיוב</string>
     <string name="p2p_consent_title">P2P סטרימינג</string>
-    <string name="p2p_consent_body">This stream uses peer-to-peer (P2P) technology. By enabling P2P, you acknowledge and agree that:\n\n\u2022 Your IP address will be visible to other peers in the network\n\u2022 You are solely responsible for the content you access\n\u2022 You confirm you have the legal right to stream this content in your jurisdiction\n\u2022 AsafNuvio TV does not host, distribute, or control any P2P content\n\u2022 AsafNuvio TV bears no liability for any legal consequences arising from your use of P2P streaming\n\nYou use this feature entirely at your own risk. P2P can be disabled anytime in Settings.</string>
+    <string name="p2p_consent_body">זרם זה משתמש בטכנולוגיית עמית-לעמית (P2P). הפעלת P2P מהווה אישור והסכמה לכך ש:\n\n\u2022 כתובת ה-IP שלך תהיה גלויה לעמיתים אחרים ברשת\n\u2022 האחריות לתוכן הנצפה היא שלך בלבד\n\u2022 יש לך זכות חוקית להזרים תוכן זה באזור השיפוט שלך\n\u2022 AsafNuvio TV אינה מארחת, מפיצה או שולטת בתוכן P2P כלשהו\n\u2022 AsafNuvio TV אינה נושאת באחריות לכל השלכה משפטית הנובעת משימוש שלך בסטרימינג P2P\n\nהשימוש בתכונה זו הוא על אחריותך בלבד. ניתן להשבית את P2P בכל עת בהגדרות.</string>
     <string name="p2p_consent_enable">P2P הפעלת</string>
     <string name="p2p_consent_cancel">ביטול</string>
     <string name="settings_p2p_title">סטרימינג P2P</string>
@@ -3560,7 +3560,7 @@
     <string name="tmdb_season_posters_title">פוסטרים של עונות</string>
     <string name="tmdb_season_posters_subtitle">פוסטרים של עונות מ-TMDB ללשוניות העונות בדף הפרטים</string>
     <string name="addon_tracking_consent_title">תוסף מעקב</string>
-    <string name="addon_tracking_consent_body">%1$s הוא תוסף מעקב. Nuvio תשלח אליו את הפעילות שלך: מה שמופעל, מושהה ומופסק יחד עם מיקום ההפעלה, מה שנוסף לספרייה שלך או מוסר ממנה, ומה שסומן כנצפה או כלא נצפה. הנתונים האלה יוצאים מ-Nuvio ומטופלים על ידי מפתח התוסף ועל ידי השירות שאליו הוא מתחבר.</string>
+    <string name="addon_tracking_consent_body">%1$s הוא תוסף מעקב. AsafNuvio TV תשלח אליו את הפעילות שלך: מה שמופעל, מושהה ומופסק יחד עם מיקום ההפעלה, מה שנוסף לספרייה שלך או מוסר ממנה, ומה שסומן כנצפה או כלא נצפה. הנתונים האלה יוצאים מ-AsafNuvio TV ומטופלים על ידי מפתח התוסף ועל ידי השירות שאליו הוא מתחבר.</string>
     <string name="addon_tracking_consent_checkbox">הסכמה לשיתוף פעילות הצפייה והספרייה שלי עם התוסף הזה</string>
     <string name="addon_tracking_consent_checked">מסומן</string>
     <string name="addon_tracking_consent_unchecked">לא מסומן</string>

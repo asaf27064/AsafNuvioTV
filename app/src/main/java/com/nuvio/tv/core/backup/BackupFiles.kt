@@ -19,12 +19,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Each kind of backup keeps its own newest files, so one kind never pushes out another. */
-enum class BackupKind(val prefix: String, val keep: Int) {
-    MANUAL("Arc backup", 2),
-    SAFETY("Arc safety copy", 2);
+enum class BackupKind(val prefix: String, val keep: Int, /** AsafNuvio TV: the name such files had until 2026-12-23; still read, listed and trimmed. */ val oldPrefix: String) {
+    MANUAL("AsafNuvio backup", 2, "Arc backup"),
+    SAFETY("AsafNuvio safety copy", 2, "Arc safety copy");
 
     companion object {
-        fun of(displayName: String): BackupKind? = entries.firstOrNull { displayName.startsWith(it.prefix) }
+        fun of(displayName: String): BackupKind? = entries.firstOrNull { displayName.startsWith(it.prefix) || displayName.startsWith(it.oldPrefix) }
     }
 }
 
@@ -45,7 +45,7 @@ internal fun backupsToTrim(backups: List<SavedBackup>): List<SavedBackup> =
     }
 
 /**
- * Backups live in Downloads/Arc backups, outside the app's own data, so uninstalling Arc or clearing its data
+ * Backups live in Downloads/AsafNuvio backups (Downloads/Arc backups until 2026-12-23, still read), outside the app's own data, so uninstalling Arc or clearing its data
  * keeps them. After a reinstall Android 11 and newer hide the old files from Arc; they are then restored from
  * a phone instead.
  */
@@ -89,7 +89,7 @@ class BackupFiles @Inject constructor(
         } else if (usesMediaStore) {
             context.contentResolver.openInputStream(mediaUri(id))?.use { it.readBytes().toString(Charsets.UTF_8) }
         } else {
-            legacyFolder().resolve(id).takeIf { it.isFile }?.readText()
+            legacyFile(id)?.readText()
         }
     }.getOrNull()
 
@@ -100,7 +100,7 @@ class BackupFiles @Inject constructor(
             runCatching {
                 if (old.id.startsWith(APP_FOLDER_ID)) appFolderFile(old.id)?.delete()
                 else if (usesMediaStore) context.contentResolver.delete(mediaUri(old.id), null, null)
-                else legacyFolder().resolve(old.id).delete()
+                else legacyFile(old.id)?.delete()
             }
         }
         if (!usesMediaStore) {
@@ -117,6 +117,8 @@ class BackupFiles @Inject constructor(
     /** Arc's own folders need no permission and are not emptied when the box is cleared after a sign-out. */
     private fun appFolders(): List<File> =
         listOfNotNull(context.getExternalFilesDir(null), context.filesDir).map { File(it, FOLDER) }
+
+    private fun oldAppFolders(): List<File> = appFolders().map { File(it.parentFile, OLD_FOLDER) }
 
     private fun saveInAppFolder(text: String, name: String): SavedBackup {
         var failure: Exception? = null
@@ -138,7 +140,7 @@ class BackupFiles @Inject constructor(
         throw failure ?: IllegalStateException("App folder unavailable")
     }
 
-    private fun appFolderFiles(): List<File> = appFolders().flatMap { folder ->
+    private fun appFolderFiles(): List<File> = (appFolders() + oldAppFolders()).flatMap { folder ->
         runCatching {
             folder.listFiles { file -> file.isFile && BackupKind.of(file.name) != null && file.name.endsWith(".json") }
         }.getOrNull().orEmpty().toList()
@@ -181,9 +183,12 @@ class BackupFiles @Inject constructor(
             MediaStore.Downloads.DATE_MODIFIED,
             MediaStore.Downloads.SIZE
         )
-        val names = BackupKind.entries.joinToString(" OR ") { "${MediaStore.Downloads.DISPLAY_NAME} LIKE ?" }
-        val selection = "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? AND ($names)"
-        val args = arrayOf("${Environment.DIRECTORY_DOWNLOADS}/$FOLDER%") + BackupKind.entries.map { "${it.prefix}%" }
+        val prefixes = BackupKind.entries.flatMap { listOf(it.prefix, it.oldPrefix) }
+        val names = prefixes.joinToString(" OR ") { "${MediaStore.Downloads.DISPLAY_NAME} LIKE ?" }
+        val path = "${MediaStore.Downloads.RELATIVE_PATH} LIKE ?"
+        val selection = "($path OR $path) AND ($names)"
+        val args = arrayOf("${Environment.DIRECTORY_DOWNLOADS}/$FOLDER%", "${Environment.DIRECTORY_DOWNLOADS}/$OLD_FOLDER%") +
+            prefixes.map { "$it%" }
         val result = mutableListOf<SavedBackup>()
         context.contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, projection, selection, args, null)?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
@@ -208,6 +213,10 @@ class BackupFiles @Inject constructor(
     private fun legacyFolder(): File =
         File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER)
 
+    private fun legacyFolders(): List<File> = legacyFolder().let { listOf(it, File(it.parentFile, OLD_FOLDER)) }
+
+    private fun legacyFile(name: String): File? = legacyFolders().map { it.resolve(name) }.firstOrNull { it.isFile }
+
     private fun saveLegacy(text: String, name: String): SavedBackup {
         val folder = legacyFolder().apply { mkdirs() }
         val file = File(folder, name)
@@ -221,12 +230,14 @@ class BackupFiles @Inject constructor(
     }
 
     private fun listLegacy(): List<SavedBackup> =
-        legacyFolder().listFiles { file -> file.isFile && BackupKind.of(file.name) != null && file.name.endsWith(".json") }
-            .orEmpty()
+        legacyFolders().flatMap { folder ->
+            folder.listFiles { file -> file.isFile && BackupKind.of(file.name) != null && file.name.endsWith(".json") }.orEmpty().toList()
+        }
             .map { SavedBackup(it.name, it.name, it.lastModified(), it.length()) }
 
     companion object {
-        const val FOLDER = "Arc backups"
+        const val FOLDER = "AsafNuvio backups"
+        private const val OLD_FOLDER = "Arc backups"
         const val MIME = "application/json"
         private const val APP_FOLDER_ID = "inapp-"
     }

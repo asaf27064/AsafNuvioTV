@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.components
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -8,6 +9,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.tv.asafnuvio.telegram.TdClient
+import com.nuvio.tv.asafnuvio.telegram.TelegramStreams
 import com.nuvio.tv.core.build.AppFeaturePolicy
 import com.nuvio.tv.core.streams.PlaybackAvailability
 import com.nuvio.tv.core.usenet.UsenetSourceSettings
@@ -18,6 +21,8 @@ import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.domain.repository.MetaRepository
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
@@ -38,7 +43,9 @@ internal class PlaybackAvailabilityViewModel(
     usenetSettings: UsenetSourceSettings,
     serverRepository: ServerRepository,
     serverStreams: ServerStreams,
-    builtInUsenet: Boolean
+    builtInUsenet: Boolean,
+    /** AsafNuvio TV: signed in to Telegram on this device, which is searched on play (TelegramStreams), as on the phone. */
+    telegramSignedIn: Flow<Boolean> = flowOf(false)
 ) : ViewModel() {
     @Inject constructor(
         addonRepository: AddonRepository,
@@ -46,10 +53,12 @@ internal class PlaybackAvailabilityViewModel(
         metaRepository: MetaRepository,
         usenetSettings: UsenetSourceSettings,
         serverRepository: ServerRepository,
-        serverStreams: ServerStreams
+        serverStreams: ServerStreams,
+        @ApplicationContext context: Context
     ) : this(
         addonRepository, pluginDataStore, metaRepository, usenetSettings, serverRepository, serverStreams,
-        com.nuvio.tv.core.usenet.BuiltInUsenet.available
+        com.nuvio.tv.core.usenet.BuiltInUsenet.available,
+        TdClient.auth.map { TdClient.available() && TdClient.hasSession(context) }.distinctUntilChanged().flowOn(Dispatchers.IO)
     )
 
     private val enabledScrapers = if (AppFeaturePolicy.pluginsEnabled) {
@@ -78,15 +87,19 @@ internal class PlaybackAvailabilityViewModel(
         addonRepository.getInstalledAddons(),
         enabledScrapers,
         serverRepository.uiState,
-        usenetReady
-    ) { addons, scrapers, _, usenet ->
+        usenetReady,
+        telegramSignedIn
+    ) { addons, scrapers, _, usenet, telegram ->
         PlaybackAvailability(
             addons,
             scrapers,
             isLoaded = true,
             usenetReady = usenet,
             cachedMeta = metaRepository::getCachedMeta,
-            serverStreams = serverStreams::canServe
+            // AsafNuvio TV: a title only Telegram can bring (no IMDb id, say) had its Play button off (a viewer, 2026-12-23).
+            serverStreams = { type, videoId ->
+                serverStreams.canServe(type, videoId) || (telegram && TelegramStreams.searches(videoId))
+            }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlaybackAvailability())
 }

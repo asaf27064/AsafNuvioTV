@@ -65,13 +65,14 @@ data class DeviceScreen(val maxHeight: Int, val dolbyVision: Boolean, val hdr: B
     companion object {
         val UNKNOWN = DeviceScreen(maxHeight = 2160, dolbyVision = true, hdr = true)
 
-        private fun av1Hardware(): Boolean = runCatching {
+        /** The box's own decoder never changes, and listing the codecs is the slow part. */
+        private val av1Hardware: Boolean by lazy { runCatching {
             android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
                 !info.isEncoder && info.supportedTypes.any { it.equals("video/av01", ignoreCase = true) } &&
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.isHardwareAccelerated
                     else !info.name.startsWith("OMX.google.", ignoreCase = true) && !info.name.startsWith("c2.android.", ignoreCase = true)
             }
-        }.getOrDefault(false)
+        }.getOrDefault(false) }
 
         fun read(context: Context): DeviceScreen = runCatching {
             val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
@@ -83,7 +84,7 @@ data class DeviceScreen(val maxHeight: Int, val dolbyVision: Boolean, val hdr: B
             val hdr = dv || Display.HdrCapabilities.HDR_TYPE_HDR10 in types ||
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in types) ||
                 Display.HdrCapabilities.HDR_TYPE_HLG in types
-            DeviceScreen(maxHeight = maxHeight, dolbyVision = dv, hdr = hdr, av1Hardware = av1Hardware())
+            DeviceScreen(maxHeight = maxHeight, dolbyVision = dv, hdr = hdr, av1Hardware = av1Hardware)
         }.getOrDefault(UNKNOWN)
     }
 }

@@ -266,9 +266,11 @@ internal fun SubtitleSelectionOverlay(
             SubtitleOptionKind.ADDON -> item.addonSubtitle?.let { subtitle ->
                 currentSelectedOptionId = item.id
                 if (com.nuvio.tv.asafnuvio.AsafNuvioSubs.isAiRow(subtitle.url)) {
-                    asafNuvioScope.launch {
+                    // Not cancelled when the window closes meanwhile (OK, then Back at once): the pick would be lost.
+                    asafNuvioScope.launch(kotlinx.coroutines.NonCancellable) {
                         com.nuvio.tv.asafnuvio.AsafNuvioSubs.tapped(subtitle.url)
-                        onAddonSubtitleSelected(subtitle)
+                        // Another row picked in the meantime wins.
+                        if (currentSelectedOptionId == item.id) onAddonSubtitleSelected(subtitle)
                     }
                 } else {
                     onAddonSubtitleSelected(subtitle)

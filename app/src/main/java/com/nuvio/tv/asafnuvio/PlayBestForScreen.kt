@@ -24,10 +24,13 @@ object PlayBestForScreen {
     @Volatile private var screen: DeviceScreen? = null
     @Volatile private var appContext: Context? = null
 
-    /** Read once per process (the screen a box is plugged into does not change while the app runs). */
+    /**
+     * Read each time a sources page opens: a first read while the TV was asleep (a box left on) could miss its modes and
+     * HDR kinds, and it stayed that way for as long as the app ran.
+     */
     fun init(context: Context) {
         if (appContext == null) appContext = context.applicationContext
-        if (screen == null) screen = DeviceScreen.read(context.applicationContext)
+        screen = DeviceScreen.read(context.applicationContext)
     }
 
     /** For tests: the screen to use. */
@@ -39,7 +42,7 @@ object PlayBestForScreen {
      * title's length (for the bitrate). Null when the screen is not known yet.
      */
     fun bestOf(streams: List<Stream>, preferences: DebridStreamPreferences?, runtimeSeconds: Int, context: Context? = null): Stream? {
-        context?.let { init(it) }
+        if (screen == null) context?.let { init(it) }
         val screen = screen ?: return null
         val ctx = appContext ?: return null
         if (streams.isEmpty()) return null
