@@ -69,7 +69,8 @@ class PlaybackAvailabilityViewModelTest {
                 metaRepository,
                 usenetSettings,
                 serverRepository,
-                serverStreams
+                serverStreams,
+                io.mockk.mockk<android.content.Context>(relaxed = true) // AsafNuvio TV: only for the Telegram session
             )
             viewModelStore.put("availability", viewModel)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
