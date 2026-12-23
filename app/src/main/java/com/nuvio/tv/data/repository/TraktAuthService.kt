@@ -297,7 +297,7 @@ class TraktAuthService @Inject constructor(
     }
 
     private suspend fun renewToken(state: TraktAuthState, refreshToken: String): Boolean {
-        var clientSecret: String? = BuildConfig.TRAKT_CLIENT_SECRET
+        var clientSecret: String? = BuildConfig.TRAKT_CLIENT_SECRET.ifBlank { null } // AsafNuvio TV: no secret = none sent
         var refusals = 0
         while (true) {
             val response = try {
