@@ -50,27 +50,27 @@ import retrofit2.http.Path
 import retrofit2.http.PUT
 import retrofit2.http.Query
 
-/** Trakt moved every sign-in route (device code, token, refresh, revoke) to its own host; other calls stay on api.trakt.tv. */
-const val TRAKT_AUTH_URL = "https://auth.trakt.tv/"
+/** Trakt takes sign-in, renewal and sign-out calls only here from February 2027. Everything else stays on the API host. */
+internal const val TRAKT_AUTH_URL = "https://auth.trakt.tv/"
 
 interface TraktApi {
 
-    @POST(TRAKT_AUTH_URL + "oauth/device/code")
+    @POST("${TRAKT_AUTH_URL}oauth/device/code")
     suspend fun requestDeviceCode(
         @Body body: TraktDeviceCodeRequestDto
     ): Response<TraktDeviceCodeResponseDto>
 
-    @POST(TRAKT_AUTH_URL + "oauth/device/token")
+    @POST("${TRAKT_AUTH_URL}oauth/device/token")
     suspend fun requestDeviceToken(
         @Body body: TraktDeviceTokenRequestDto
     ): Response<TraktTokenResponseDto>
 
-    @POST(TRAKT_AUTH_URL + "oauth/token")
+    @POST("${TRAKT_AUTH_URL}oauth/token")
     suspend fun refreshToken(
         @Body body: TraktRefreshTokenRequestDto
     ): Response<TraktTokenResponseDto>
 
-    @POST(TRAKT_AUTH_URL + "oauth/revoke")
+    @POST("${TRAKT_AUTH_URL}oauth/revoke")
     suspend fun revokeToken(
         @Body body: TraktRevokeRequestDto
     ): Response<Unit>

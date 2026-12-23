@@ -173,7 +173,7 @@
     <string name="start_exact_timings_sub">Mulai mengatur ketiganya sekaligus; sekarang: %1$s.</string>
     <string name="addon_mode_dialog_sub">%1$s sudah mengurutkan stream-nya. Pilih cara AsafNuvio memperlakukannya.</string>
     <string name="addon_mode_addon">Biarkan addon saya menentukan</string>
-    <string name="addon_mode_addon_sub">Mempertahankan urutannya. AsafNuvio hanya menyembunyikan yang tidak bisa diputar TV ini.</string>
+    <string name="addon_mode_addon_sub">Mempertahankan urutannya. AsafNuvio menyembunyikan yang tidak bisa diputar TV ini dan yang disetel ke Jangan pernah.</string>
     <string name="addon_mode_blend">Gabungkan</string>
     <string name="addon_mode_blend_sub">Mempertahankan urutannya di dalam grup AsafNuvio: Paling cocok, Juga bagus, dan seterusnya.</string>
     <string name="addon_mode_arc">AsafNuvio yang menentukan</string>
