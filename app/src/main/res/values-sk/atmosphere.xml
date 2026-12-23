@@ -79,5 +79,5 @@
     <string name="atmosphere_quiet_small_device">Pohyblivé efekty sú vypnuté: toto zariadenie na ne nestačí</string>
     <string name="atmosphere_quiet_animations_off">Pohyblivé efekty sú vypnuté, pretože animácie sú na tomto zariadení vypnuté</string>
     <string name="atmosphere_quiet_hot">Pohyblivé efekty odpočívajú, kým je toto zariadenie horúce</string>
-    <string name="atmosphere_quiet_slow_frames">Pozastavené na obrazovke Domov po pomalých snímkach na tomto zariadení, vráti sa po reštarte AsafNuvio</string>
+    <string name="atmosphere_quiet_slow_frames">Pozastavené na obrazovke Domov po pomalých snímkach v tomto zariadení, vráti sa po reštarte</string>
 </resources>

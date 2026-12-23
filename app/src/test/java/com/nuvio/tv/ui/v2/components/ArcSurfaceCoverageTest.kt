@@ -69,7 +69,8 @@ class ArcSurfaceCoverageTest {
     private val sources: Map<String, List<String>> by lazy {
         listOf("main", "full").flatMap { set ->
             val root = root(set)
-            root.walkTopDown().filter { it.isFile && it.extension == "kt" }
+            root.walkTopDown().filter { it.isFile && it.extension == "kt" && // AsafNuvio TV: our own designs and notices draw their own colours on purpose.
+                    "/asafnuvio/" !in it.invariantSeparatorsPath && !Regex("(Aura|Cinema)PlayerControls|DesignPlayerCommon").containsMatchIn(it.name) }
                 .map { "$set/${it.relativeTo(root).invariantSeparatorsPath}" to it.readText().replace("\r\n", "\n").lines() }
                 .toList()
         }.toMap()

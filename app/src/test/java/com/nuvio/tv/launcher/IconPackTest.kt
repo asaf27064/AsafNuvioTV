@@ -32,7 +32,7 @@ class IconPackTest {
     @Test
     fun releasePackageMatchesTheAppfilter() {
         val gradle = listOf(File("build.gradle.kts"), File("app/build.gradle.kts")).first { it.isFile }.readText()
-        assertTrue(gradle.contains("applicationId = \"com.nuvio.tv.test\""))
+        assertTrue(gradle.contains("applicationId = \"il.asafnuvio.tv\""))
     }
 
     @Test
