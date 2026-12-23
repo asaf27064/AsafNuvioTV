@@ -257,9 +257,11 @@ class StreamListViewTest {
     }
 
     @Test
-    fun `the viewer's own rules get no Play best, and the switch reaches them`() {
+    fun `the viewer's own rules keep Play best, and the switch reaches them`() {
         val rules = custom(StreamListSort.BEST_QUALITY_FIRST)
-        assertEquals(null, cut(rank(mixed, rules), mixed).view.playBest)
+        // AsafNuvio TV: Custom keeps the row (PlayBestForScreen picks by the screen); only the plain list drops it.
+        assertNotNull(cut(rank(mixed, rules), mixed).view.playBest)
+        assertEquals(null, cut(rank(mixed, rules.copy(plainList = true)), mixed).view.playBest)
         val compiled = AutoPlaySelection.rulesFor(AutoPlayRules(), null, rules.copy(plainList = true))
         assertTrue(compiled.isCustom && compiled.plainList)
         assertFalse(AutoPlaySelection.rulesFor(AutoPlayRules(), null, rules).plainList)

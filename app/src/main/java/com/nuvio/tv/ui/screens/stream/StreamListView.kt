@@ -367,8 +367,9 @@ internal class StreamRanking(
     private fun info(item: RankedStream) = StreamRowInfo(item.tier, if (rules.plainList && item.tier == Tier.BEST) item.reasons.filter { it.kind == ReasonKind.MAY_BUFFER } else item.reasons, item.alsoOn.size, item.traits, item)
 
     private fun playBest(view: List<Stream>): PlayBest? {
-        // Under the viewer's own rules it would only be the first link again.
-        if (view.isEmpty() || rules.isCustom || rules.plainList) return null
+        // AsafNuvio TV: Arc drops the row under Custom ("it would only be the first link again"). Here every profile
+        // starts on Custom and PlayBestForScreen picks by the screen there, so the row stays; the plain list still drops it.
+        if (view.isEmpty() || rules.plainList) return null
         val items = view.mapNotNull { stream -> shownByKey[keyOf(stream)]?.copy(stream = stream) }
         if (items.isEmpty()) return null
         val list = RankedList(ranked.rulesVersion, items, emptyList(), ranked.nothingMatched, items.map { it.stream })
