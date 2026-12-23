@@ -25,7 +25,7 @@ class IconPackTest {
         Regex("<item component=\"ComponentInfo\\{([^/]+)/([^}]+)\\}\" drawable=\"([a-z_]+)\" />")
             .findAll(appfilter)
             .associate { match ->
-                assertEquals("com.nuvio.tv.test", match.groupValues[1])
+                assertEquals("il.asafnuvio.tv", match.groupValues[1])
                 match.groupValues[2] to match.groupValues[3]
             }
 

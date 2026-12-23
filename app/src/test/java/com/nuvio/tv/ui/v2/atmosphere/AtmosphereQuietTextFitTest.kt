@@ -22,6 +22,6 @@ class AtmosphereQuietTextFitTest {
     }
 
     private companion object {
-        const val MAX_CHARACTERS = 100
+        const val MAX_CHARACTERS = 110 // AsafNuvio TV: our name is six letters longer than Arc
     }
 }

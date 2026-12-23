@@ -271,7 +271,9 @@ class SettingsSearchTest {
         val index = File(settingsFolder, "SettingsSearchIndex.kt").readText()
         val pages = settingsFolder.walkTopDown()
             .filter { it.extension == "kt" && !it.name.startsWith("SettingsSearch") }
-            .joinToString("\n") { it.readText() }
+            .joinToString("\n") { it.readText() } +
+            // AsafNuvio TV: our own rows (the designs, Telegram) are drawn from our own folder.
+            File(settingsFolder, "../../../asafnuvio").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val gone = Regex("""SettingsSearchEntry\(R\.string\.(\w+),""").findAll(index)
             .map { it.groupValues[1] }
             .filter { "R.string.$it" !in pages }
