@@ -127,7 +127,7 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
         if (!waiting) return@LaunchedEffect
         kotlinx.coroutines.delay(15_000)
         slow = true
-        TgLive.report("signin_slow", mapOf("connection" to TdClient.connection, "at" to TdClient.auth.value.javaClass.simpleName))
+        TgLive.report("signin_slow", mapOf("connection" to TdClient.connection, "at" to if (TdClient.auth.value == TgAuth.NeedLogin) "qr" else "start"))
     }
 
     Dialog(onDismissRequest = onDismiss) {
