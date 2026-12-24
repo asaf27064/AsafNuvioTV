@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -28,12 +29,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -84,6 +89,20 @@ fun TelegramHubEntry(onOpenRoute: (String) -> Unit = {}) {
     if (open) TelegramDialog(onDismiss = { open = false }, onOpenRoute = { route -> open = false; onOpenRoute(route) })
 }
 
+/** Telegram's refusal in words; [message] is TDLib's (a code such as PASSWORD_HASH_INVALID), null when none came. */
+internal fun tgErrorText(context: android.content.Context, message: String?): String {
+    val m = message.orEmpty()
+    val wait = Regex("""retry after (\d+)|FLOOD_WAIT_(\d+)""", RegexOption.IGNORE_CASE).find(m)
+        ?.groupValues?.drop(1)?.firstNotNullOfOrNull { it.toLongOrNull() }
+    return when {
+        m.isBlank() -> context.getString(R.string.asafnuvio_tg_slow)
+        "PASSWORD_HASH_INVALID" in m -> context.getString(R.string.asafnuvio_tg_err_password)
+        wait != null -> context.getString(R.string.asafnuvio_tg_err_wait, ((wait + 59) / 60).toInt())
+        m == TdClient.STEP_NEEDS_TELEGRAM -> context.getString(R.string.asafnuvio_tg_err_step)
+        else -> context.getString(R.string.asafnuvio_tg_err_other, m)
+    }
+}
+
 @Composable
 private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit = {}, firstRun: Boolean = false) {
     val auth by TdClient.auth.collectAsState()
@@ -93,7 +112,23 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
     var live by remember { mutableStateOf(false) }
 
     // Signed out: ask for a QR link straight away, so the code is on screen when the window opens.
-    LaunchedEffect(auth) { if (auth == TgAuth.NeedLogin) TdClient.startQrLogin() }
+    // Closed (after "disconnect", or a new attempt): start again, so the window never waits for nothing.
+    val context = LocalContext.current
+    LaunchedEffect(auth) {
+        if (auth == TgAuth.NeedLogin) TdClient.startQrLogin()
+        if (auth == TgAuth.Idle) TdClient.start(context)
+    }
+    // Waiting for Telegram for long (no internet, a filter or a VPN that blocks it): say so and offer another try.
+    val waiting = auth == TgAuth.Starting || auth == TgAuth.NeedLogin || auth == TgAuth.Idle
+    var attempt by remember { mutableStateOf(0) }
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(waiting, attempt) {
+        slow = false
+        if (!waiting) return@LaunchedEffect
+        kotlinx.coroutines.delay(15_000)
+        slow = true
+        TgLive.report("signin_slow", mapOf("connection" to TdClient.connection, "at" to TdClient.auth.value.javaClass.simpleName))
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -121,6 +156,25 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
                 }
                 is TgAuth.Password -> {
                     var pw by remember { mutableStateOf("") }
+                    var busy by remember { mutableStateOf(false) }
+                    val field = remember { FocusRequester() }
+                    val keyboard = LocalSoftwareKeyboardController.current
+                    LaunchedEffect(Unit) {
+                        kotlinx.coroutines.delay(300)
+                        runCatching { field.requestFocus() }
+                        keyboard?.show()
+                    }
+                    val submit = {
+                        if (pw.isNotEmpty() && !busy) {
+                            busy = true
+                            error = null
+                            scope.launch {
+                                error = runCatching { TdClient.submitPassword(pw) }.exceptionOrNull()
+                                    ?.let { tgErrorText(context, (it as? TdException)?.message) }
+                                busy = false
+                            }
+                        }
+                    }
                     Text(stringResource(R.string.asafnuvio_tg_password), color = Color.White)
                     if (a.hint.isNotBlank()) Text(stringResource(R.string.asafnuvio_tg_password_hint, a.hint), color = Color(0xFFB8C0CC), fontSize = 14.sp)
                     BasicTextField(
@@ -128,19 +182,17 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
                         onValueChange = { pw = it },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
                         textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
                         cursorBrush = SolidColor(Color.White),
                         modifier = Modifier
                             .width(360.dp)
+                            .focusRequester(field)
                             .background(Color(0xFF232836), RoundedCornerShape(8.dp))
                             .padding(12.dp)
                     )
-                    Button(onClick = {
-                        scope.launch {
-                            error = runCatching { TdClient.submitPassword(pw) }.exceptionOrNull()?.message
-                        }
-                    }) { Text(stringResource(R.string.asafnuvio_tg_continue)) }
+                    Button(onClick = { submit() }) { Text(stringResource(R.string.asafnuvio_tg_continue)) }
                 }
                 is TgAuth.Ready -> if (picking) {
                     TelegramRowsPicker(onDone = { picking = false })
@@ -156,9 +208,18 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
                         Button(onClick = { TdClient.logOut() }) { Text(stringResource(R.string.asafnuvio_tg_disconnect)) }
                     }
                 }
-                is TgAuth.Error -> Text(a.message, color = Color(0xFFFF8A8A))
+                is TgAuth.Error -> {
+                    Text(tgErrorText(context, a.message), color = Color(0xFFFF8A8A))
+                    Button(onClick = { TdClient.retry(context) }) { Text(stringResource(R.string.asafnuvio_tg_retry)) }
+                }
                 TgAuth.Unavailable -> Text(stringResource(R.string.asafnuvio_tg_unavailable), color = Color.White)
-                else -> Text(stringResource(R.string.asafnuvio_tg_starting), color = Color.White)
+                else -> {
+                    Text(stringResource(R.string.asafnuvio_tg_starting), color = Color.White)
+                    if (slow) {
+                        Text(stringResource(R.string.asafnuvio_tg_slow), color = Color(0xFFB8C0CC), fontSize = 14.sp)
+                        Button(onClick = { attempt++; TdClient.retry(context) }) { Text(stringResource(R.string.asafnuvio_tg_retry)) }
+                    }
+                }
             }
             error?.let { Text(it, color = Color(0xFFFF8A8A), fontSize = 14.sp) }
             if (firstRun && auth !is TgAuth.Ready) {

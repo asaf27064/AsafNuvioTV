@@ -138,4 +138,10 @@
     <string name="asafnuvio_menu_text_off">לפי קנה המידה</string>
     <string name="asafnuvio_menu_text_large">גדול</string>
     <string name="asafnuvio_menu_text_larger">גדול מאוד</string>
+    <string name="asafnuvio_tg_slow">עדיין אין תשובה מטלגרם. כדאי לבדוק שהאינטרנט עובד, ושאין סינון אתרים או VPN שחוסם את טלגרם.</string>
+    <string name="asafnuvio_tg_retry">ניסיון נוסף</string>
+    <string name="asafnuvio_tg_err_password">הסיסמה לא נכונה. זו סיסמת האימות הדו-שלבי שנקבעה בטלגרם, לא קוד שנשלח.</string>
+    <string name="asafnuvio_tg_err_wait">היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד %1$d דק\'.</string>
+    <string name="asafnuvio_tg_err_step">טלגרם מבקש עוד שלב שאפשר לעשות רק באפליקציה שלו. סיימו אותו שם ונסו שוב.</string>
+    <string name="asafnuvio_tg_err_other">טלגרם לא אישר את החיבור (%1$s).</string>
 </resources>

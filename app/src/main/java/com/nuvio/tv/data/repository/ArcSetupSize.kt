@@ -45,6 +45,7 @@ object ArcSetupSize {
         runCatching { MemoryHolders.line(lists?.watched, lists?.progress) }.getOrNull()?.let { put("Memory holders", it) }
         savedData(dataDir)?.let { put("Saved data", it) }
         openFiles()?.let { put("Open files", it.toString()) }
+        runCatching { com.nuvio.tv.asafnuvio.telegram.TdClient.reportLine() }.getOrNull()?.let { put("Telegram", it) }
     }
 
     fun lines(): List<String> = runCatching { facts().map { (name, value) -> "$name: $value" } }.getOrDefault(emptyList())

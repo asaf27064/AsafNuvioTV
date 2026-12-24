@@ -35,6 +35,7 @@ object TgIndex {
     private const val MAX_ENTRIES = 250_000
     private const val MIN_SIZE_BYTES = 40L * 1024 * 1024
     private const val STEP_DELAY_MS = 120L
+    private const val PEEK = 10               // a chat already read: a few newest first, a whole page only when needed
     private val KINDS = listOf("v" to "searchMessagesFilterVideo", "d" to "searchMessagesFilterDocument")
     private val VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "m4v", "ts", "webm", "mov", "wmv")
 
@@ -48,6 +49,8 @@ object TgIndex {
     private val cursors = HashMap<String, Cursor>()
     @Volatile private var running = false
     @Volatile private var lastPass = 0L
+    /** The native heap before this run's first pass: what the passes added is measured from here. */
+    @Volatile private var heapAtFirst = -1L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** How many videos the index holds for the active profile. */
@@ -105,6 +108,7 @@ object TgIndex {
             if (entries.removeAll { it.chatId !in present }) rebuildKeys()
             cursors.keys.removeAll { it.substringBefore(':').toLongOrNull() !in present }
         }
+        if (heapAtFirst < 0) heapAtFirst = android.os.Debug.getNativeHeapAllocatedSize()
         var budget = PASS_REQUESTS
         var added = 0
         for ((i, chatId) in chats.withIndex()) {
@@ -114,6 +118,11 @@ object TgIndex {
             if (type != "chatTypeSupergroup" && type != "chatTypeBasicGroup") continue
             for ((kind, filter) in KINDS) {
                 if (budget <= 0) break
+                if (!roomLeft(context)) {
+                    Log.i(TAG, "pass stopped: memory")
+                    save(context)
+                    return
+                }
                 val (spent, got) = indexChat(chatId, kind, filter, budget)
                 budget -= spent
                 added += got
@@ -122,6 +131,26 @@ object TgIndex {
         }
         save(context)
         Log.i(TAG, "pass done: +$added, ${size()} in all, ${PASS_REQUESTS - budget} requests")
+    }
+
+    /**
+     * TDLib keeps the details of every file it has read about until the app closes, so a long pass over a large account
+     * fills a small box: a 2 GB Xiaomi TV closed the app for memory with 500 MB of native heap (a report, 2026-12-24).
+     * The pass stops when this run's passes added too much for this box, or the box itself is short; the next run of
+     * the app goes on from there.
+     */
+    private fun roomLeft(context: Context): Boolean {
+        val info = android.app.ActivityManager.MemoryInfo()
+        runCatching { (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info) }
+            .onFailure { return true }
+        val grown = android.os.Debug.getNativeHeapAllocatedSize() - heapAtFirst
+        return hasRoom(grown, info.totalMem, info.availMem, info.threshold)
+    }
+
+    internal fun hasRoom(grown: Long, total: Long, available: Long, threshold: Long): Boolean {
+        val mb = 1024L * 1024
+        val allowed = (total / 20).coerceIn(80 * mb, 256 * mb)
+        return grown < allowed && available > threshold * 2
     }
 
     /** One chat and one kind: the newest messages since last time, then a stretch further back. (requests, added) */
@@ -136,7 +165,7 @@ object TgIndex {
         run {
             repeat(NEW_PAGES) {
                 if (spent >= budget) return@run
-                val page = page(chatId, filter, from) ?: return@run
+                val page = page(chatId, filter, from, if (from == 0L && cursor.newest != 0L) PEEK else PAGE) ?: return@run
                 spent++
                 if (page.first.isEmpty()) return@run
                 for (m in page.first) {
@@ -172,13 +201,13 @@ object TgIndex {
     }
 
     /** One page of a chat's videos or files, newest first, from [from] (0 = the newest); null on a lasting error. */
-    private suspend fun page(chatId: Long, filter: String, from: Long): Pair<List<JsonObject>, Long>? {
+    private suspend fun page(chatId: Long, filter: String, from: Long, count: Int = PAGE): Pair<List<JsonObject>, Long>? {
         repeat(2) {
             delay(STEP_DELAY_MS)
             try {
                 val answer = TdClient.request(buildJsonObject {
                     put("@type", "searchChatMessages"); put("chat_id", chatId); put("query", "")
-                    put("from_message_id", from); put("offset", 0); put("limit", PAGE)
+                    put("from_message_id", from); put("offset", 0); put("limit", count)
                     put("filter", buildJsonObject { put("@type", filter) })
                 }, timeoutMs = 30_000)
                 val messages = answer["messages"]?.jsonArray?.map { it.jsonObject }.orEmpty()

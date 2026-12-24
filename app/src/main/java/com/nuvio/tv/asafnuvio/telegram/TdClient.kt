@@ -50,6 +50,8 @@ class TdException(val code: Int, message: String) : Exception(message)
  */
 object TdClient {
     private const val TAG = "AsafNuvioTd"
+    /** [TgAuth.Error] for a step only Telegram's own app can do. */
+    const val STEP_NEEDS_TELEGRAM = "STEP_NEEDS_TELEGRAM"
     private val json = Json { ignoreUnknownKeys = true }
 
     @dagger.hilt.EntryPoint
@@ -73,6 +75,16 @@ object TdClient {
     private val pending = ConcurrentHashMap<String, CompletableDeferred<JsonObject>>()
 
     private val clientId: Int get() = clients[profile] ?: -1
+
+    private val signInScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    /** TDLib's own word on the way to Telegram's servers ("connectionStateReady"...), for a sign-in that does not move. */
+    @Volatile var connection: String = ""
+        private set
+    private val messagesRead = AtomicLong(0)
+
+    /** For problem reports: TDLib keeps the file details of every message it read in memory until the app closes. */
+    fun reportLine(): String? = if (clients.isEmpty()) null else
+        "on, ${messagesRead.get()} messages read this run, index ${TgIndex.size()}"
 
     private val _auth = MutableStateFlow<TgAuth>(if (available()) TgAuth.Idle else TgAuth.Unavailable)
     val auth: StateFlow<TgAuth> = _auth.asStateFlow()
@@ -141,6 +153,7 @@ object TdClient {
         runCatching {
             JsonClient.td_execute("""{"@type":"setLogVerbosityLevel","new_verbosity_level":1}""")
         }
+        connection = ""
         val id = JsonClient.td_create_client_id()
         clients[p] = id
         profileOfClient[id] = p
@@ -155,6 +168,7 @@ object TdClient {
             val obj = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: continue
             val extra = obj["@extra"]?.jsonPrimitive?.contentOrNull
             if (extra != null) {
+                (obj["messages"] as? kotlinx.serialization.json.JsonArray)?.let { messagesRead.addAndGet(it.size.toLong()) }
                 pending.remove(extra)?.complete(obj)
                 continue
             }
@@ -162,6 +176,7 @@ object TdClient {
             // An answer in a shape never seen must not end this thread: Telegram, and the app with it, would stop.
             runCatching { when (obj.type()) {
                 "updateAuthorizationState" -> if (client != null) obj["authorization_state"]?.jsonObject?.let { onAuthorizationState(client, it) }
+                "updateConnectionState" -> if (client != null && client == clientId) connection = obj["state"]?.jsonObject?.type().orEmpty()
                 "updateFile" -> obj["file"]?.jsonObject?.let(TgStreamServer::onFileUpdate)
                 "updateChatFolders" -> client?.let { profileOfClient[it] }?.let { p ->
                     foldersOf[p] = obj["chat_folders"]?.let { it as? kotlinx.serialization.json.JsonArray }.orEmpty().mapNotNull { f ->
@@ -184,7 +199,7 @@ object TdClient {
     private fun onAuthorizationState(client: Int, state: JsonObject) {
         val p = profileOfClient[client] ?: return
         when (state.type()) {
-            "authorizationStateWaitTdlibParameters" -> JsonClient.td_send(client, tdlibParameters(p).toString())
+            "authorizationStateWaitTdlibParameters" -> signInStep(p, client, "parameters", tdlibParameters(p))
             "authorizationStateWaitPhoneNumber" -> setAuth(p, TgAuth.NeedLogin)
             "authorizationStateWaitOtherDeviceConfirmation" ->
                 setAuth(p, TgAuth.Qr(state["link"]?.jsonPrimitive?.contentOrNull.orEmpty()))
@@ -207,7 +222,36 @@ object TdClient {
                 synchronized(this) { clients.remove(p, client); profileOfClient.remove(client) }
                 setAuth(p, TgAuth.Idle)
             }
+            // A step this window has no screen for: said, not "connecting" forever.
+            else -> {
+                TgLive.report("signin_error", mapOf("step" to "state", "error" to state.type().orEmpty()))
+                setAuth(p, TgAuth.Error(STEP_NEEDS_TELEGRAM))
+            }
         }
+    }
+
+    /**
+     * A sign-in request whose refusal reaches the viewer (2026-12-24, a user: "the Telegram connection does not work"):
+     * sent and forgotten, an error left the window on "connecting" for good, with nothing to press.
+     */
+    private fun signInStep(p: Int, client: Int, step: String, request: JsonObject) {
+        signInScope.launch {
+            try {
+                requestOn(client, request)
+            } catch (e: TdException) {
+                if (profileOfClient[client] != p) return@launch
+                TgLive.report("signin_error", mapOf("step" to step, "error" to "${e.code} ${e.message}"))
+                setAuth(p, TgAuth.Error(e.message.orEmpty()))
+            } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+                // No answer yet: the window says so by itself, and TDLib keeps trying.
+            }
+        }
+    }
+
+    /** A new attempt after an error or a long silence: closes the client (never signs out); [start] opens a new one. */
+    fun retry(context: Context) {
+        val id = clientId
+        if (id < 0) start(context) else JsonClient.td_send(id, buildJsonObject { put("@type", "close") }.toString())
     }
 
     private fun tdlibParameters(p: Int): JsonObject = buildJsonObject {
@@ -270,10 +314,14 @@ object TdClient {
     // ------------------------------------------------------------------ sign-in
 
     /** Asks for a QR link; [auth] turns into [TgAuth.Qr]. */
-    fun startQrLogin() = send(buildJsonObject {
-        put("@type", "requestQrCodeAuthentication")
-        put("other_user_ids", kotlinx.serialization.json.JsonArray(emptyList()))
-    })
+    fun startQrLogin() {
+        val p = profile
+        val id = clients[p] ?: return
+        signInStep(p, id, "qr", buildJsonObject {
+            put("@type", "requestQrCodeAuthentication")
+            put("other_user_ids", kotlinx.serialization.json.JsonArray(emptyList()))
+        })
+    }
 
     suspend fun submitPassword(password: String) {
         request(buildJsonObject { put("@type", "checkAuthenticationPassword"); put("password", password) })
