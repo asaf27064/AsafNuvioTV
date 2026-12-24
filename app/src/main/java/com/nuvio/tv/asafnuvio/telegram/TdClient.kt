@@ -239,7 +239,9 @@ object TdClient {
             try {
                 requestOn(client, request)
             } catch (e: TdException) {
-                if (profileOfClient[client] != p) return@launch
+                // Moved on meanwhile (signed in, closed): an old refusal must not cover it.
+                val at = authOf[p]
+                if (profileOfClient[client] != p || (at != TgAuth.Starting && at != TgAuth.NeedLogin)) return@launch
                 TgLive.report("signin_error", mapOf("step" to step, "error" to "${e.code} ${e.message}"))
                 setAuth(p, TgAuth.Error(e.message.orEmpty()))
             } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
