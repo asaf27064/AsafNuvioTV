@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -90,6 +91,7 @@ fun Modifier.cinemaRank(rank: Int): Modifier {
         val y = -text.size.height * .1f
         drawText(text, color = Color.Black.copy(alpha = .9f), topLeft = Offset(x, y),
             drawStyle = Stroke(width = 5.dp.toPx(), join = StrokeJoin.Round))
-        drawText(text, color = Color.White, topLeft = Offset(x, y))
+        // Fill said outright: without it the text keeps the outline's pen, a fat white number with no outline at all.
+        drawText(text, color = Color.White, topLeft = Offset(x, y), drawStyle = Fill)
     }
 }

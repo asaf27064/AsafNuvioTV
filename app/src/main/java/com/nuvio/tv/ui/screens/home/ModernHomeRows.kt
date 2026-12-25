@@ -937,6 +937,7 @@ internal fun ModernRowSection(
     // AsafNuvio Cinema: the "Top 10" row shows posters with their rank.
     val cinemaTop10 = com.nuvio.tv.asafnuvio.design.LocalCinemaTop10RowKey.current == row.key
     @Suppress("NAME_SHADOWING") val useLandscapePosters = useLandscapePosters && !cinemaTop10
+    @Suppress("NAME_SHADOWING") val row = remember(row, cinemaTop10) { if (cinemaTop10) row.withPosters() else row }
     val rowBlurUnwatched = if (rowKey == MODERN_COMING_UP_ROW_KEY) blurComingUpEpisodes else blurUnwatchedEpisodes
 
     // Per-row derived state: only invalidates when THIS row's focused index
