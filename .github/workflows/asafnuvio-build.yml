@@ -25,7 +25,17 @@ jobs:
     # A daily check that only reports (nothing merged) says [report-only] in its commit: no build, only the message.
     if: ${{ !contains(github.event.head_commit.message, '[report-only]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - {name: ours, tests: "--tests com.nuvio.tv.asafnuvio.* --tests com.nuvio.tv.core.scout.* --tests com.nuvio.tv.core.streamrules.* --tests com.nuvio.tv.core.stream.* --tests com.nuvio.tv.core.streams.*"}
+          - {name: home, tests: "--tests com.nuvio.tv.ui.screens.home.* --tests com.nuvio.tv.ui.screens.detail.* --tests com.nuvio.tv.ui.screens.stream.* --tests com.nuvio.tv.ui.screens.search.* --tests com.nuvio.tv.ui.screens.collection.* --tests com.nuvio.tv.ui.screens.library.* --tests com.nuvio.tv.ui.screens.calendar.*"}
+          - {name: playerui, tests: "--tests com.nuvio.tv.ui.screens.player.*"}
+          - {name: player, tests: "--tests com.nuvio.tv.core.player.*"}
+          - {name: data, tests: "--tests com.nuvio.tv.data.* --tests com.nuvio.tv.domain.*"}
+          - {name: core, tests: "--tests com.nuvio.tv.core.sync.* --tests com.nuvio.tv.core.debrid.* --tests com.nuvio.tv.core.network.* --tests com.nuvio.tv.core.calendar.* --tests com.nuvio.tv.core.image.* --tests com.nuvio.tv.core.tmdb.* --tests com.nuvio.tv.core.profile.* --tests com.nuvio.tv.core.auth.* --tests com.nuvio.tv.core.backup.* --tests com.nuvio.tv.core.tracking.* --tests com.nuvio.tv.core.util.* --tests com.nuvio.tv.ui.screens.settings.*"}
     env:
       LOCAL_PROPERTIES_BASE64: ${{ secrets.LOCAL_PROPERTIES_BASE64 }}
       RELEASE_KEYSTORE_BASE64: ${{ secrets.NUVIO_RELEASE_KEYSTORE_BASE64 }}
@@ -128,13 +138,13 @@ jobs:
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: ./gradlew :app:testFullDebugUnitTest --continue
+        run: timeout 38m ./gradlew :app:testFullDebugUnitTest --continue ${{ matrix.part.tests }}
 
       - name: Keep the APKs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: AsafNuvioTV-${{ steps.ver.outputs.name }}
+          name: rep-${{ matrix.part.name }}
           path: app/build/reports/tests
           retention-days: 3
 
