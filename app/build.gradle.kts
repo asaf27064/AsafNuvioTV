@@ -320,7 +320,7 @@ android {
         abi {
             isEnable = !buildingAppBundle
             reset()
-            include("armeabi-v7a", "arm64-v8a")
+            include("x86_64")
             isUniversalApk = false
         }
     }
