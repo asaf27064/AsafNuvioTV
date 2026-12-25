@@ -340,7 +340,7 @@ private fun CompanyLogoCard(
                 Text(
                     text = company.name,
                     style = MaterialTheme.typography.labelLarge,
-                    color = NuvioTheme.extendedColors.textSecondary,
+                    color = Color(0xFF333333), // the card is white in every theme; the theme's own light grey could hardly be read on it
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = NuvioTheme.spacing.lg)
