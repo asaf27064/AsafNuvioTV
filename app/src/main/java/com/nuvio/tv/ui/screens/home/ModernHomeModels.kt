@@ -825,6 +825,15 @@ internal fun ModernCarouselItem.collapsedArtworkUrl(
     else -> addonWidePosterUrl() ?: imageUrl ?: heroPreview.poster ?: heroPreview.backdrop
 }
 
+/**
+ * AsafNuvio Cinema: its other rows are wide cards, so the items carry the wide picture. The "Top 10" row draws posters, and
+ * cut the wide picture to a poster's shape, without the film's name (seen 2026-12-25). Here it gets the posters back.
+ */
+internal fun HeroCarouselRow.withPosters(): HeroCarouselRow = copy(items = StableList(items.list.map { item ->
+    val poster = item.heroPreview.poster
+    if (item.payload is ModernPayload.Catalog && !poster.isNullOrBlank()) item.copy(imageUrl = poster) else item
+}))
+
 private fun ModernCarouselItem.addonWidePosterUrl(): String? =
     metaPreview?.poster?.takeIf { isAddonLandscapeCard() && it.isNotBlank() }
 

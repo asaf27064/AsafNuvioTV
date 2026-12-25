@@ -505,7 +505,8 @@ internal fun ModernHomeRowsList(
     val cinemaTop10RowKey = remember(carouselRows, cinemaDesign) {
         if (!cinemaDesign) null else carouselRows.list.firstOrNull { row ->
             row.key != MODERN_CONTINUE_WATCHING_ROW_KEY && row.key != MODERN_UPCOMING_ROW_KEY && row.key != MODERN_COMING_UP_ROW_KEY &&
-                row.items.list.size >= 3 && row.items.list.take(3).all { it.payload is ModernPayload.Catalog }
+                // Scout's rows are personal picks, not a chart.
+                row.addonId != com.nuvio.tv.core.scout.ScoutCatalogProvider.ADDON_ID && row.items.list.size >= 3 && row.items.list.take(3).all { it.payload is ModernPayload.Catalog }
         }?.key
     }
 

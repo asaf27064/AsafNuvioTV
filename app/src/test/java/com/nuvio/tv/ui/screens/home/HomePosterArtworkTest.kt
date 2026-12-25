@@ -29,6 +29,13 @@ class HomePosterArtworkTest {
         assertEquals("fallback-poster", item.collapsedArtworkUrl(true, null))
     }
 
+    @Test fun cinemaTopTenShowsPostersWhereTheItemsCarryTheWidePicture() {
+        val wide = item.copy(imageUrl = "wide")
+        val row = HeroCarouselRow("row", "Row", 0, StableList(listOf(wide, wide.copy(key = "2", heroPreview = hero.copy(poster = null)))))
+        assertEquals(listOf("fallback-poster", "wide"), row.withPosters().items.list.map { it.collapsedArtworkUrl(false) })
+        assertEquals(listOf("key", "2"), row.withPosters().items.list.map { it.key })
+    }
+
     @Test fun addonLandscapeCardsKeepTheirOwnPictureUnlessTheirSwitchIsOn() {
         val meta = MetaPreview(id = "id", type = ContentType.MOVIE, name = "Title", poster = "addon-wide",
             posterShape = PosterShape.LANDSCAPE, background = "background", logo = null, description = null,
