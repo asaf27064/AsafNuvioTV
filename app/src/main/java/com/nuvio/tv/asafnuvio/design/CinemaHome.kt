@@ -73,19 +73,23 @@ private fun CinemaHeroButton(icon: ImageVector, label: String, onClick: () -> Un
     }
 }
 
-/** The rank, large and outlined, in the poster's lower start corner (drawn on the card, no layout of its own). */
+/**
+ * The rank, outlined, in the poster's upper start corner (drawn on the card, no layout of its own). It was larger and in
+ * the lower corner, over the rating that rating posters print along the bottom (a viewer, 2026-12-25). The watched mark
+ * is in the upper end corner.
+ */
 @Composable
 fun Modifier.cinemaRank(rank: Int): Modifier {
     val measurer = rememberTextMeasurer()
-    val style = TextStyle(fontFamily = HeeboFamily, fontWeight = FontWeight.Black, fontSize = 58.sp)
+    val style = TextStyle(fontFamily = HeeboFamily, fontWeight = FontWeight.Black, fontSize = 38.sp)
     return drawWithContent {
         drawContent()
         val text = measurer.measure(rank.toString(), style)
         val inset = 6.dp.toPx()
         val x = if (layoutDirection == LayoutDirection.Rtl) size.width - text.size.width - inset else inset
-        val y = size.height - text.size.height * .86f
+        val y = -text.size.height * .1f
         drawText(text, color = Color.Black.copy(alpha = .9f), topLeft = Offset(x, y),
-            drawStyle = Stroke(width = 7.dp.toPx(), join = StrokeJoin.Round))
+            drawStyle = Stroke(width = 5.dp.toPx(), join = StrokeJoin.Round))
         drawText(text, color = Color.White, topLeft = Offset(x, y))
     }
 }
