@@ -84,7 +84,7 @@ class TelegramStreams @Inject constructor(
         val matched = found
             .mapNotNull { message -> candidate(message) }
             .filter { c -> seen.add(c.uniqueId) }
-            .filter { c -> matches(c.text, title, series, s, e) }
+            .filter { c -> matches(c.text, title, series, s, e) && (series || longEnough(c.seconds, title.minutes)) }
             .sortedWith(compareByDescending<Candidate> { it.qualityValue }.thenByDescending { it.size })
         return (pinned + matched).take(MAX_RESULTS).mapIndexed { i, c -> toStream(c, tagged = i < pinned.size) }
     }
@@ -163,7 +163,8 @@ class TelegramStreams @Inject constructor(
         val text: String,
         val size: Long,
         val quality: String?,
-        val qualityValue: Int
+        val qualityValue: Int,
+        val seconds: Int
     )
 
     private fun candidate(message: JsonObject, minSize: Long = MIN_SIZE_BYTES): Candidate? {
@@ -173,11 +174,13 @@ class TelegramStreams @Inject constructor(
         val media: JsonObject
         val file: JsonObject
         var height = 0
+        var seconds = 0
         when (content["@type"].str()) {
             "messageVideo" -> {
                 media = content["video"]?.jsonObject ?: return null
                 file = media["video"]?.jsonObject ?: return null
                 height = media["height"].str()?.toIntOrNull() ?: 0
+                seconds = media["duration"].str()?.toIntOrNull() ?: 0
             }
             "messageDocument" -> {
                 media = content["document"]?.jsonObject ?: return null
@@ -196,7 +199,7 @@ class TelegramStreams @Inject constructor(
         val text = "$fileName\n$caption"
         val (quality, value) = qualityOf(text, height)
         val messageId = message["id"].str()?.toLongOrNull() ?: 0L
-        return Candidate(chatId, messageId, fileId, uniqueId, fileName, text, size, quality, value)
+        return Candidate(chatId, messageId, fileId, uniqueId, fileName, text, size, quality, value, seconds)
     }
 
     private suspend fun toStream(c: Candidate, tagged: Boolean = false): Stream {
@@ -234,7 +237,7 @@ class TelegramStreams @Inject constructor(
 
     // ------------------------------------------------------------------ the title's names
 
-    private class TitleNames(val names: List<String>, val year: Int?, val tmdbId: Int? = null) {
+    private class TitleNames(val names: List<String>, val year: Int?, val tmdbId: Int? = null, val minutes: Int? = null) {
         // The full names first, then their short forms ("Name: Subtitle" -> "Name").
         val queries: List<String> = (names.take(3) + names.mapNotNull { n ->
             n.split(':', '–', '—').first().trim().takeIf { it.length >= 3 && it != n }
@@ -248,6 +251,7 @@ class TelegramStreams @Inject constructor(
         synchronized(names) { names[key] }?.let { return it }
         val meta = metaRepository.getCachedMeta(type, parentId)
         val collected = LinkedHashSet<String>()
+        var minutes: Int? = null
         var year: Int? = meta?.releaseInfo?.let { YEAR.find(it)?.value?.toIntOrNull() }
         val tmdbId = runCatching { tmdbService.ensureTmdbId(videoId, type, meta?.imdbId) }.getOrNull()?.toIntOrNull()
         if (tmdbId != null) {
@@ -259,13 +263,14 @@ class TelegramStreams @Inject constructor(
                 }.getOrNull() ?: continue
                 (details.title ?: details.name)?.let(collected::add)
                 if (language == "en-US") (details.originalTitle ?: details.originalName)?.let(collected::add)
+                minutes = minutes ?: details.runtime?.takeIf { it > 0 }
                 year = year ?: (details.releaseDate ?: details.firstAirDate)?.take(4)?.toIntOrNull()
             }
         }
         meta?.name?.let(collected::add)
         val usable = collected.map { it.trim() }.filter { it.length >= 2 && (HEBREW.containsMatchIn(it) || LATIN.containsMatchIn(it)) }
         if (usable.isEmpty()) return null
-        return TitleNames(usable.distinctBy(::normalize), year, tmdbId).also { synchronized(names) { names[key] = it } }
+        return TitleNames(usable.distinctBy(::normalize), year, tmdbId, minutes).also { synchronized(names) { names[key] = it } }
     }
 
     // ------------------------------------------------------------------ is it this movie / episode?
@@ -326,6 +331,16 @@ class TelegramStreams @Inject constructor(
         private val EPISODE_MARK = Regex("""(?<![a-z0-9])s[0-9]{1,2}\s*e[0-9]{1,3}(?![0-9])|עונה\s*[0-9]+.{0,20}?פרק""")
         private val NIQQUD = Regex("""[֑-ׇ]""")
         private val SEPARATORS = Regex("""[\s._\-–—\[\](){}+,:;'"!?/\\|׳״`~@#&*=<>]+""")
+
+        /**
+         * A film is not a video of under 40 minutes (Asaf, 2026-12-25): trailers, reviews and chat clips that only name
+         * it came first as "4K". A length Telegram does not tell (0) passes, and so does a short film's own length.
+         */
+        internal fun longEnough(seconds: Int, filmMinutes: Int?): Boolean {
+            if (seconds <= 0) return true
+            val fewest = if (filmMinutes != null && filmMinutes in 1..49) filmMinutes / 2 else 40
+            return seconds >= fewest * 60
+        }
 
         internal fun normalize(s: String): String =
             NIQQUD.replace(s.lowercase(Locale.ROOT), "")
