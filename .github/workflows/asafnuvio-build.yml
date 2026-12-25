@@ -128,14 +128,15 @@ jobs:
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: ./gradlew :app:assembleFullRelease --stacktrace
+        run: ./gradlew :app:testFullDebugUnitTest --continue
 
       - name: Keep the APKs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: AsafNuvioTV-${{ steps.ver.outputs.name }}
-          path: app/build/outputs/apk/full/release/*.apk
-          retention-days: 14
+          path: app/build/reports/tests
+          retention-days: 3
 
       - name: Release
         if: ${{ inputs.release == true }}
