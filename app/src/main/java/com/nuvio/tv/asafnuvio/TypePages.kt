@@ -38,6 +38,8 @@ object TypePages {
     private const val ONLY = "~asafnuvio.only."
     private const val TOP_ROWS = 8
 
+    fun isPage(route: String) = route == MOVIES_ROUTE || route == SERIES_ROUTE
+
     fun pageId(kind: Kind) = PAGE_PREFIX + kind.id
 
     /** The page this collection id stands for, or null for a real collection. */
