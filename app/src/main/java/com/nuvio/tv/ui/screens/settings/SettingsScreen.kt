@@ -466,7 +466,6 @@ fun SettingsScreen(
     }
 
     val focusManager = LocalFocusManager.current
-    val menuAbove = com.nuvio.tv.ui.v2.navigation.LocalV2TopChrome.current
 
     LaunchedEffect(visibleSections) {
         if (visibleSections.none { it.category == selectedCategory }) {
@@ -556,11 +555,6 @@ fun SettingsScreen(
                     else -> FocusDirection.Right
                 }
             )
-            // AsafNuvio: with the menu along the top, that step can lead to the profile picture beside "Settings".
-            if (menuAbove) {
-                withFrameNanos { }
-                if (!railHadFocus && !detailHasFocus) runCatching { railContainerFocusRequester.requestFocus() }
-            }
         }
         pendingContentFocusCategory = null
         paneHandover = false

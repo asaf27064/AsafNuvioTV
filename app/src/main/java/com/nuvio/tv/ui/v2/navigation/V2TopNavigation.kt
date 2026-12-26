@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.v2.navigation
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.activity.compose.BackHandler
 import com.nuvio.tv.ui.v2.components.nuvioV2Focus
 import androidx.compose.foundation.layout.size
@@ -62,6 +64,8 @@ val LocalV2TopChrome = staticCompositionLocalOf { false }
 
 private val TopItemShape = RoundedCornerShape(7.dp)
 
+private const val PAGE_TAKES_FOCUS_MS = 1200L
+
 /** The bar's fill in the artwork's colour, read while drawing so the fade redraws this item only. */
 private fun Modifier.topBarArtworkFill(artwork: ArtworkAccentState?, theme: Color, alpha: Float): Modifier =
     if (artwork == null || alpha == 0f) this else drawBehind {
@@ -91,6 +95,8 @@ fun V2TopNavigation(
     var lastRoute by remember { mutableStateOf(selectedRoute) }
     var navFocused by remember { mutableStateOf(false) }
     var returnToContent by remember { mutableStateOf(false) }
+    // AsafNuvio: the page just chosen, while it is still on its way in.
+    var openingRoute by remember { mutableStateOf<String?>(null) }
     val entryFocus = routeFocus[lastRoute] ?: routeFocus[selectedRoute] ?: routeFocus.values.first()
 
     // Destination BackHandlers are composed later and retain priority for sheets/settings.
@@ -103,6 +109,15 @@ fun V2TopNavigation(
             contentFocus.requestFocus()
             returnToContent = false
         }
+    }
+    // AsafNuvio: a page takes the focus itself. Asked for at once, it landed on a card of the page that
+    // was still leaving, and when that card went the focus fell on the profile picture (or passed through
+    // the search box and opened its keyboard). Only a page that never took it is helped, once settled.
+    LaunchedEffect(openingRoute) {
+        val route = openingRoute ?: return@LaunchedEffect
+        val left = kotlinx.coroutines.withTimeoutOrNull(PAGE_TAKES_FOCUS_MS) { snapshotFlow { navFocused }.first { !it } }
+        if (left == null && lastRoute == route) contentFocus.requestFocus()
+        openingRoute = null
     }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().padding(top = if (visible) 54.dp else 0.dp)
@@ -140,9 +155,9 @@ fun V2TopNavigation(
                             var itemFocused by remember { mutableStateOf(false) }
                             Button(onClick = {
                                 onNavigate(item.route)
-                                // AsafNuvio: the Movies and Series pages take the focus themselves once their rows load. Asked
-                                // for now, it would land on a card of the Home that is leaving, and Home would keep that card.
-                                returnToContent = item.route == currentRoute || !com.nuvio.tv.asafnuvio.TypePages.isPage(item.route)
+                                // The Movies and Series pages wait for their rows, however long those take.
+                                if (item.route == currentRoute) returnToContent = true
+                                else if (!com.nuvio.tv.asafnuvio.TypePages.isPage(item.route)) openingRoute = item.route
                             }, modifier = Modifier.focusRequester(routeFocus.getValue(item.route))
                                 .focusProperties { down = contentFocus }
                                 .onFocusChanged { itemFocused = it.isFocused; if (it.isFocused) lastRoute = item.route }
