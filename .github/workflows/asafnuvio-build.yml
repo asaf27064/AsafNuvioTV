@@ -83,6 +83,7 @@ jobs:
           echo "PLAYBACK_REPORTS_BASE_URL=https://asafnuvio.asaf27064.workers.dev/" >> local.properties
           # IntroDB: the public intro, recap and credits times the skip button uses (no key; the official Nuvio uses it).
           echo "INTRODB_API_URL=https://api.introdb.app/" >> local.properties
+          # Scout: picks worked out on the TV itself, on since 2026-12-26 (it starts with its two or three rows: ScoutStore).
           echo "SCOUT_ENABLED=true" >> local.properties
           for k in TRAKT_CLIENT_ID TRAKT_CLIENT_SECRET SIMKL_CLIENT_ID SIMKL_APP_NAME MDBLIST_CLIENT_ID WETRAKR_CLIENT_ID TMDB_API_KEY TVDB_API_KEY REPORTS_SIGNING_KEY; do
             v=$(printf '%s' "${!k}" | tr -d '[:space:]')
