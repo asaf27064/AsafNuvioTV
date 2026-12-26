@@ -393,6 +393,8 @@ fun TrailerPlayer(
                         player = trailerPlayer
                         isFocusable = false
                         isFocusableInTouchMode = false
+                        // AsafNuvio: nothing inside it either, or the page behind loses its card when the trailer goes.
+                        descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                         setOnKeyListener { _, keyCode, event ->
                             currentOnRemoteKey(keyCode, event.action, event.repeatCount)
                         }
