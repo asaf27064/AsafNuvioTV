@@ -225,8 +225,10 @@ class ScoutCatalogProvider @Inject constructor(
                     ?.let { add(descriptor(CATALOG_SAVED + id, sliceTitle(it))) }
             }
         }
-        if (catalogs.isEmpty()) return emptyList()
-        return listOf(
+        return if (catalogs.isEmpty()) emptyList() else listOf(addon(catalogs))
+    }
+
+    private fun addon(catalogs: List<CatalogDescriptor>) =
             Addon(
                 id = ADDON_ID,
                 name = context.getString(R.string.scout_title),
@@ -238,7 +240,15 @@ class ScoutCatalogProvider @Inject constructor(
                 types = listOf(ContentType.MOVIE, ContentType.SERIES),
                 resources = listOf(AddonResource(name = "catalog", types = emptyList(), idPrefixes = null))
             )
-        )
+
+    /** AsafNuvio: the picks of one type for the Movies and Series pages; off together with the row on Home. */
+    override fun pageRow(movies: Boolean): Flow<Addon?> = if (!ScoutFeature.available) flowOf(null) else
+        combine(engine.pool, store.profile, LocaleCache.tags) { pool, profile, _ -> pageRowFor(movies, pool, profile) }.distinctUntilChanged()
+
+    internal fun pageRowFor(movies: Boolean, pool: ScoutPool?, profile: ScoutProfile): Addon? {
+        if (!profile.settings.pickedRow || pool?.picked.orEmpty().none { it.tv != movies }) return null
+        val id = if (movies) CATALOG_PICKED_MOVIES else CATALOG_PICKED_SERIES
+        return addon(listOf(descriptor(id, context.getString(R.string.scout_row_picked))))
     }
 
     private fun descriptor(id: String, name: String) =
@@ -379,6 +389,11 @@ class ScoutCatalogProvider @Inject constructor(
             catalogId == CATALOG_PICKED -> scoutRotate(
                 pool?.picked.orEmpty(), PICKED_ITEMS, System.currentTimeMillis() / ROTATE_MS
             )
+            // Not counted as shown below: Home's row counts the same titles.
+            catalogId == CATALOG_PICKED_MOVIES || catalogId == CATALOG_PICKED_SERIES -> scoutRotate(
+                pool?.picked.orEmpty().filter { it.tv == (catalogId == CATALOG_PICKED_SERIES) },
+                PICKED_ITEMS, System.currentTimeMillis() / ROTATE_MS
+            )
             catalogId.startsWith(CATALOG_BECAUSE) ->
                 pool?.because?.getOrNull(catalogId.removePrefix(CATALOG_BECAUSE).toIntOrNull() ?: -1)?.picks.orEmpty()
             catalogId == CATALOG_GEMS -> pool?.gems.orEmpty()
@@ -499,6 +514,8 @@ class ScoutCatalogProvider @Inject constructor(
     )
 
     companion object {
+        /** The picks row in Home's order and hidden rows. */
+        val PICKED_HOME_KEY = catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_PICKED)
         const val BASE_URL = BuiltInCatalogs.BASE_PREFIX + "scout"
         const val ADDON_ID = "builtin.scout"
         const val TILES_COLLECTION_ID = "scout_tiles"
@@ -510,6 +527,8 @@ class ScoutCatalogProvider @Inject constructor(
         const val FOLDER_SURPRISE = "surprise"
         const val FOLDER_MORE = "more"
         const val CATALOG_PICKED = "picked"
+        const val CATALOG_PICKED_MOVIES = "picked_movies"
+        const val CATALOG_PICKED_SERIES = "picked_series"
         const val CATALOG_BECAUSE = "because_"
         const val CATALOG_GEMS = "gems"
         const val CATALOG_TASTE = "taste_"

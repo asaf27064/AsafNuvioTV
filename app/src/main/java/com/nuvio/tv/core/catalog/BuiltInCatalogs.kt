@@ -47,6 +47,9 @@ interface BuiltInCatalogProvider {
     /** Fires when rows already on Home should be read again. */
     val rowChanges: Flow<Unit> get() = emptyFlow()
 
+    /** AsafNuvio: the row for the Movies or the Series page (TypePages) as an add-on with that one catalog, null for none. */
+    fun pageRow(movies: Boolean): Flow<Addon?> = flowOf(null)
+
     /** A row may mix films and shows, so its title carries no type. */
     fun showsTypeSuffix(addonId: String): Boolean = false
 
@@ -91,6 +94,11 @@ class BuiltInCatalogs @Inject constructor(
             }
         }
         return top + placed
+    }
+
+    fun pageRow(movies: Boolean): Flow<Addon?> = when {
+        providers.isEmpty() -> flowOf(null)
+        else -> combine(providers.map { it.pageRow(movies) }) { rows -> rows.firstOrNull { it != null } }
     }
 
     fun provider(baseUrl: String?): BuiltInCatalogProvider? = providers.firstOrNull { it.handles(baseUrl) }

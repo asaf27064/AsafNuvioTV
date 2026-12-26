@@ -48,6 +48,12 @@ class TypePagesTest {
         assertEquals(listOf("pin", "live", "now"), shown.map { it.id })
     }
 
+    @Test fun `the picks are the second row, and a page without them keeps its order`() {
+        assertEquals(listOf("a", "picks", "b", "c"), TypePages.withPicksSecond(listOf("a", "b", "c", "picks")) { it == "picks" })
+        assertEquals(listOf("picks"), TypePages.withPicksSecond(listOf("picks")) { it == "picks" })
+        assertEquals(listOf("a", "b"), TypePages.withPicksSecond(listOf("a", "b")) { it == "picks" })
+    }
+
     @Test fun `nothing of the type is an empty page, not a crash`() {
         assertTrue(TypePages.page(listOf(live), Kind.MOVIES, "Movies").folders.single().sources.isEmpty())
     }
