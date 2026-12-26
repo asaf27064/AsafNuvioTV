@@ -179,4 +179,17 @@ class SourceRulesTest {
         assertNull(SourceRules.markedSize(listOf("no marker 4 GB"), parse))
         assertNull(SourceRules.markedSize(listOf(null), parse))
     }
+
+    @Test
+    fun `a dub into another language goes after the rest, a Hebrew dub does not`() {
+        fun dub(name: String) = SourceView.foreignDub(com.nuvio.tv.core.streamrules.StreamRulesFixtures.stream(name))
+        assertTrue(dub("Avengers: Doomsday (2026) FHD Hc Hd-rip AAC 2.0 Dubbed 8.58 GB"))
+        assertTrue(dub("Movie 2026 1080p Hindi Dubbed"))
+        assertFalse(dub("Movie 2026 1080p WEB-DL English"))
+        assertFalse(dub("Movie 2026 1080p English Dubbed"))
+        assertFalse(dub("Movie 2026 1080p Dual Audio Dubbed"))
+        assertFalse(dub("Movie 2026 1080p Hebrew Dubbed"))
+        assertFalse(dub("Movie 2026 1080p HebDub Dubbed"))
+        assertFalse(dub("Movie 2026 1080p Dubbed \uD83C\uDDEE\uD83C\uDDF1"))
+    }
 }
