@@ -10,7 +10,7 @@
     <string name="scout_settings_subtitle">המלצות לפי מה שנצפה בפרופיל הזה</string>
     <string name="scout_settings_on_home">במסך הבית</string>
     <string name="scout_settings_ratings">דירוגים</string>
-    <string name="scout_row_picked">נבחר בשבילך</string>
+    <string name="scout_row_picked">מומלץ עבורך</string>
     <string name="scout_row_picked_sub">סרטים וסדרות, מתרענן פעם ביום</string>
     <string name="scout_row_genre">שורות לפי ז׳אנר</string>
     <string name="scout_row_genre_sub">המלצות מקובצות לפי הז׳אנרים שאתה אוהב</string>

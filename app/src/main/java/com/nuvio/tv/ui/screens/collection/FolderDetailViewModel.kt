@@ -471,7 +471,7 @@ class FolderDetailViewModel @Inject constructor(
                 builtInCatalogs.rowChanges(com.nuvio.tv.core.scout.ScoutCatalogProvider.ADDON_ID).onStart { emit(Unit) },
                 layoutPreferenceDataStore.disabledHomeCatalogKeys
             ) { addon, _, hidden ->
-                addon.takeIf { com.nuvio.tv.core.scout.ScoutCatalogProvider.PICKED_HOME_KEY !in hidden }
+                addon.takeIf { com.nuvio.tv.asafnuvio.PicksRows.homeKey(movies = kind == com.nuvio.tv.asafnuvio.TypePages.Kind.MOVIES) !in hidden }
             }.collectLatest { addon ->
                 val row = addon?.let { picksRow(it) }
                 _uiState.update { state ->

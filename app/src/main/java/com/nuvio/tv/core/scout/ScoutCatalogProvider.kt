@@ -113,7 +113,8 @@ class ScoutCatalogProvider @Inject constructor(
 
     override val defaultFirstKeys: List<String>
         get() = listOf(
-            catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_PICKED),
+            PICKED_MOVIES_HOME_KEY,
+            PICKED_SERIES_HOME_KEY,
             catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_NEW),
             catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_TRENDING),
             catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_LANGUAGE),
@@ -132,7 +133,7 @@ class ScoutCatalogProvider @Inject constructor(
         slotKeys.take(slot).lastOrNull { it in saved }?.let { return it }
         val legacyPrefix = catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_TASTE)
         saved.firstOrNull { it.startsWith(legacyPrefix) && it !in slotKeys }?.let { return it }
-        return listOf(CATALOG_PICKED, CATALOG_NEW, CATALOG_TRENDING, CATALOG_LANGUAGE)
+        return listOf(CATALOG_PICKED_MOVIES, CATALOG_PICKED_SERIES, CATALOG_NEW, CATALOG_TRENDING, CATALOG_LANGUAGE)
             .map { catalogRowLegacyKey(ADDON_ID, ROW_TYPE, it) }
             .filter { it in saved }
             .maxByOrNull(saved::indexOf)
@@ -205,7 +206,9 @@ class ScoutCatalogProvider @Inject constructor(
         savedAnswers = settings.savedSlices.filter { ScoutAnswers.decode(it) != null }
         val leftOut = ScoutLeaveOut.of(settings).also { leaveOut = it }
         val catalogs = buildList {
-            if (settings.pickedRow && !pool?.picked.isNullOrEmpty()) add(descriptor(CATALOG_PICKED, context.getString(R.string.scout_row_picked)))
+            // AsafNuvio: films and series apart (Asaf, 2026-12-26), one mixed row in the base.
+            if (settings.pickedRow && pool?.picked.orEmpty().any { !it.tv }) add(descriptor(CATALOG_PICKED_MOVIES, context.getString(R.string.asafnuvio_picked_movies)))
+            if (settings.pickedRow && pool?.picked.orEmpty().any { it.tv }) add(descriptor(CATALOG_PICKED_SERIES, context.getString(R.string.asafnuvio_picked_series)))
             if (settings.pickedRow && settings.genreRows && !pool?.newForYou.isNullOrEmpty()) add(descriptor(CATALOG_NEW, context.getString(R.string.scout_picks_row_new)))
             if (settings.pickedRow && settings.genreRows && !pool?.trendingForYou.isNullOrEmpty()) add(descriptor(CATALOG_TRENDING, context.getString(R.string.scout_picks_row_trending)))
             val popularLanguage = pool?.popularLanguage
@@ -389,7 +392,6 @@ class ScoutCatalogProvider @Inject constructor(
             catalogId == CATALOG_PICKED -> scoutRotate(
                 pool?.picked.orEmpty(), PICKED_ITEMS, System.currentTimeMillis() / ROTATE_MS
             )
-            // Not counted as shown below: Home's row counts the same titles.
             catalogId == CATALOG_PICKED_MOVIES || catalogId == CATALOG_PICKED_SERIES -> scoutRotate(
                 pool?.picked.orEmpty().filter { it.tv == (catalogId == CATALOG_PICKED_SERIES) },
                 PICKED_ITEMS, System.currentTimeMillis() / ROTATE_MS
@@ -404,7 +406,7 @@ class ScoutCatalogProvider @Inject constructor(
                 scoutTasteSlotIndex(catalogId.removePrefix(CATALOG_TASTE))?.let { pool?.tasteRows?.getOrNull(it) }?.picks.orEmpty()
             else -> emptyList()
         }
-        if (catalogId == CATALOG_PICKED || catalogId == CATALOG_NEW || catalogId == CATALOG_TRENDING || catalogId.startsWith(CATALOG_TASTE)) {
+        if (catalogId.startsWith(CATALOG_PICKED) || catalogId == CATALOG_NEW || catalogId == CATALOG_TRENDING || catalogId.startsWith(CATALOG_TASTE)) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { picksBuilder.noteShown(picks.take(SHOWN_FIRST).map { it.key }) }
         }
         val items = artwork.withPattern(
@@ -514,8 +516,10 @@ class ScoutCatalogProvider @Inject constructor(
     )
 
     companion object {
-        /** The picks row in Home's order and hidden rows. */
+        /** The picks in Home's order and hidden rows: the base's one row, read as our two (PicksRows). */
         val PICKED_HOME_KEY = catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_PICKED)
+        val PICKED_MOVIES_HOME_KEY = catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_PICKED_MOVIES)
+        val PICKED_SERIES_HOME_KEY = catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_PICKED_SERIES)
         const val BASE_URL = BuiltInCatalogs.BASE_PREFIX + "scout"
         const val ADDON_ID = "builtin.scout"
         const val TILES_COLLECTION_ID = "scout_tiles"

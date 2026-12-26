@@ -1058,7 +1058,7 @@ class LayoutPreferenceDataStore @Inject constructor(
         return try {
             val type = object : TypeToken<List<String>>() {}.type
             val parsed = gson.fromJson<List<String>>(json, type).orEmpty()
-            normalizeCatalogOrderKeys(parsed)
+            com.nuvio.tv.asafnuvio.PicksRows.split(normalizeCatalogOrderKeys(parsed))
         } catch (_: Exception) {
             emptyList()
         }

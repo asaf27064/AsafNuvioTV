@@ -84,7 +84,10 @@ class ScoutCatalogProviderTest {
         kotlinx.coroutines.delay(200)
         assertEquals(1, seen.size)
         assertEquals(
-            listOf(ScoutCatalogProvider.CATALOG_PICKED, ScoutCatalogProvider.CATALOG_BECAUSE + 0, ScoutCatalogProvider.CATALOG_GEMS),
+            listOf(
+                ScoutCatalogProvider.CATALOG_PICKED_MOVIES, ScoutCatalogProvider.CATALOG_PICKED_SERIES,
+                ScoutCatalogProvider.CATALOG_BECAUSE + 0, ScoutCatalogProvider.CATALOG_GEMS
+            ),
             seen.first().flatMap { addon -> addon.catalogs.map { it.id } }
         )
         pool.value = fullPool.copy()
@@ -128,7 +131,10 @@ class ScoutCatalogProviderTest {
     @Test
     fun `all rows show by default`() {
         assertEquals(
-            listOf(ScoutCatalogProvider.CATALOG_PICKED, ScoutCatalogProvider.CATALOG_BECAUSE + 0, ScoutCatalogProvider.CATALOG_GEMS),
+            listOf(
+                ScoutCatalogProvider.CATALOG_PICKED_MOVIES, ScoutCatalogProvider.CATALOG_PICKED_SERIES,
+                ScoutCatalogProvider.CATALOG_BECAUSE + 0, ScoutCatalogProvider.CATALOG_GEMS
+            ),
             provider().catalogIds(ScoutProfile())
         )
     }
@@ -140,7 +146,7 @@ class ScoutCatalogProviderTest {
         val series = p.pageRowFor(false, fullPool, ScoutProfile())!!.catalogs.single().id
         assertEquals(listOf("tmdb:1"), p.row(movies).items.map { it.id })
         assertEquals(listOf("tmdb:2"), p.row(series).items.map { it.id })
-        assertFalse(movies in p.catalogIds(ScoutProfile()) || series in p.catalogIds(ScoutProfile()))
+        assertEquals(listOf(movies, series), p.catalogIds(ScoutProfile()).take(2))
     }
 
     @Test
@@ -333,8 +339,8 @@ class ScoutCatalogProviderTest {
     fun `beside collections the picks come after the first one, in their own order`() {
         val catalogs = com.nuvio.tv.core.catalog.BuiltInCatalogs(setOf(provider(tastePool)))
         val order = catalogs.withDefaultFirst(listOf("collection_now", "collection_streaming"))
-        assertEquals(listOf("collection_now", key("picked")), order.take(2))
-        assertTrue(order.indexOf(key("because_0")) in order.indexOf(key("picked"))..order.indexOf("collection_streaming"))
+        assertEquals(listOf("collection_now", key("picked_movies"), key("picked_series")), order.take(3))
+        assertTrue(order.indexOf(key("because_0")) in order.indexOf(key("picked_series"))..order.indexOf("collection_streaming"))
     }
 
     @Test
@@ -348,10 +354,10 @@ class ScoutCatalogProviderTest {
     @Test
     fun `genre rows have their own switch apart from picked for you`() {
         val noGenres = provider(tastePool).catalogIds(ScoutProfile(settings = ScoutSettings(genreRows = false)), tastePool)
-        assertTrue(ScoutCatalogProvider.CATALOG_PICKED in noGenres)
+        assertTrue(noGenres.any { it.startsWith(ScoutCatalogProvider.CATALOG_PICKED) })
         assertTrue(noGenres.none { it.startsWith(ScoutCatalogProvider.CATALOG_TASTE) })
         val onlyGenres = provider(tastePool).catalogIds(ScoutProfile(settings = ScoutSettings(pickedRow = false)), tastePool)
-        assertFalse(ScoutCatalogProvider.CATALOG_PICKED in onlyGenres)
+        assertTrue(onlyGenres.none { it.startsWith(ScoutCatalogProvider.CATALOG_PICKED) })
         assertEquals(2, onlyGenres.count { it.startsWith(ScoutCatalogProvider.CATALOG_TASTE) })
         assertTrue(ScoutSettings().genreRows)
     }
@@ -359,19 +365,19 @@ class ScoutCatalogProviderTest {
     @Test
     fun `a new genre place goes next to the scout rows the user placed`() {
         val catalogs = com.nuvio.tv.core.catalog.BuiltInCatalogs(setOf(provider(tastePool)))
-        val saved = listOf("a", key("picked"), "b", key("taste_slot1"), "c")
+        val saved = listOf("a", key("picked_movies"), "b", key("taste_slot1"), "c")
         val order = catalogs.withDefaultFirst(saved)
         assertEquals(listOf(key("taste_slot1"), key("taste_slot2"), key("taste_slot3"), "c"), order.takeLast(4))
-        assertEquals(listOf("a", key("picked"), "b"), order.dropWhile { it != "a" }.take(3))
+        assertEquals(listOf("a", key("picked_movies"), key("picked_series"), "b"), order.dropWhile { it != "a" }.take(4))
 
-        val fresh = catalogs.withDefaultFirst(listOf("a", key("picked"), "b"))
-        assertEquals(listOf(key("picked"), key("taste_slot1"), key("taste_slot2"), key("taste_slot3"), "b"), fresh.takeLast(5))
+        val fresh = catalogs.withDefaultFirst(listOf("a", key("picked_movies"), "b"))
+        assertEquals(listOf(key("picked_movies"), key("picked_series"), key("taste_slot1"), key("taste_slot2"), key("taste_slot3"), "b"), fresh.takeLast(6))
     }
 
     @Test
     fun `genre places take over where the old genre rows were saved`() {
         val catalogs = com.nuvio.tv.core.catalog.BuiltInCatalogs(setOf(provider(tastePool)))
-        val order = catalogs.withDefaultFirst(listOf(key("picked"), "a", key("taste_35_en"), key("taste_18_en"), "b"))
+        val order = catalogs.withDefaultFirst(listOf(key("picked_movies"), "a", key("taste_35_en"), key("taste_18_en"), "b"))
         val at = order.indexOf(key("taste_35_en"))
         assertEquals(listOf(key("taste_slot1"), key("taste_slot2"), key("taste_slot3")), order.subList(at + 1, at + 4))
     }

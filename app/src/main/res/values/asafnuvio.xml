@@ -148,4 +148,6 @@
     <string name="asafnuvio_type_pages">Movies and Series pages</string>
     <string name="asafnuvio_type_pages_sub">Two more pages in the menu: one with only films, one with only series</string>
     <string name="asafnuvio_for_you">For you</string>
+    <string name="asafnuvio_picked_movies">Movies picked for you</string>
+    <string name="asafnuvio_picked_series">Series picked for you</string>
 </resources>
