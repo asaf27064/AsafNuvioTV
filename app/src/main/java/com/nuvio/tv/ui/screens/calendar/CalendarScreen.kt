@@ -379,12 +379,16 @@ private fun CalendarFocusBackdrop(viewModel: CalendarViewModel, inPage: Boolean)
 private fun CalendarPageBackdrop(url: String?) {
     if (url.isNullOrBlank()) return
     val background = NuvioTheme.colors.Background
+    // The picture stands at the page's end and fades towards its start: the right in Hebrew.
+    val fade = listOf(0f to background, 0.45f to background.copy(alpha = 0.55f), 1f to Color.Transparent)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val stops = if (rtl) fade.map { (at, color) -> 1f - at to color }.reversed() else fade
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).fillMaxHeight(0.72f)) {
             CalendarArtImage(url = url, modifier = Modifier.fillMaxSize())
             Box(
                 Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(0f to background, 0.45f to background.copy(alpha = 0.55f), 1f to Color.Transparent)
+                    Brush.horizontalGradient(*stops.toTypedArray())
                 )
             )
             Box(

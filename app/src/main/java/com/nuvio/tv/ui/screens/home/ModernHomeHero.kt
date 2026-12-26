@@ -624,15 +624,17 @@ private fun HeroTitleContent(
         val greetingTop = remember { androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE) }
         val menuOnTop = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current?.navigationStyle ==
             com.nuvio.tv.domain.model.NavigationStyle.TOP_NAVIGATION
-        // With a large scale there is no room for it either: the logo and the three lines of facts come first.
+        // With a large scale there is no room for it either: the logo and the lines of facts come first.
+        val factLines = 1f + (if (hasScoutLine) 1f else 0f) +
+            (if (!preview.ageRatingText.isNullOrBlank() || !preview.statusText.isNullOrBlank() || !preview.imdbText.isNullOrBlank()) 1.4f else 0f)
         val belowGreeting = with(density) {
-            ((com.nuvio.tv.asafnuvio.design.LocalDesignLook.current?.heroLogoHeight ?: 100.dp) + titleSpacing * 4).roundToPx() +
-                (labelMedium.lineHeight.toPx() * 3.6f).toInt()
+            ((com.nuvio.tv.asafnuvio.design.LocalDesignLook.current?.heroLogoHeight ?: 100.dp) + titleSpacing * (factLines + 1f)).roundToPx() +
+                (labelMedium.lineHeight.toPx() * factLines).toInt()
         }
         com.nuvio.tv.ui.v2.atmosphere.AtmosphereGreeting(
             Modifier
                 .goneWithoutRoom(belowGreeting)
-                .onPlaced { greetingTop.floatValue = it.positionInRoot().y }
+                .onPlaced { greetingTop.floatValue = it.positionInRoot().y + it.size.height * .25f } // the words, not the line's own air
                 .graphicsLayer {
                     alpha = if (menuOnTop && greetingTop.floatValue < com.nuvio.tv.asafnuvio.TopMenuFit.bottom.floatValue) 0f else metaAlpha
                 }
