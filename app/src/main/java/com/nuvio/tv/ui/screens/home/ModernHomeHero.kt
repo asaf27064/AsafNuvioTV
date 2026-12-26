@@ -242,7 +242,8 @@ internal fun ModernHeroMediaLayer(
         glassFrame.longValue
         drawContent()
     } else modifier) {
-      BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The picture stays out of BoxWithConstraints: that composes its content only when it is measured, and on a busy
+        // start the measure asked for by a new picture could be lost, leaving Home without a backdrop for minutes.
         if (!onVideoPlane) HeroBackdropImages(
             image = preparedImage,
             keepPrevious = keepPreviousArt,
@@ -250,7 +251,7 @@ internal fun ModernHeroMediaLayer(
                 alpha = if (featheredTrailer) 1f else 1f - transitionProgressState.value
             }.then(if (liveTrailerGlass) Modifier else Modifier.v2GlassSource())
         )
-        if (shouldPlay) {
+        if (shouldPlay) BoxWithConstraints(Modifier.fillMaxSize()) {
             val trailerUrlVal = heroTrailerUrl()
             val playbackKeyVal = heroTrailerPlaybackKey()
             val audioUrlVal = heroTrailerAudioUrl()
@@ -332,7 +333,6 @@ internal fun ModernHeroMediaLayer(
                 }
             }.v2GlassSource()
         )
-      }
     }
 }
 
