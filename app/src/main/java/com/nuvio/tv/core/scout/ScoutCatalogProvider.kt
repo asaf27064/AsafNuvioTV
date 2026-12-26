@@ -128,6 +128,9 @@ class ScoutCatalogProvider @Inject constructor(
     private val slotKeys = List(SCOUT_ROWS_MAX) { catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_TASTE + scoutTasteSlotId(it)) }
 
     override fun anchorFor(key: String, saved: List<String>): String? {
+        // The films and series picks stand together, wherever one of them was put.
+        if (key == PICKED_SERIES_HOME_KEY && PICKED_MOVIES_HOME_KEY in saved) return PICKED_MOVIES_HOME_KEY
+        if (key == PICKED_MOVIES_HOME_KEY && PICKED_SERIES_HOME_KEY in saved) return PICKED_SERIES_HOME_KEY
         val slot = slotKeys.indexOf(key)
         if (slot < 0) return afterFirstCollection(key, saved)
         slotKeys.take(slot).lastOrNull { it in saved }?.let { return it }
