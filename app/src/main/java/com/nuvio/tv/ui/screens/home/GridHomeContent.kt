@@ -763,7 +763,7 @@ fun GridHomeContent(
                         val displayName = if (
                             uiState.catalogTypeSuffixEnabled &&
                             typeLabel.isNotBlank() &&
-                            !ServerCatalog.isServerAddonId(gridItem.addonId)
+                            !ServerCatalog.namedAlone(gridItem.addonId)
                         ) {
                             "${gridItem.catalogName.replaceFirstChar { it.uppercase() }} - $typeLabel"
                         } else {

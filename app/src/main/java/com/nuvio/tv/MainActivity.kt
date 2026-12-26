@@ -1641,7 +1641,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavLibrary = stringResource(R.string.nav_library)
                     val strNavSettings = stringResource(R.string.nav_settings)
                     val strNavCalendar = stringResource(R.string.nav_calendar)
-                    val strNavScout = stringResource(R.string.scout_title)
+                    val strNavScout = stringResource(R.string.asafnuvio_for_you)
                     val strNavMovies = stringResource(R.string.type_movies)
                     val strNavSeries = stringResource(R.string.type_series_plural)
                     val drawerItems = remember(
