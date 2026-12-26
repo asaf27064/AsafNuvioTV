@@ -146,5 +146,5 @@
     <string name="asafnuvio_tg_err_step">Telegram asks for a step that only its own app can do. Finish it there and try again.</string>
     <string name="asafnuvio_tg_err_other">Telegram did not accept the sign-in (%1$s).</string>
     <string name="asafnuvio_type_pages">Movies and Series pages</string>
-    <string name="asafnuvio_type_pages_sub">Two more pages in the side menu: one with only films, one with only series</string>
+    <string name="asafnuvio_type_pages_sub">Two more pages in the menu: one with only films, one with only series</string>
 </resources>
