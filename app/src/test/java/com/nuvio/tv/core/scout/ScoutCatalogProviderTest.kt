@@ -313,6 +313,22 @@ class ScoutCatalogProviderTest {
     }
 
     @Test
+    fun `beside collections the picks come after the first one, in their own order`() {
+        val catalogs = com.nuvio.tv.core.catalog.BuiltInCatalogs(setOf(provider(tastePool)))
+        val order = catalogs.withDefaultFirst(listOf("collection_now", "collection_streaming"))
+        assertEquals(listOf("collection_now", key("picked")), order.take(2))
+        assertTrue(order.indexOf(key("because_0")) in order.indexOf(key("picked"))..order.indexOf("collection_streaming"))
+    }
+
+    @Test
+    fun `very old titles leave the picks while enough others stay`() {
+        fun pick(id: Int, year: String?) = com.nuvio.tv.domain.model.ScoutPick(tmdbId = id, tv = false, name = "$id", released = year)
+        val many = (1..15).map { pick(it, "2010-01-01") } + pick(16, "1946-05-01") + pick(17, null)
+        assertEquals(16, withoutVeryOld(many, 2026).size)
+        assertEquals(2, withoutVeryOld(listOf(pick(1, "1946"), pick(2, "2020")), 2026).size)
+    }
+
+    @Test
     fun `genre rows have their own switch apart from picked for you`() {
         val noGenres = provider(tastePool).catalogIds(ScoutProfile(settings = ScoutSettings(genreRows = false)), tastePool)
         assertTrue(ScoutCatalogProvider.CATALOG_PICKED in noGenres)
