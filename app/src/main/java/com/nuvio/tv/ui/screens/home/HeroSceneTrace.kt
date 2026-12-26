@@ -12,7 +12,7 @@ import java.security.MessageDigest
 
 /** Local test-build diagnostics. Never log titles, IDs, full URLs, query strings or tokens. */
 internal object HeroSceneTrace {
-    private val enabled = BuildConfig.VERSION_NAME.endsWith("-hero.1")
+    private val enabled = true
     fun now(): Long = SystemClock.elapsedRealtime()
 
     fun event(stage: String, owner: String?, detail: String = "") {

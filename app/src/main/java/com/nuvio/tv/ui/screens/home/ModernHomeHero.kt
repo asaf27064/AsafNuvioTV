@@ -196,6 +196,7 @@ internal fun ModernHeroMediaLayer(
     val planeVideoAspect = remember { androidx.compose.runtime.mutableFloatStateOf(16f / 9f) }
     val localContext = LocalContext.current
     val artworkAccent = com.nuvio.tv.ui.v2.appearance.LocalArtworkAccent.current
+    androidx.compose.runtime.SideEffect { HeroSceneTrace.event("media", artwork.ownerKey, "plane=$onVideoPlane play=$shouldPlay rendered=$trailerRendered feather=$featheredTrailer full=$fullScreenBackdrop progress=${transitionProgressState.value} image=${preparedImage != null}") }
 
     val menuBackdrop = com.nuvio.tv.ui.v2.components.LocalMainMenuBackdrop.current
     val displayedUrl = artwork.urls.firstOrNull()
@@ -1092,7 +1093,11 @@ private fun HeroBackdropImages(image: coil3.Image?, keepPrevious: Boolean, modif
     val alpha = remember { androidx.compose.animation.core.Animatable(1f) }
     val grade = com.nuvio.tv.ui.v2.atmosphere.rememberAtmosphereGrade()
     val holdingPrevious = image == null && keepPrevious
+    val tid = { i: coil3.Image? -> if (i == null) "null" else Integer.toHexString(System.identityHashCode(i)) }
+    androidx.compose.runtime.SideEffect { HeroSceneTrace.event("compose", null, "image=${tid(image)} keep=$keepPrevious current=${tid(current)} outgoing=${tid(outgoing)} grade=${grade != null}") }
+    val lastDraw = remember { LongArray(1) }
     LaunchedEffect(image, holdingPrevious) {
+        HeroSceneTrace.event("effect", null, "image=${tid(image)} hold=$holdingPrevious alpha=${alpha.value}")
         if (heroArtHeld(image, keepPrevious, current != null)) {
             alpha.snapTo(1f)
             outgoing = null
@@ -1104,11 +1109,16 @@ private fun HeroBackdropImages(image: coil3.Image?, keepPrevious: Boolean, modif
             alpha.snapTo(0f)
             alpha.animateTo(1f, tween(350))
             outgoing = null
+            HeroSceneTrace.event("faded-in", null, "image=${tid(image)} alpha=${alpha.value}")
         }
     }
     val currentPainter = remember(current) { current?.asPainter(context) }
     val outgoingPainter = remember(outgoing) { outgoing?.asPainter(context) }
-    Box(modifier) {
+    Box(modifier.drawWithContent {
+        drawContent()
+        val t = HeroSceneTrace.now()
+        if (t - lastDraw[0] > 400) { lastDraw[0] = t; HeroSceneTrace.event("draw", null, "size=$size current=${tid(current)} alpha=${alpha.value} paint=${currentPainter != null}") }
+    }) {
         outgoingPainter?.let {
             Image(it, null, Modifier.fillMaxSize().graphicsLayer {
                 this.alpha = if (current == null) 1f - alpha.value else 1f
