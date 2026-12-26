@@ -1670,6 +1670,10 @@ open class MainActivity : ComponentActivity() {
                                 add(DrawerItem(route = com.nuvio.tv.asafnuvio.TypePages.MOVIES_ROUTE, label = strNavMovies, icon = Icons.Default.Movie))
                                 add(DrawerItem(route = com.nuvio.tv.asafnuvio.TypePages.SERIES_ROUTE, label = strNavSeries, icon = Icons.Default.Tv))
                             }
+                            // "For you" right after Movies and Series (Asaf, 2026-12-26).
+                            if (scoutInMenu) {
+                                add(DrawerItem(route = Screen.Scout.route, label = strNavScout, iconRes = R.raw.sidebar_scout))
+                            }
                             if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(
                                     DrawerItem(
@@ -1686,9 +1690,6 @@ open class MainActivity : ComponentActivity() {
                                     iconRes = R.raw.sidebar_search
                                 )
                             )
-                            if (scoutInMenu) {
-                                add(DrawerItem(route = Screen.Scout.route, label = strNavScout, iconRes = R.raw.sidebar_scout))
-                            }
                             add(
                                 DrawerItem(
                                     route = Screen.Library.route,
@@ -2369,7 +2370,7 @@ private fun LegacySidebarScaffold(
         drawerContent = { drawerValue ->
             if (showSidebar) {
                 val drawerWidth = if (drawerValue == DrawerValue.Open) openDrawerWidth else closedDrawerWidth
-                Box(
+                androidx.compose.foundation.layout.BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(drawerWidth)
@@ -2392,6 +2393,14 @@ private fun LegacySidebarScaffold(
                         }
                 ) {
                     val isExpanded = drawerValue == DrawerValue.Open
+                    val menuFit = com.nuvio.tv.asafnuvio.menuFit(
+                        height = maxHeight,
+                        rows = drawerItems.size,
+                        rowHeight = sidebarTokens.itemHeight,
+                        gap = 10.dp,
+                        headBottom = 30.dp + sidebarTokens.itemHeight,
+                        shift = 28.dp
+                    )
                     val itemWidth = animateDpAsState(
                         targetValue = if (isExpanded) openDrawerItemWidth else NuvioTheme.sizes.avatars.md,
                         animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
@@ -2463,10 +2472,10 @@ private fun LegacySidebarScaffold(
 
                     Column(
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .offset(y = 28.dp)
+                            .align(Alignment.TopStart)
+                            .offset(y = menuFit.top)
                             .fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(menuFit.gap),
                         horizontalAlignment = Alignment.Start
                     ) {
                         drawerItems.forEach { item ->
@@ -2477,6 +2486,7 @@ private fun LegacySidebarScaffold(
                                     icon = item.icon,
                                     selected = selectedDrawerRoute == item.route,
                                     expanded = isExpanded,
+                                    height = menuFit.rowHeight,
                                     onClick = {
                                         keyboardController?.hide()
                                         onNavigate(item.route)
@@ -2579,6 +2589,7 @@ private fun LegacySidebarButton(
     icon: ImageVector?,
     selected: Boolean,
     expanded: Boolean,
+    height: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -2639,7 +2650,7 @@ private fun LegacySidebarButton(
     Card(
         onClick = onClick,
         modifier = modifier
-            .height(NuvioComponents.tokens.sidebar.itemHeight)
+            .height(height)
             .graphicsLayer {
                 scaleX = itemScale
                 scaleY = itemScale

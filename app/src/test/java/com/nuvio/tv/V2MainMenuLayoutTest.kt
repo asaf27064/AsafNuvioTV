@@ -20,8 +20,15 @@ class V2MainMenuLayoutTest {
         assertEquals(true, group <= 414.dp - (54.dp + 8.dp) * 2)
     }
 
+    @Test fun `our eight pages stay clear of the profile, at the largest UI scale too`() {
+        for (inner in listOf(484.dp, 414.dp)) {
+            val group = menuRowHeight(inner, 8) * 8 + 4.dp * 7
+            assertEquals(true, group <= inner - (54.dp + 8.dp) * 2 + 0.1.dp)
+        }
+    }
+
     @Test fun `rows never get smaller than a usable minimum`() {
-        assertEquals(40.dp, menuRowHeight(300.dp, 6))
+        assertEquals(30.dp, menuRowHeight(300.dp, 6))
         assertEquals(54.dp, menuRowHeight(300.dp, 0))
     }
 }

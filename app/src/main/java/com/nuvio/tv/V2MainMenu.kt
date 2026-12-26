@@ -75,13 +75,13 @@ private val MenuWordmarkHeight = 26.dp
 private val MenuTextShadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 8f)
 
 /**
- * Row height that keeps the centred group clear of the profile and the logo, for example with six pages at the
- * largest UI scale. [innerHeight] is the menu height inside its vertical padding.
+ * Row height that keeps the centred group clear of the profile and the logo, for example with our eight pages at the
+ * largest UI scale (the base's smallest row, 40, let eight reach the profile). [innerHeight] is the menu height inside its vertical padding.
  */
 internal fun menuRowHeight(innerHeight: Dp, rows: Int): Dp {
     if (rows <= 0) return MenuRowHeight
     val group = innerHeight - (MenuRowHeight + 8.dp) * 2
-    return ((group - MenuRowGap * (rows - 1)) / rows).coerceIn(40.dp, MenuRowHeight)
+    return ((group - MenuRowGap * (rows - 1)) / rows).coerceIn(30.dp, MenuRowHeight)
 }
 
 /**
