@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -452,7 +453,61 @@ class FolderDetailViewModel @Inject constructor(
             folder.sources.forEachIndexed { index, source ->
                 loadSourceForTab(index + tabOffset, source)
             }
+            if (pageKind != null) followPicks(pageKind)
         }
+    }
+
+    private fun isPicksTab(tab: FolderTab): Boolean =
+        (tab.source as? AddonCatalogCollectionSource)?.addonId == com.nuvio.tv.core.scout.ScoutCatalogProvider.ADDON_ID
+
+    /**
+     * AsafNuvio: the page's "Picked for you". The page stays open behind the other pages, so the row is read again when
+     * the picks change or a title is watched. Its tab is the last one, for rows still loading are known by their place.
+     */
+    private fun followPicks(kind: com.nuvio.tv.asafnuvio.TypePages.Kind) {
+        viewModelScope.launch {
+            combine(
+                builtInCatalogs.pageRow(movies = kind == com.nuvio.tv.asafnuvio.TypePages.Kind.MOVIES),
+                builtInCatalogs.rowChanges(com.nuvio.tv.core.scout.ScoutCatalogProvider.ADDON_ID).onStart { emit(Unit) },
+                layoutPreferenceDataStore.disabledHomeCatalogKeys
+            ) { addon, _, hidden ->
+                addon.takeIf { com.nuvio.tv.core.scout.ScoutCatalogProvider.PICKED_HOME_KEY !in hidden }
+            }.collectLatest { addon ->
+                val row = addon?.let { picksRow(it) }
+                _uiState.update { state ->
+                    val (picks, others) = state.tabs.partition(::isPicksTab)
+                    if (row == null) return@update state.copy(tabs = others)
+                    // Titles already completed with their details keep them.
+                    val known = picks.firstOrNull()?.catalogRow?.items.orEmpty().associateBy { it.id }
+                    state.copy(
+                        tabs = others + FolderTab(
+                            label = row.catalogName,
+                            rawType = row.apiType,
+                            source = AddonCatalogCollectionSource(row.addonId, row.apiType, row.catalogId),
+                            catalogRow = row.copy(items = row.items.map { known[it.id] ?: it }),
+                            isLoading = false
+                        )
+                    )
+                }
+                rebuildFollowLayoutState()
+            }
+        }
+    }
+
+    private suspend fun picksRow(addon: com.nuvio.tv.domain.model.Addon): CatalogRow? {
+        val catalog = addon.catalogs.firstOrNull() ?: return null
+        val result = catalogRepository.getCatalog(
+            addonBaseUrl = addon.baseUrl,
+            addonId = addon.id,
+            addonName = addon.displayName,
+            catalogId = catalog.id,
+            catalogName = catalog.name,
+            type = catalog.apiType,
+            posterScreen = com.nuvio.tv.core.poster.CustomPosterScreen.COLLECTIONS
+        ).first { it !is NetworkResult.Loading }
+        return (result as? NetworkResult.Success)?.data
+            ?.filteredForRelease(_uiState.value.hideUnreleasedContent)
+            ?.takeIf { it.items.isNotEmpty() }
     }
 
     private fun rebuildAllTab() {
@@ -513,7 +568,7 @@ class FolderDetailViewModel @Inject constructor(
     private fun rebuildFollowLayoutState() {
         val state = _uiState.value
         if (state.viewMode != FolderViewMode.FOLLOW_LAYOUT) return
-        val sourceTabs = state.tabs.filter { !it.isAllTab }
+        val sourceTabs = com.nuvio.tv.asafnuvio.TypePages.withPicksSecond(state.tabs.filter { !it.isAllTab }, ::isPicksTab)
         val loadedRows = sourceTabs.mapNotNull { it.catalogRow }
         val useShimmer = state.homeLayout == HomeLayout.MODERN || state.homeLayout == HomeLayout.CLASSIC
 
