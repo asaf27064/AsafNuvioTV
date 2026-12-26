@@ -46,6 +46,8 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,8 +133,10 @@ fun V2TopNavigation(
         if (navFocused) contentFocus.requestFocus()
         openingRoute = null
     }
+    // AsafNuvio: with a large scale the bar is drawn smaller, so that every button is in it.
+    val barScale = com.nuvio.tv.asafnuvio.TopMenuFit.rememberScale(items.map { it.label })
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().padding(top = if (visible) 54.dp else 0.dp)
+        Box(Modifier.fillMaxSize().padding(top = if (visible) 54.dp * barScale else 0.dp)
             .focusRequester(contentFocus).focusRestorer()
             .focusProperties {
                 this.onExit = {
@@ -145,9 +149,14 @@ fun V2TopNavigation(
                 navigationContent(true)
             }
         }
-        if (visible) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val barDensity = remember(density, barScale) {
+            androidx.compose.ui.unit.Density(density.density * barScale, density.fontScale)
+        }
+        if (visible) CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides barDensity) {
             NuvioGlassSurface(GlassRole.NAVIGATION,
-                Modifier.align(Alignment.TopCenter).padding(horizontal = 36.dp, vertical = 10.dp).fillMaxWidth(),
+                Modifier.align(Alignment.TopCenter)
+                    .onGloballyPositioned { com.nuvio.tv.asafnuvio.TopMenuFit.bottom.floatValue = it.boundsInRoot().bottom - with(barDensity) { 10.dp.toPx() } }.padding(horizontal = 36.dp, vertical = 10.dp).fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
                     .onFocusChanged { navFocused = it.hasFocus }

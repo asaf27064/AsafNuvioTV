@@ -81,6 +81,8 @@ import com.nuvio.tv.ui.util.directedFor
 import com.nuvio.tv.ui.util.recompositionHighlighter
 import coil3.request.transitionFactory
 import com.nuvio.tv.R
+import com.nuvio.tv.asafnuvio.goneWithoutRoom
+import com.nuvio.tv.asafnuvio.wholeOrGone
 import kotlinx.coroutines.delay
 import com.nuvio.tv.ui.components.ImdbRatingSourceLabel
 import com.nuvio.tv.ui.components.TrailerPlayer
@@ -470,9 +472,6 @@ internal fun ModernHeroGradientLayer(
     )
 }
 
-/** Where the menu along the top ends, from the top of the screen. */
-private val TOP_MENU_BOTTOM = 48.dp
-
 @Composable
 internal fun HeroTitleBlock(
     previewProvider: () -> HeroPreview?,
@@ -622,14 +621,21 @@ private fun HeroTitleContent(
     ) {
         // With the menu along the top, a tall logo and a long description can leave no room for the
         // greeting under it, so it steps aside instead of showing cut in half.
-        val greetingClear = remember { mutableStateOf(true) }
-        val menuBottomPx = if (com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current?.navigationStyle ==
-            com.nuvio.tv.domain.model.NavigationStyle.TOP_NAVIGATION)
-            with(density) { TOP_MENU_BOTTOM.toPx() } else 0f
+        val greetingTop = remember { androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE) }
+        val menuOnTop = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current?.navigationStyle ==
+            com.nuvio.tv.domain.model.NavigationStyle.TOP_NAVIGATION
+        // With a large scale there is no room for it either: the logo and the three lines of facts come first.
+        val belowGreeting = with(density) {
+            ((com.nuvio.tv.asafnuvio.design.LocalDesignLook.current?.heroLogoHeight ?: 100.dp) + titleSpacing * 4).roundToPx() +
+                (labelMedium.lineHeight.toPx() * 3.6f).toInt()
+        }
         com.nuvio.tv.ui.v2.atmosphere.AtmosphereGreeting(
             Modifier
-                .onPlaced { greetingClear.value = it.positionInRoot().y >= menuBottomPx }
-                .graphicsLayer { alpha = if (greetingClear.value) metaAlpha else 0f }
+                .goneWithoutRoom(belowGreeting)
+                .onPlaced { greetingTop.floatValue = it.positionInRoot().y }
+                .graphicsLayer {
+                    alpha = if (menuOnTop && greetingTop.floatValue < com.nuvio.tv.asafnuvio.TopMenuFit.bottom.floatValue) 0f else metaAlpha
+                }
         )
         // Text remains readable on logo failure/timeout; both choices occupy the same slot.
         val asText = com.nuvio.tv.ui.components.titlesAsText()
@@ -794,6 +800,7 @@ private fun HeroTitleContent(
         if (ageRatingBadge != null || reserveImdbInSecondary || statusBadge != null || secondaryDetails.isNotEmpty() || hasMdbListRatings) {
             Row(
                 modifier = Modifier
+                    .wholeOrGone()
                     .fillMaxWidth()
                     .graphicsLayer { alpha = metaAlpha },
                 verticalAlignment = Alignment.CenterVertically,
