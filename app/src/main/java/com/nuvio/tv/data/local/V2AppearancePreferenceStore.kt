@@ -94,7 +94,7 @@ object V2AppearancePreferenceStore {
         val liquidDark = p[style] == VisualStyle.RETIRED_LIQUID_DARK
         return V2AppearancePreferences(
             visualStyle = VisualStyle.decode(p[style]) ?: VisualStyle.LIQUID_GLASS,
-            navigationStyle = NavigationStyle.entries.firstOrNull { it.name == p[navigation] } ?: NavigationStyle.FLOATING_SIDEBAR,
+            navigationStyle = NavigationStyle.entries.firstOrNull { it.name == p[navigation] } ?: NavigationStyle.TOP_NAVIGATION,
             focusStyle = FocusStyle.decode(p[focus]) ?: FocusStyle.GLINT,
             glintRing = if (p[glint] == GLINT_FOLLOWS_LOOK) null
                 else com.nuvio.tv.domain.model.GlintRing.entries.firstOrNull { it.name == p[glint] } ?: com.nuvio.tv.domain.model.GlintRing.PRISM,

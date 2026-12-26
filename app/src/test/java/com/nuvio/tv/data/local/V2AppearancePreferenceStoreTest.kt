@@ -133,6 +133,12 @@ class V2AppearancePreferenceStoreTest {
         assertEquals(each, V2AppearancePreferenceStore.decode(saved))
     }
 
+    @Test fun `the menu starts along the top and a saved choice stays`() {
+        assertEquals(NavigationStyle.TOP_NAVIGATION, V2AppearancePreferenceStore.decode(emptyPreferences()).navigationStyle)
+        val side = stored(stringPreferencesKey("navigation_style") to NavigationStyle.FLOATING_SIDEBAR.name)
+        assertEquals(NavigationStyle.FLOATING_SIDEBAR, V2AppearancePreferenceStore.decode(side).navigationStyle)
+    }
+
     @Test fun `a fresh box gets Glint and the poster page`() {
         val defaults = V2AppearancePreferenceStore.decode(emptyPreferences())
         assertEquals(FocusStyle.GLINT, defaults.focusStyle)

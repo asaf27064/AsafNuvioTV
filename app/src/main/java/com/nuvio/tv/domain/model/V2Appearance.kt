@@ -95,7 +95,8 @@ enum class OriginalLook {
 /** Aesthetic choices have no hardware settings and can become profile-scoped independently. */
 data class V2AppearancePreferences(
     val visualStyle: VisualStyle = VisualStyle.LIQUID_GLASS,
-    val navigationStyle: NavigationStyle = NavigationStyle.FLOATING_SIDEBAR,
+    /** AsafNuvio: the menu starts along the top (Asaf, 2026-12-26); a saved choice stays. */
+    val navigationStyle: NavigationStyle = NavigationStyle.TOP_NAVIGATION,
     val focusStyle: FocusStyle = FocusStyle.GLINT,
     /** Null follows the look. */
     val glintRing: GlintRing? = GlintRing.PRISM,

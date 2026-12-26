@@ -471,8 +471,8 @@ internal fun ModernHeroGradientLayer(
     )
 }
 
-/** Where the designs' top menu ends, from the top of the screen. */
-private val DESIGN_TOP_MENU_BOTTOM = 48.dp
+/** Where the menu along the top ends, from the top of the screen. */
+private val TOP_MENU_BOTTOM = 48.dp
 
 @Composable
 internal fun HeroTitleBlock(
@@ -634,11 +634,12 @@ private fun HeroTitleContent(
             .clearAndSetSemantics { contentDescription = heroDescription },
         verticalArrangement = Arrangement.spacedBy(titleSpacing)
     ) {
-        // AsafNuvio designs have a menu along the top: with a tall logo and a long description there is no room left for
-        // the greeting under it, so it steps aside instead of showing cut in half.
+        // With the menu along the top, a tall logo and a long description can leave no room for the
+        // greeting under it, so it steps aside instead of showing cut in half.
         val greetingClear = remember { mutableStateOf(true) }
-        val menuBottomPx = if (com.nuvio.tv.asafnuvio.design.LocalDesignLook.current != null)
-            with(density) { DESIGN_TOP_MENU_BOTTOM.toPx() } else 0f
+        val menuBottomPx = if (com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current?.navigationStyle ==
+            com.nuvio.tv.domain.model.NavigationStyle.TOP_NAVIGATION)
+            with(density) { TOP_MENU_BOTTOM.toPx() } else 0f
         com.nuvio.tv.ui.v2.atmosphere.AtmosphereGreeting(
             Modifier
                 .onPlaced { greetingClear.value = it.positionInRoot().y >= menuBottomPx }
