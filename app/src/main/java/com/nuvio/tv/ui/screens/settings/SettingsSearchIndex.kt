@@ -309,6 +309,7 @@ internal val SETTINGS_SEARCH_ENTRIES: List<SettingsSearchEntry> = listOf(
     // AsafNuvio TV: our own settings.
     SettingsSearchEntry(R.string.asafnuvio_menu_text_title, R.string.asafnuvio_menu_text_subtitle, SettingsCategory.APPEARANCE, look = SettingsSearchLook.V2, keywords = listOf("text", "font size", "bigger", "larger", "גופן", "הגדלה", "כתב גדול")),
     SettingsSearchEntry(R.string.asafnuvio_player_text_title, R.string.asafnuvio_player_text_subtitle, SettingsCategory.APPEARANCE, look = SettingsSearchLook.V2, keywords = listOf("text", "clock", "ends at", "bigger", "larger", "גופן", "הגדלה", "שעון")),
+    SettingsSearchEntry(R.string.asafnuvio_type_pages, R.string.asafnuvio_type_pages_sub, SettingsCategory.APPEARANCE, keywords = listOf("movies", "series", "menu", "סרטים", "סדרות", "תפריט")),
     SettingsSearchEntry(R.string.asafnuvio_design_app, R.string.asafnuvio_design_title, SettingsCategory.APPEARANCE, keywords = listOf("cinema", "aura", "design", "עיצוב")),
     SettingsSearchEntry(R.string.asafnuvio_design_player, R.string.asafnuvio_design_title, SettingsCategory.APPEARANCE, keywords = listOf("cinema", "aura", "design", "עיצוב")),
     SettingsSearchEntry(R.string.asafnuvio_cinema_title_place, 0, SettingsCategory.APPEARANCE, keywords = listOf("title", "logo", "לוגו")),

@@ -41,8 +41,13 @@ import com.nuvio.tv.R
  * AsafNuvio Cinema on Home: the billboard's buttons and the "Top 10" row (Asaf, 2026-12-21: "תוסיף כל מה שצריך").
  */
 
-/** The key of the row Cinema shows as "Top 10" (its first catalog row), or null. */
+/** The key of the row Cinema shows as "Top 10" (its first catalog row, when that is a chart), or null. */
 val LocalCinemaTop10RowKey = staticCompositionLocalOf<String?> { null }
+
+private val CHART = Regex("(?:^|[._-])(?:trending|top10|charts?|most[._-]?watched|most[._-]?popular)(?:[._-]|$)|^top$|^tmdb\\.top$", RegexOption.IGNORE_CASE)
+
+/** Only what people watch now is a "Top 10" (Asaf, 2026-12-26): a folder of classics or of one studio keeps its own name. */
+fun isChartRow(catalogId: String?): Boolean = catalogId != null && CHART.containsMatchIn(catalogId)
 
 /**
  * The billboard's buttons, under the description: Play (or Resume, for a title being watched) and More info, for the

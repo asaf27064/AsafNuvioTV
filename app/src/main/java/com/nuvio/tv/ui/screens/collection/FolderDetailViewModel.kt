@@ -155,6 +155,9 @@ class FolderDetailViewModel @Inject constructor(
     private val collectionId: String = savedStateHandle["collectionId"] ?: ""
     private val folderId: String = savedStateHandle["folderId"] ?: ""
 
+    // AsafNuvio: the Movies and Series pages (TypePages): the collections drawn as tiles under the page's rows.
+    private var pageTiles: List<com.nuvio.tv.domain.model.Collection> = emptyList()
+
     private val _uiState = MutableStateFlow(FolderDetailUiState())
     val uiState: StateFlow<FolderDetailUiState> = _uiState.asStateFlow()
 
@@ -275,8 +278,22 @@ class FolderDetailViewModel @Inject constructor(
     private fun loadFolder() {
         viewModelScope.launch {
             val collections = collectionsDataStore.collections.first()
-            val collection = collections.find { it.id == collectionId }
-                ?: builtInCatalogs.collectionForFolders(collectionId)
+            val pageKind = com.nuvio.tv.asafnuvio.TypePages.pageOf(collectionId)
+            val (realCollectionId, onlyKind) = com.nuvio.tv.asafnuvio.TypePages.split(collectionId)
+            val collection = if (pageKind != null) {
+                val shown = com.nuvio.tv.asafnuvio.TypePages.asOnHome(
+                    collections = collections,
+                    order = layoutPreferenceDataStore.homeCatalogOrderKeys.first(),
+                    hidden = layoutPreferenceDataStore.disabledHomeCatalogKeys.first().toSet()
+                )
+                if (layoutPreferenceDataStore.selectedLayout.first() == HomeLayout.MODERN) {
+                    pageTiles = com.nuvio.tv.asafnuvio.TypePages.tiles(shown, pageKind)
+                }
+                com.nuvio.tv.asafnuvio.TypePages.page(shown, pageKind, "")
+            } else {
+                (collections.find { it.id == realCollectionId } ?: builtInCatalogs.collectionForFolders(realCollectionId))
+                    ?.let { found -> if (onlyKind != null) com.nuvio.tv.asafnuvio.TypePages.only(found, onlyKind) else found }
+            }
             val folder = collection?.folders?.find { it.id == folderId }
 
             if (folder == null || folder.sources.isEmpty()) {
@@ -298,7 +315,9 @@ class FolderDetailViewModel @Inject constructor(
             val posterLabelsEnabled = layoutPreferenceDataStore.posterLabelsEnabled.first()
             val modernPosterLabelsEnabled = layoutPreferenceDataStore.modernPosterLabelsEnabled.first()
             val catalogAddonNameEnabled = layoutPreferenceDataStore.catalogAddonNameEnabled.first()
-            val catalogTypeSuffixEnabled = layoutPreferenceDataStore.catalogTypeSuffixEnabled.first()
+            // On a page of one type every row is of that type: its name says nothing new.
+            val catalogTypeSuffixEnabled = layoutPreferenceDataStore.catalogTypeSuffixEnabled.first() &&
+                pageKind == null && onlyKind == null
             val hideUnreleasedContent = layoutPreferenceDataStore.hideUnreleasedContent.first()
             val showFullReleaseDate = layoutPreferenceDataStore.showFullReleaseDate.first()
             val dimWatched = layoutPreferenceDataStore.watchedTitlesMode.first() != WatchedTitlesMode.SHOW
@@ -550,7 +569,7 @@ class FolderDetailViewModel @Inject constructor(
 
         if (allRows.isEmpty()) return
 
-        val homeRows = allRows.map { HomeRow.Catalog(it) }
+        val homeRows = allRows.map { HomeRow.Catalog(it) } + pageTiles.map { HomeRow.CollectionRow(it) }
         // Only include real (non-placeholder) rows in grid items
         val realRows = allRows.filter { !it.isLoading }
         val gridItems = buildList<GridItem> {
