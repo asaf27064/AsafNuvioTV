@@ -111,7 +111,9 @@ import kotlinx.coroutines.launch
 fun FolderDetailScreen(
     viewModel: FolderDetailViewModel = hiltViewModel(),
     onNavigateToDetail: (String, String, String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    // AsafNuvio: a page of the side menu (TypePages) has folder tiles to open, and Left leads to the menu.
+    onNavigateToFolderDetail: ((String, String) -> Unit)? = null
 ) {
     // A trailer playing on this page keeps playing on the title's page, as from Home.
     val trailerPool = com.nuvio.tv.core.player.LocalTrailerPlayerPool.current
@@ -191,7 +193,8 @@ fun FolderDetailScreen(
                 trailerPreviewAudioUrls = trailerPreviewAudioUrls,
                 onRequestTrailerPreview = viewModel::requestTrailerPreview,
                 onFocusedRowKeyChanged = viewModel::onFocusedRowChanged,
-                scrollToTopTrigger = scrollToTopTrigger
+                scrollToTopTrigger = scrollToTopTrigger,
+                onNavigateToFolderDetail = onNavigateToFolderDetail
             )
         } else {
             Column(
@@ -958,7 +961,8 @@ private fun FollowLayoutContent(
     trailerPreviewAudioUrls: Map<String, String> = emptyMap(),
     onRequestTrailerPreview: (String, String, String?, String) -> Unit = { _, _, _, _ -> },
     onFocusedRowKeyChanged: (String?) -> Unit = {},
-    scrollToTopTrigger: Int = 0
+    scrollToTopTrigger: Int = 0,
+    onNavigateToFolderDetail: ((String, String) -> Unit)? = null
 ) {
     val homeState = uiState.followLayoutHomeState
 
@@ -1062,13 +1066,13 @@ private fun FollowLayoutContent(
             onRemoveContinueWatching = noOpRemoveCw,
             isCatalogItemWatched = isItemWatched,
             onCatalogItemLongPress = onCatalogItemLongPress,
-            onNavigateToFolderDetail = noOpFolderDetail,
+            onNavigateToFolderDetail = onNavigateToFolderDetail ?: noOpFolderDetail,
             onItemFocus = onItemFocus,
             onPreloadAdjacentItem = onPreloadAdjacentItem,
             onSaveFocusState = onSaveFocusState,
             onFocusedRowKeyChanged = onFocusedRowKeyChanged,
             scrollToTopTrigger = scrollToTopTrigger,
-            blockLeftOnFirstExpandedItem = true
+            blockLeftOnFirstExpandedItem = onNavigateToFolderDetail == null
         )
     }
 }
