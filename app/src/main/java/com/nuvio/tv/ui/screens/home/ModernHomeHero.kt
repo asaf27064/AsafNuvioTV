@@ -692,7 +692,9 @@ private fun HeroTitleContent(
         // When MDBList ratings are shown, don't reserve space for standalone IMDb badge.
         val reserveImdbInPrimary = !hasMdbListRatings && !preview.isSeries && !hasSecondaryBadge && hasImdbRatingForLayout
         val reserveImdbInPrimaryWithHighlight = reserveImdbInPrimary && secondaryHighlightText == null
-        val reserveImdbInSecondary = !hasMdbListRatings && hasImdbRatingForLayout &&
+        // AsafNuvio Aura: its chips already say the rating.
+        val ratingInChips = designLook?.design == com.nuvio.tv.asafnuvio.design.AppDesign.AURA
+        val reserveImdbInSecondary = !ratingInChips && !hasMdbListRatings && hasImdbRatingForLayout &&
             (preview.isSeries || hasSecondaryBadge || secondaryHighlightText != null)
         val showImdbInPrimaryWithHighlight = showImdbRatings && reserveImdbInPrimaryWithHighlight
         val showImdbInSecondary = showImdbRatings && reserveImdbInSecondary
