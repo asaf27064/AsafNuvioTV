@@ -18,7 +18,8 @@ import javax.inject.Singleton
  * - [setPlaybackActive] blocks engagement while playing or buffering; resuming wakes,
  *   pausing restarts the idle clock.
  * - [setTrailerWatched] blocks engagement while a trailer opened with the Trailer button fills the screen.
- * - [setWindowFocused] pauses eligibility while another window (e.g. a dialog) has focus.
+ * - [setWindowFocused] pauses eligibility while another window (e.g. a dialog) has focus,
+ *   unless that window reports its own keys through [setPopupFocused].
  * - [maybeEngage] is the only entry point that can show the overlay, called from a 1 Hz ticker.
  * - [lastInteractionAt] is the idle clock (elapsed realtime), read by Ambient Mode too.
  *
@@ -46,48 +47,8 @@ class ScreensaverController @Inject constructor(
     @Volatile
     private var windowFocused: Boolean = true
 
-    // AsafNuvio: choice-list windows (ScreensaverDialogEffect) that have focus. Main thread only.
-    private val idleDialogsFocused = mutableSetOf<Any>()
-    private var idleDialogSwallowUntilUp = false
-
-    /** AsafNuvio: a choice-list window gained or lost focus; while one has it the screensaver may run. */
-    fun setIdleDialogFocused(token: Any, focused: Boolean) {
-        val changed = if (focused) idleDialogsFocused.add(token) else idleDialogsFocused.remove(token)
-        if (changed && focused) notifyInteraction()
-    }
-
-    /**
-     * AsafNuvio: a key in a choice-list window. Same rule as MainActivity.dispatchKeyEvent: while the screen is black the
-     * first press wakes it and the whole press (down, repeats, its up) is swallowed. Returns true when consumed.
-     */
-    fun onIdleDialogKey(event: android.view.KeyEvent): Boolean {
-        if (_overlayVisible.value) {
-            if (event.action == android.view.KeyEvent.ACTION_DOWN) {
-                notifyWake()
-                idleDialogSwallowUntilUp = true
-            }
-            return true
-        }
-        if (idleDialogSwallowUntilUp) {
-            if (event.action == android.view.KeyEvent.ACTION_UP) idleDialogSwallowUntilUp = false
-            return true
-        }
-        notifyInteraction()
-        return false
-    }
-
-    /** AsafNuvio: a touch or pointer move in a choice-list window counts as use; while black it only wakes. */
-    fun onIdleDialogMotion(event: android.view.MotionEvent): Boolean {
-        if (_overlayVisible.value) {
-            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN ||
-                event.actionMasked == android.view.MotionEvent.ACTION_HOVER_MOVE ||
-                event.actionMasked == android.view.MotionEvent.ACTION_SCROLL
-            ) notifyWake()
-            return true
-        }
-        notifyInteraction()
-        return false
-    }
+    @Volatile
+    private var focusedPopup: Any? = null
 
     /** Record user input. Timer bookkeeping only; wake/consume decisions live with the caller. */
     fun notifyInteraction() {
@@ -113,6 +74,16 @@ class ScreensaverController @Inject constructor(
         windowFocused = focused
         if (focused) {
             notifyInteraction()
+        }
+    }
+
+    /** A pop-up that passes its keys on keeps the idle clock honest, so the dimmer may run over it. */
+    fun setPopupFocused(popup: Any, focused: Boolean) {
+        if (focused) {
+            focusedPopup = popup
+            notifyInteraction()
+        } else if (focusedPopup === popup) {
+            focusedPopup = null
         }
     }
 
@@ -148,7 +119,7 @@ class ScreensaverController @Inject constructor(
     fun maybeEngage(timeoutMs: Long) {
         if (!screensaverMayEngage(
                 overlayVisible = _overlayVisible.value,
-                windowFocused = windowFocused || idleDialogsFocused.isNotEmpty(),
+                windowFocused = windowFocused || focusedPopup != null,
                 playbackActive = _playbackActive.value,
                 trailerWatched = _trailerWatched.value,
                 idleMs = SystemClock.elapsedRealtime() - _lastInteractionAt.value,

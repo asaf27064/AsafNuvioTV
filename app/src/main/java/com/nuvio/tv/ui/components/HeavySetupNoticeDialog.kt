@@ -30,18 +30,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
+import com.nuvio.tv.ui.light.Card
+import com.nuvio.tv.ui.light.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.core.assessment.HeavySetup
 import com.nuvio.tv.ui.screens.ambient.AmbientDialogEffect
+import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.v2.components.arcSurface
 import com.nuvio.tv.ui.v2.components.SurfaceKind
@@ -54,7 +54,6 @@ fun HeavySetupNoticeDialog(
     onDismiss: () -> Unit
 ) {
     val showFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { showFocusRequester.requestFocus() }
     val catalogues = HeavySetup.Reason.CATALOGUES in check.reasons
     val catalogueCount = java.text.NumberFormat.getIntegerInstance().format(check.counts.catalogues)
     val body = if (catalogues && check.ceiling == HeavySetup.Ceiling.APP) {
@@ -68,11 +67,12 @@ fun HeavySetupNoticeDialog(
         if (catalogues) R.string.heavy_setup_notice_effect_catalogues else R.string.heavy_setup_notice_effect_streams
     )
 
-    androidx.compose.ui.window.Dialog(
+    PageDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
         AmbientDialogEffect(onDismiss)
+        LaunchedEffect(Unit) { showFocusRequester.requestFocusAfterFrames() }
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(NuvioTheme.radii.xl))
@@ -81,7 +81,7 @@ fun HeavySetupNoticeDialog(
             Column(
                 modifier = Modifier
                     .width(560.dp)
-                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp)
+                    .heightIn(max = screenHeightHere() * 0.9f)
                     .padding(NuvioTheme.spacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

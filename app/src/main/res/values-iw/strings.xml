@@ -1906,7 +1906,7 @@
     <string name="stream_type_torrent">טורנט</string>
     <string name="stream_type_youtube">יוטיוב</string>
     <string name="p2p_consent_title">P2P סטרימינג</string>
-    <string name="p2p_consent_body">זרם זה משתמש בטכנולוגיית עמית-לעמית (P2P). הפעלת P2P מהווה אישור והסכמה לכך ש:\n\n\u2022 כתובת ה-IP שלך תהיה גלויה לעמיתים אחרים ברשת\n\u2022 האחריות לתוכן הנצפה היא שלך בלבד\n\u2022 יש לך זכות חוקית להזרים תוכן זה באזור השיפוט שלך\n\u2022 AsafNuvio TV אינה מארחת, מפיצה או שולטת בתוכן P2P כלשהו\n\u2022 AsafNuvio TV אינה נושאת באחריות לכל השלכה משפטית הנובעת משימוש שלך בסטרימינג P2P\n\nהשימוש בתכונה זו הוא על אחריותך בלבד. ניתן להשבית את P2P בכל עת בהגדרות.</string>
+    <string name="p2p_consent_body">הזרם הזה משתמש בטכנולוגיית עמית-לעמית (P2P). בהפעלת P2P אתם מאשרים ומסכימים כי:\n\n\u2022 כתובת ה-IP שלכם תהיה גלויה לעמיתים אחרים ברשת\n\u2022 האחריות לתוכן שאליו אתם ניגשים מוטלת עליכם בלבד\n\u2022 אתם מאשרים שיש לכם זכות חוקית להזרים את התוכן הזה בתחום השיפוט שלכם\n\u2022 AsafNuvio TV אינה מאחסנת, מפיצה או שולטת בתוכן P2P כלשהו\n\u2022 AsafNuvio TV אינה נושאת באחריות להשלכות משפטיות כלשהן הנובעות מהשימוש שלכם בסטרימינג P2P\n\nהשימוש בתכונה זו הוא על אחריותכם בלבד. אפשר לכבות את P2P בכל עת בהגדרות.</string>
     <string name="p2p_consent_enable">P2P הפעלת</string>
     <string name="p2p_consent_cancel">ביטול</string>
     <string name="settings_p2p_title">סטרימינג P2P</string>
@@ -2983,10 +2983,10 @@
     <string name="collection_editor_folder_count_other">%1$d פריטים</string>
     <string name="collections_editor_delete_folder_title">למחוק תיקייה?</string>
     <string name="collections_editor_delete_folder_subtitle">פעולה זו תמחק לצמיתות את \"%1$s\" ואת תכולתה.</string>
-    <string name="collections_editor_tmdb_movie_title_placeholder">Marvel Movies, Netflix Originals, Pixar</string>
-    <string name="collections_editor_tmdb_tv_title_placeholder">Best Action Movies, Korean Dramas, 2024 Animation</string>
-    <string name="collections_editor_tmdb_person_title_placeholder">Tom Hanks Movies, Favorite Actors</string>
-    <string name="collections_editor_tmdb_director_title_placeholder">Christopher Nolan Movies, Favorite Directors</string>
+    <string name="collections_editor_tmdb_movie_title_placeholder">סרטי Marvel, הפקות מקור של Netflix, Pixar</string>
+    <string name="collections_editor_tmdb_tv_title_placeholder">סרטי האקשן הטובים ביותר, דרמות קוריאניות, אנימציה 2024</string>
+    <string name="collections_editor_tmdb_person_title_placeholder">סרטי טום הנקס, שחקנים מועדפים</string>
+    <string name="collections_editor_tmdb_director_title_placeholder">סרטי כריסטופר נולאן, במאים מועדפים</string>
     <string name="collections_editor_tmdb_keywords_placeholder">9715 עבור superhero</string>
     <string name="collections_editor_tmdb_without_keywords_placeholder">9715</string>
     <string name="collections_editor_tmdb_companies_placeholder">420 עבור Marvel Studios</string>
@@ -3207,14 +3207,12 @@
     <string name="supporters_error_load">לא ניתן לטעון תומכים.</string>
     <string name="contributors_error_load">לא ניתן לטעון תורמים.</string>
     <string name="sponsors_error_load">לא ניתן לטעון נותני חסות.</string>
-    <string name="contributors_error_api_not_configured">ה-API של התורמים אינו מוגדר.</string>
     <string name="contributors_error_api_http">שגיאת API של תורמים: %1$d</string>
     <string name="supporters_error_api_http">שגיאת API של תרומות: %1$d</string>
     <string name="sponsors_error_api_http">שגיאת API של נותני חסות: %1$d</string>
 
     <!-- Contributor role badges -->
     <string name="contributor_role_translator">תרגום</string>
-    <string name="contributor_role_maintainer">תחזוקה</string>
 
     <!-- Network / safe API errors -->
     <string name="network_error_empty_response_body">גוף תגובה ריק</string>
@@ -3716,7 +3714,7 @@
     <string name="audio_surround_mode_manual">ידני</string>
     <string name="audio_surround_mode_manual_desc">בחירה לכל פורמט אם מערכת השמע יכולה לפענח אותו. מתאים כשהדיווח האוטומטי שגוי.</string>
     <string name="audio_surround_tv_arc_soundbar">השמע עובר דרך הטלוויזיה אל מקרן קול (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">פורמטים שמקרן הקול אינו תומך בהם נשלחים כ-Dolby Digital 5.1, ושמע מפוענח אחר כסטריאו. Dolby Digital ו-Dolby Digital Plus עוברים ללא שינוי.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">יש להשאיר כבוי אם מקרן הקול משתמש ב-eARC. פורמטים שמקרן הקול אינו תומך בהם נשלחים כ-Dolby Digital 5.1, ושמע מפוענח אחר כסטריאו. Dolby Digital ו-Dolby Digital Plus עוברים ללא שינוי.</string>
     <string name="audio_surround_allow_ac3">מקלט תומך Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">כבוי מפענח AC-3 ל-PCM באפליקציה. לכבות רק אם המקלט או הטלוויזיה אינם מפענחים AC-3.</string>
     <string name="audio_surround_allow_eac3">מקלט תומך Dolby Digital Plus (E-AC-3)</string>
@@ -3726,7 +3724,7 @@
     <string name="audio_surround_allow_dts">מקלט תומך DTS</string>
     <string name="audio_surround_allow_dts_sub">כבוי מפענח DTS ל-PCM. לכבות אם המקלט או הטלוויזיה אינם מפענחים DTS - יש טלוויזיות שכבר אין להן רישיון.</string>
     <string name="audio_surround_allow_dtshd">מקלט תומך DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">כולל DTS-HD MA, HRA ו-DTS:X. כבוי מפענח ל-PCM ומאבד את DTS:X. לכבות אם המקלט תומך ב-DTS אך לא ב-DTS-HD.</string>
+    <string name="audio_surround_allow_dtshd_sub">כולל DTS-HD MA, HRA ו-DTS:X. כבוי שולח DTS רגיל כשאפשר, אחרת PCM, ומאבד את DTS:X. לכבות אם המקלט תומך ב-DTS אך לא ב-DTS-HD.</string>
     <string name="audio_surround_transcode_denied">קידוד מחדש ל-AC-3 של פורמטים שנחסמו</string>
     <string name="audio_surround_transcode_denied_sub">מקודד מחדש פורמטים שכובו למעלה ל-Dolby Digital 5.1 במקום PCM. למקלטים המוגבלים ל-PCM בשני ערוצים; להשאיר כבוי אם המקלט מקבל PCM רב-ערוצי.</string>
     <string name="audio_surround_channel_target">יעד ערוצים לפענוח</string>

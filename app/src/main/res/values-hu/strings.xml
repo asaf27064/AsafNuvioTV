@@ -3054,14 +3054,12 @@
     <string name="supporters_error_load">A támogatók betöltése sikertelen.</string>
     <string name="contributors_error_load">A közreműködők betöltése sikertelen.</string>
     <string name="sponsors_error_load">A szponzorok betöltése sikertelen.</string>
-    <string name="contributors_error_api_not_configured">A közreműködők API nincs konfigurálva.</string>
     <string name="contributors_error_api_http">Közreműködők API hiba: %1$d</string>
     <string name="supporters_error_api_http">Adományok API hiba: %1$d</string>
     <string name="sponsors_error_api_http">Szponzorok API hiba: %1$d</string>
 
     <!-- Contributor role badges -->
     <string name="contributor_role_translator">Fordító</string>
-    <string name="contributor_role_maintainer">Karbantartó</string>
     <string name="network_error_empty_response_body">Üres választörzs (body)</string>
     <string name="network_error_unknown">Ismeretlen hiba történt</string>
     <string name="network_fast_error_script_path_missing">fast.com: szkript elérési útja nem található</string>
@@ -3424,7 +3422,7 @@
     <string name="audio_surround_mode_manual">Kézi</string>
     <string name="audio_surround_mode_manual_desc">Formátumonként megadhatod, hogy a hangrendszered tudja-e dekódolni. Akkor használd, ha az automatikus jelentés hibás.</string>
     <string name="audio_surround_tv_arc_soundbar">A hang a tévén keresztül jut el a soundbarhoz (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Dolby Digital 5.1-ben küldi azokat a formátumokat, amelyeket a soundbar nem fogad, a többi dekódolt hangot pedig sztereóként. A Dolby Digitalt és a Dolby Digital Plust változatlanul átengedi.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">Hagyd kikapcsolva, ha a soundbar eARC-ot használ. Dolby Digital 5.1-ben küldi azokat a formátumokat, amelyeket a soundbar nem fogad, a többi dekódolt hangot pedig sztereóként. A Dolby Digitalt és a Dolby Digital Plust változatlanul átengedi.</string>
     <string name="audio_surround_allow_ac3">Dolby Digital (AC-3) képes erősítő</string>
     <string name="audio_surround_allow_ac3_sub">Kikapcsolva az alkalmazás PCM-re dekódolja az AC-3-at. Csak akkor kapcsold ki, ha az erősítőd vagy a tévéd nem tudja dekódolni az AC-3-at.</string>
     <string name="audio_surround_allow_eac3">Dolby Digital Plus (E-AC-3) képes erősítő</string>
@@ -3434,7 +3432,7 @@
     <string name="audio_surround_allow_dts">DTS képes erősítő</string>
     <string name="audio_surround_allow_dts_sub">Kikapcsolva PCM-re dekódolja a DTS-t. Kapcsold ki, ha az erősítőd vagy a tévéd nem tudja dekódolni a DTS-t - néhány tévé már nem licenceli.</string>
     <string name="audio_surround_allow_dtshd">DTS-HD képes erősítő</string>
-    <string name="audio_surround_allow_dtshd_sub">A DTS-HD MA, a HRA és a DTS:X tartozik ide. Kikapcsolva PCM-re dekódol, és a DTS:X elvész. Kapcsold ki, ha az erősítőd a DTS-t kezeli, de a DTS-HD-t nem.</string>
+    <string name="audio_surround_allow_dtshd_sub">A DTS-HD MA, a HRA és a DTS:X tartozik ide. Kikapcsolva sima DTS-t küld, ha lehet, különben PCM-et, és a DTS:X elvész. Kapcsold ki, ha az erősítőd a DTS-t kezeli, de a DTS-HD-t nem.</string>
     <string name="audio_surround_transcode_denied">Letiltott formátumok átkódolása AC-3-ra</string>
     <string name="audio_surround_transcode_denied_sub">A fent kikapcsolt formátumokat PCM helyett Dolby Digital 5.1-re kódolja újra. 2 csatornás PCM-re korlátozott erősítőkhöz; hagyd kikapcsolva, ha a tiéd fogad többcsatornás PCM-et.</string>
     <string name="audio_surround_channel_target">Dekódolás csatornacélja</string>
@@ -3463,7 +3461,7 @@
     <string name="diag_value_el_all_layers_fmt">%1$s · RPU + BL + EL, mindhárom réteg használva</string>
     <string name="diag_value_el_converted_fmt">%1$s · BL + RPU, 8.1-re konvertálva (EL nincs használva)</string>
     <string name="diag_value_el_base_only_fmt">%1$s · csak BL (RPU és EL nincs használva)</string>
-    <string name="diag_label_dv_hdr_mastering">DV HDR mastering</string>
+    <string name="diag_label_dv_hdr_mastering">DV HDR masterelés</string>
     <string name="diag_label_dv_rpu_drops">DV RPU eldobások</string>
     <string name="sub_tertiary_lang">Harmadlagos nyelv</string>
     <string name="sub_addon_subtitles">Bővítményfeliratok</string>
@@ -3593,7 +3591,7 @@
     <string name="playback_buffer_back_fitted">A Cél puffer mérete értékén belül marad. %1$d MB-nál az alkalmazás legfeljebb kb. %2$d s-ot tart meg belőle (%3$d MB 80 Mbit/s-nál), így legalább 5 s marad előre.</string>
     <string name="playback_buffer_back_fitted_none">A Cél puffer mérete értékén belül marad. %1$d MB-nál nincs hely rá, ezért az alkalmazás helyette 5 s-ot tart előre.</string>
     <string name="playback_buffer_managed_desc">A lejátszás indításakor szabad memória alapján állítja be a puffert, és csökkenti, ha az eszköznek kevés a memóriája. Kapcsold ki, ha a Cél puffer mérete értékét magad választanád: ilyenkor az alkalmazás megtartja a választott méretet, ha fogy a memória, és ha az eszköznek tényleg elfogy, az Android bezárhatja a lejátszót. Kis eszközökön a nagyobb méret akadozást okozhat.</string>
-    <string name="playback_buffer_target_size_sub">A videó előre pufferelésére használt memória. A felső határ az eszköz teljes memóriájához igazodik. Ha a Managed memory budget be van kapcsolva, az alkalmazás a lejátszás indításakor szabad memória alapján állítja be a méretet, és memóriahiány idején kisebbre veszi a puffert.</string>
+    <string name="playback_buffer_target_size_sub">A videó előre pufferelésére használt memória. A felső határ az eszköz teljes memóriájához igazodik. Ha a Kezelt memóriakeret be van kapcsolva, az alkalmazás a lejátszás indításakor szabad memória alapján állítja be a méretet, és memóriahiány idején kisebbre veszi a puffert.</string>
     <string name="playback_buffer_target_stutter_warning">Ennek az eszköznek %1$s memóriája van. %2$d MB felett a lejátszás akadozhat.</string>
     <string name="playback_buffer_allow_large_desc">A Cél puffer mérete legfeljebb 2 GB lehet. Csak 4 GB vagy több memóriájú eszközökhöz; kisebbeken a nagy méret akadozást vagy összeomlást okoz.</string>
     <string name="playback_net_auto_speedup">Automatikus gyorsítás</string>
@@ -3900,7 +3898,7 @@
     <string name="seek_thumbnails_time_left_minutes">Kb. %1$d min %2$d s van hátra</string>
     <string name="seek_thumbnails_count">%1$d / %2$d</string>
     <string name="seek_thumbnails_start_now">Megtekintés indítása most</string>
-    <string name="seek_thumbnails_settings_hint">Be- vagy kikapcsolható itt: Beállítások › Lejátszás › Player Interface</string>
+    <string name="seek_thumbnails_settings_hint">Be- vagy kikapcsolható itt: Beállítások › Lejátszás › Lejátszó felülete</string>
     <string name="seek_thumbnails_progress_chip">Miniatűrök %1$d%%</string>
     <string name="party_title">Nézőparti</string>
     <string name="party_settings_subtitle">Nézzétek ugyanazt ugyanabban a pillanatban, más-más otthonból</string>
@@ -4032,7 +4030,7 @@
     <string name="party_avatar_set_lorelei">Rajzolt arcok</string>
     <string name="party_avatar_set_notionists">Vázlatfigurák</string>
     <string name="party_avatar_set_bottts">Robotok</string>
-    <string name="party_avatar_set_pixel_art">Pixel art</string>
+    <string name="party_avatar_set_pixel_art">Pixelgrafika</string>
     <string name="party_avatar_set_thumbs">Hüvelykujjak</string>
     <string name="party_invite_leaves_current">A csatlakozással kilépsz a mostani partiból.</string>
     <string name="layout_episode_synopsis_under_row">Epizódismertető a sor alatt</string>
@@ -4509,7 +4507,7 @@
         <item quantity="one">Lejátszóbeállítások és az utolsó perc</item>
         <item quantity="other">Lejátszóbeállítások és az utolsó %1$d perc</item>
     </plurals>
-    <string name="report_settings_subtitle">Mondd el, mi romlott el, vagy mit szeretnél az Arctól</string>
+    <string name="report_settings_subtitle">Mondd el, mi romlott el, vagy mit szeretnél az AsafNuvio-tól</string>
     <string name="report_group_choose">Mit szeretnél jelenteni?</string>
     <string name="report_group_options">Beállítások</string>
     <string name="report_row_playback">Lejátszási probléma</string>
@@ -4517,17 +4515,17 @@
     <string name="report_row_bug">Valami nem működik</string>
     <string name="report_row_bug_hint">Képernyő, gomb, bejelentkezés, szinkron, bővítmények vagy keresés</string>
     <string name="report_row_idea">Ötlet vagy kérés</string>
-    <string name="report_row_idea_hint">Valami, amit szeretnél az Arctól</string>
+    <string name="report_row_idea_hint">Valami, amit szeretnél az AsafNuvio-tól</string>
     <string name="report_row_crash">Az AsafNuvio bezárult vagy lefagyott</string>
     <string name="report_row_crash_hint">Az AsafNuvio leállt vagy nem válaszolt</string>
     <string name="report_recorder_title">Az utolsó 5 perc megőrzése</string>
     <string name="report_recorder_hint">A lejátszási adatokat a memóriában tartja, hogy a jelentés megmutassa, mi történt. Semmi sem kerül mentésre vagy elküldésre, amíg a Küldés gombot meg nem nyomod.</string>
     <string name="report_playback_dialog_message">Indítsd el a filmet, és nyomd meg a Jelentés gombot a lejátszó vezérlőin.</string>
     <string name="report_exit_title">Az AsafNuvio legutóbb váratlanul bezárult</string>
-    <string name="report_exit_low_memory">Az Android bezárta az Arcot, mert az eszköznek kevés volt a memóriája.</string>
-    <string name="report_exit_crash">Az Android bezárta az Arcot az alkalmazás hibája miatt.</string>
-    <string name="report_exit_native">Az Android bezárta az Arcot az alkalmazás alacsony szintű kódjának hibája miatt.</string>
-    <string name="report_exit_not_responding">Az Android bezárta az Arcot, mert nem válaszolt.</string>
+    <string name="report_exit_low_memory">Az Android bezárta az AsafNuvio-ot, mert az eszköznek kevés volt a memóriája.</string>
+    <string name="report_exit_crash">Az Android bezárta az AsafNuvio-ot az alkalmazás hibája miatt.</string>
+    <string name="report_exit_native">Az Android bezárta az AsafNuvio-ot az alkalmazás alacsony szintű kódjának hibája miatt.</string>
+    <string name="report_exit_not_responding">Az Android bezárta az AsafNuvio-ot, mert nem válaszolt.</string>
     <string name="report_exit_follow">A jelentés segít megtalálni az okot. Látni fogod, mit tartalmaz, mielőtt bármi elmenne.</string>
     <string name="report_exit_send">Jelentés küldése</string>
     <string name="report_exit_not_now">Most nem</string>
@@ -4537,9 +4535,9 @@
     <string name="report_exit_trace">Rendszernapló</string>
     <string name="report_exit_trace_hint">Hol állt le az AsafNuvio, és az AsafNuvio utolsó naplósorai közvetlenül előtte, amelyek megnevezhetik, mi ment éppen. Ugyanúgy megtisztítva.</string>
     <string name="report_exit_none">Nem találtunk friss váratlan bezárást.</string>
-    <string name="report_exit_cannot_tell">Az Android ezen az eszközön nem árulja el az Arcnak, miért zárult be.</string>
+    <string name="report_exit_cannot_tell">Az Android ezen az eszközön nem árulja el az AsafNuvio-nak, miért zárult be.</string>
     <string name="report_exit_prompt_title">Rákérdezés váratlan bezárás után</string>
-    <string name="report_exit_prompt_hint">Ha az Android váratlanul bezárja az Arcot, a következő indításkor felajánl egy jelentést.</string>
+    <string name="report_exit_prompt_hint">Ha az Android váratlanul bezárja az AsafNuvio-ot, a következő indításkor felajánl egy jelentést.</string>
     <string name="report_saved_title">Jelentés mentve</string>
     <string name="report_saved">Mentve, az AsafNuvio elküldi, ha újra online vagy</string>
     <string name="report_where_title">Hol van a probléma?</string>
@@ -4553,7 +4551,7 @@
     <string name="report_where_party">Nézőparti</string>
     <string name="report_where_other">Valahol máshol</string>
     <string name="report_item_note_bug_hint">Írd le, mi romlott el. Néhány szó is sokat segít.</string>
-    <string name="report_item_note_idea_hint">Írd le, mit szeretnél az Arctól.</string>
+    <string name="report_item_note_idea_hint">Írd le, mit szeretnél az AsafNuvio-tól.</string>
     <string name="report_sent_list_title">Jelentéseim</string>
     <string name="report_sent_list_empty">Az elküldött jelentések itt jelennek meg.</string>
     <string name="report_sent_list_latest">%1$s, %2$s</string>
@@ -4579,7 +4577,7 @@
     <string name="report_status_gone">90 nap után törölve</string>
     <string name="report_steps_sent_on">%1$s, elküldve %2$s</string>
     <string name="report_steps_update">A te verziód: %1$s. A javítás a frissítéssel érkezik.</string>
-    <string name="report_steps_outside">Az ok az Arcon kívül van: a forrás, a bővítmény, a debrid- vagy médiaszerver, vagy maga az eszköz. A legjobb következő lépés egy másik forrás, vagy a bővítmény vagy szolgáltatás saját súgója.</string>
+    <string name="report_steps_outside">Az ok az AsafNuvio-on kívül van: a forrás, a bővítmény, a debrid- vagy médiaszerver, vagy maga az eszköz. A legjobb következő lépés egy másik forrás, vagy a bővítmény vagy szolgáltatás saját súgója.</string>
     <string name="report_steps_gone">A jelentések a beérkezés után 90 nappal törlődnek, így ez már nem ellenőrizhető.</string>
     <string name="report_steps_not_followed">Ezt a jelentést még azelőtt küldted, hogy az AsafNuvio követni tudta volna a jelentéseket, ezért az állapota itt nem látszik.</string>
     <string name="report_ready_follow">Az AsafNuvio naponta egyszer ellenőrzi, hogy a jelentésedet elolvasták vagy javították-e, és ezt a Jelentéseim oldalon mutatja.</string>
@@ -4665,7 +4663,7 @@
     <string name="proxy_failed_rejected">A proxy elutasította a felhasználónevet vagy a jelszót.</string>
     <string name="player_error_card_proxy_unreachable_title">Az AsafNuvio nem érte el a proxyt</string>
     <string name="player_error_card_proxy_unreachable">A streamek a proxyn (%1$s) mennek át, amely nem érhető el, ezért semmi sem lett elküldve megkerülve azt. Ellenőrizze a proxyt, vagy kapcsolja ki a Streamproxyt itt: Beállítások, Haladó.</string>
-    <string name="player_error_card_proxy_rejected_title">A proxy elutasította az Arcot</string>
+    <string name="player_error_card_proxy_rejected_title">A proxy elutasította az AsafNuvio-ot</string>
     <string name="player_error_card_proxy_rejected">A proxy (%1$s) elutasította a felhasználónevet vagy a jelszót. Ellenőrizze őket itt: Beállítások, Haladó, Streamproxy.</string>
     <string name="player_error_card_proxy_mpv_title">Az MPV nem használhat SOCKS5 proxyt</string>
     <string name="player_error_card_proxy_mpv">A Streamproxy SOCKS5-re van állítva, amelyet az MPV lejátszó nem tud használni, ezért ez a forrás nem nyílt meg. Játssza le ExoPlayerrel, vagy használjon HTTP-proxyt.</string>

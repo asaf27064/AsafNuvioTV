@@ -711,11 +711,12 @@ class FolderDetailViewModel @Inject constructor(
         val state = _uiState.value
         if (state.viewMode != FolderViewMode.FOLLOW_LAYOUT || state.homeLayout != HomeLayout.MODERN) return
         val settings = currentMdbListSettings
-        if (settings == null || !mdbListRepository.isAvailable(settings) || !settings.showOnHero) return
+        if (settings == null || !settings.enabled || !settings.showOnHero) return
 
         val isFirst = !mdbBatchHasFired
         mdbBatchJob?.cancel()
         mdbBatchJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (!mdbListRepository.isAvailable(settings)) return@launch
             if (!isFirst) kotlinx.coroutines.delay(250)
             mdbBatchHasFired = true
             val homeState = _uiState.value.followLayoutHomeState ?: return@launch
@@ -1468,7 +1469,9 @@ class FolderDetailViewModel @Inject constructor(
                                     logo = meta.logo?.takeIf { it.isNotBlank() } ?: merged.logo,
                                     genres = meta.genres.takeIf { it.isNotEmpty() } ?: merged.genres,
                                     imdbRating = meta.imdbRating ?: merged.imdbRating,
-                                    releaseInfo = meta.releaseInfo?.takeIf { it.isNotBlank() } ?: merged.releaseInfo
+                                    releaseInfo = meta.releaseInfo?.takeIf { it.isNotBlank() } ?: merged.releaseInfo,
+                                    trailerYtIds = meta.trailerYtIds.takeIf { it.isNotEmpty() } ?: merged.trailerYtIds,
+                                    trailerUrls = meta.trailerUrls.takeIf { it.isNotEmpty() } ?: merged.trailerUrls
                                 )
                             }
                         }
@@ -1483,6 +1486,25 @@ class FolderDetailViewModel @Inject constructor(
                         }
                     }
                 }
+            }
+
+            // The details can bring trailers the catalog did not have.
+            val itemWithTrailers = findItemInTabs(item.id)
+            if (itemWithTrailers != null &&
+                (itemWithTrailers.trailerUrls.isNotEmpty() || itemWithTrailers.trailerYtIds.isNotEmpty()) &&
+                item.trailerUrls.isEmpty() && item.trailerYtIds.isEmpty() &&
+                !_trailerPreviewUrls.value.containsKey(item.id) &&
+                activeTrailerPreviewItemId == item.id
+            ) {
+                trailerPreviewNegativeCache.remove(item.id)
+                trailerPreviewLoadingIds.remove(item.id)
+                trailerPreviewRequestVersion++
+                requestTrailerPreview(
+                    itemId = itemWithTrailers.id,
+                    title = itemWithTrailers.name,
+                    releaseInfo = itemWithTrailers.releaseInfo,
+                    apiType = itemWithTrailers.apiType
+                )
             }
 
             // Sync enriched tabs into followLayoutHomeState for FOLLOW_LAYOUT mode.

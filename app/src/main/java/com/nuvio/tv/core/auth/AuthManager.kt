@@ -168,7 +168,7 @@ class AuthManager @Inject constructor(
                                     return@collect
                                 }
                                 if (authSessionNoticeDataStore.keptDataBelongsToAnotherAccount(user.id)) {
-                                    accountLocalDataResetService.clearAfterSignOut()
+                                    accountLocalDataResetService.clearAfterSignOut(savedDataOwner())
                                 }
                                 _authState.value = AuthState.FullAccount(userId = user.id, email = user.email!!)
                                 authSessionNoticeDataStore.markNuvioAuthenticated(user.id)
@@ -293,6 +293,12 @@ class AuthManager @Inject constructor(
 
     val isAuthenticated: Boolean
         get() = _authState.value is AuthState.FullAccount
+
+    internal fun hostedAccessToken(userId: String): String? {
+        if (serverConfiguration.isCustom || currentUserId != userId) return null
+        val session = auth.currentSessionOrNull() ?: return null
+        return session.accessToken.takeIf { session.user?.id == userId && it.isNotBlank() }
+    }
 
     val currentUserId: String?
         get() = when (val state = _authState.value) {
@@ -427,7 +433,19 @@ class AuthManager @Inject constructor(
         }
     }
 
+    /** A sign-in this box still holds, checked or not; ending it clears the box. */
+    val holdsSession: Boolean
+        get() = auth.currentSessionOrNull() != null || _authState.value is AuthState.FullAccount
+
+    private suspend fun savedDataOwner(): String? = try {
+        authSessionNoticeDataStore.dataOwner()?.ifBlank { null }
+    } catch (error: IOException) {
+        Log.w(TAG, "The account of the data on this box is not known", error.forLog())
+        null
+    }
+
     suspend fun signOut(explicit: Boolean = true) {
+        val owner = currentUserId ?: savedDataOwner()
         sessionValidator.reset()
         if (explicit) {
             authSessionNoticeDataStore.markNuvioExplicitLogout()
@@ -442,12 +460,11 @@ class AuthManager @Inject constructor(
         cachedEffectiveUserId = null
         cachedEffectiveUserSourceUserId = null
         _authState.value = AuthState.SignedOut
-        accountLocalDataResetService.clearAfterSignOut()
+        accountLocalDataResetService.clearAfterSignOut(owner)
     }
 
     suspend fun continueWithoutAccount() {
-        val hadSession = auth.currentSessionOrNull() != null || _authState.value is AuthState.FullAccount
-        if (hadSession) {
+        if (holdsSession) {
             signOut()
             return
         }
@@ -457,7 +474,8 @@ class AuthManager @Inject constructor(
     }
 
     suspend fun prepareForServerSwitch(): Result<Unit> {
-        val hadSession = auth.currentSessionOrNull() != null || _authState.value is AuthState.FullAccount
+        val hadSession = holdsSession
+        val owner = currentUserId ?: savedDataOwner()
         sessionValidator.reset()
         val sessionClearResult = runCatching { auth.clearSession() }
         if (sessionClearResult.isFailure) return sessionClearResult
@@ -465,7 +483,7 @@ class AuthManager @Inject constructor(
         cachedEffectiveUserSourceUserId = null
         _authState.value = AuthState.SignedOut
         authSessionNoticeDataStore.markNuvioExplicitLogout()
-        if (hadSession) accountLocalDataResetService.clearAfterSignOut()
+        if (hadSession) accountLocalDataResetService.clearAfterSignOut(owner)
         return Result.success(Unit)
     }
 
@@ -492,7 +510,7 @@ class AuthManager @Inject constructor(
         }
         _authState.value = AuthState.SignedOut
         if (clearBox) {
-            accountLocalDataResetService.clearAfterSignOut()
+            accountLocalDataResetService.clearAfterSignOut(savedDataOwner())
         } else if (hadAccount) {
             Log.w(TAG, "Signed out; keeping what is on the box")
             authSessionNoticeDataStore.markDataKeptForLastAccount()

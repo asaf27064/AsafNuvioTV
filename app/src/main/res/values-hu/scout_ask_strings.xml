@@ -25,7 +25,7 @@
     <string name="scout_question_rows_full">Már %1$d mentett sorod van. Előbb távolíts el egyet.</string>
     <string name="scout_question_remove_row">Eltávolítás a Kezdőlapról</string>
     <string name="scout_question_voice_failed">Nem hallottam. Próbáld újra, vagy írd be a kérdést.</string>
-    <string name="scout_question_mic_permission">Az Arcnak szüksége van a mikrofonra a hallgatáshoz. Vagy írd be a kérdést.</string>
+    <string name="scout_question_mic_permission">Az AsafNuvio-nak szüksége van a mikrofonra a hallgatáshoz. Vagy írd be a kérdést.</string>
     <string name="scout_ai_title">Válaszd ki az MI-t</string>
     <string name="scout_ai_free">Ingyenes szint</string>
     <string name="scout_ai_paid">Használat szerint fizetős</string>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.focus.onFocusChanged
 import com.nuvio.tv.ui.v2.components.arcControlSurface
 import com.nuvio.tv.ui.v2.components.arcControlLine
+import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.v2.components.arcControlFocusFill
 import com.nuvio.tv.ui.v2.components.arcControlFocusContent
 import com.nuvio.tv.ui.v2.components.ArcLook
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Sync
@@ -59,8 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
+import com.nuvio.tv.ui.light.Button
+import com.nuvio.tv.ui.light.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -100,17 +102,24 @@ internal fun TraktAccountDialog(
                 brand = TrackingDialogBrand.TRAKT,
                 logo = logo,
                 logoContentDescription = stringResource(R.string.cd_trakt_logo),
-                connectedLabel = stringResource(
-                    R.string.trakt_connected_as,
-                    state.username ?: stringResource(R.string.trakt_user_fallback)
+                connectedLabel = if (state.needsNewSignIn) {
+                    stringResource(R.string.trakt_needs_new_sign_in)
+                } else {
+                    stringResource(
+                        R.string.trakt_connected_as,
+                        state.username ?: stringResource(R.string.trakt_user_fallback)
+                    )
+                },
+                connectedDescription = stringResource(
+                    if (state.needsNewSignIn) R.string.trakt_needs_new_sign_in_why else R.string.trakt_description
                 ),
-                connectedDescription = stringResource(R.string.trakt_description),
                 statusMessage = state.statusMessage,
                 errorMessage = state.errorMessage,
                 isLoading = state.isLoading,
                 onDisconnect = onDisconnect,
-                onSync = onSync,
-                tokenRefreshText = state.tokenExpiresAtMillis?.let { expiresAt ->
+                onSync = if (state.needsNewSignIn) onStartConnection else onSync,
+                primaryLabel = if (state.needsNewSignIn) stringResource(R.string.trakt_sign_in_again) else null,
+                tokenRefreshText = state.tokenExpiresAtMillis?.takeUnless { state.needsNewSignIn }?.let { expiresAt ->
                     stringResource(
                         R.string.trakt_token_refreshes,
                         formatTrackingDuration((expiresAt - System.currentTimeMillis()).coerceAtLeast(0L))
@@ -148,7 +157,8 @@ internal fun TraktAccountDialog(
                 missingCredentialsMessage = stringResource(R.string.trakt_missing_credentials),
                 onStartConnection = onStartConnection,
                 onRetryPolling = onRetryPolling,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                codeHint = stringResource(R.string.trakt_connection_limit_hint)
             )
         }
     }
@@ -298,7 +308,8 @@ internal fun TrackingDeviceAuthContent(
     onStartConnection: () -> Unit,
     onRetryPolling: () -> Unit,
     onDismiss: () -> Unit,
-    logoLabel: String? = null
+    logoLabel: String? = null,
+    codeHint: String? = null
 ) {
     TrackingProviderWordmark(logo, logoContentDescription, logoLabel)
     when {
@@ -323,15 +334,6 @@ internal fun TrackingDeviceAuthContent(
             val qrBitmap = remember(qrUrl) {
                 runCatching { QrCodeGenerator.generate(qrUrl, 420, margin = 1) }.getOrNull()
             }
-            val nowMillis by produceState(
-                initialValue = System.currentTimeMillis(),
-                key1 = expiresAtEpochMs
-            ) {
-                while (true) {
-                    value = System.currentTimeMillis()
-                    delay(1_000L)
-                }
-            }
             Text(
                 text = instruction,
                 style = MaterialTheme.typography.bodyMedium,
@@ -339,11 +341,13 @@ internal fun TrackingDeviceAuthContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            if (qrBitmap != null) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
+            // Side by side, so the buttons below still fit at the largest interface size.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xl, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (qrBitmap != null) {
                     Image(
                         bitmap = qrBitmap.asImageBitmap(),
                         contentDescription = qrContentDescription,
@@ -351,39 +355,31 @@ internal fun TrackingDeviceAuthContent(
                         contentScale = ContentScale.Fit
                     )
                 }
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
-            ) {
-                Text(
-                    text = userCode,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = NuvioTheme.colors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (!displayUrl.isNullOrBlank()) {
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 340.dp),
+                    verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
+                ) {
                     Text(
-                        text = displayUrl,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NuvioTheme.colors.TextTertiary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                        text = userCode,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = NuvioTheme.colors.TextPrimary
                     )
-                }
-                expiresAtEpochMs?.let { expiresAt ->
-                    Text(
-                        text = stringResource(
-                            R.string.trakt_code_expires,
-                            formatTrackingDuration((expiresAt - nowMillis).coerceAtLeast(0L))
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NuvioTheme.colors.TextSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (!displayUrl.isNullOrBlank()) {
+                        Text(
+                            text = displayUrl,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NuvioTheme.colors.TextTertiary
+                        )
+                    }
+                    expiresAtEpochMs?.let { TrackingCodeExpiry(it) }
+                    if (codeHint != null) {
+                        Text(
+                            // Word joiners keep the web address on one line.
+                            text = codeHint.replace("/", "\u2060/\u2060"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NuvioTheme.colors.TextTertiary
+                        )
+                    }
                 }
             }
         }
@@ -454,6 +450,28 @@ internal fun TrackingDeviceAuthContent(
     }
 }
 
+/** Reads the clock on its own, so each second redraws this line and not the pop-up. */
+@Composable
+private fun TrackingCodeExpiry(expiresAtEpochMs: Long) {
+    val nowMillis by produceState(
+        initialValue = System.currentTimeMillis(),
+        key1 = expiresAtEpochMs
+    ) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    Text(
+        text = stringResource(
+            R.string.trakt_code_expires,
+            formatTrackingDuration((expiresAtEpochMs - nowMillis).coerceAtLeast(0L))
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = NuvioTheme.colors.TextSecondary
+    )
+}
+
 @Composable
 internal fun ConnectedTrackingAccountDialog(
     brand: TrackingDialogBrand,
@@ -501,6 +519,7 @@ internal fun ConnectedTrackingAccountContent(
     isLoading: Boolean,
     onDisconnect: () -> Unit,
     onSync: (() -> Unit)? = null,
+    primaryLabel: String? = null,
     tokenRefreshText: String? = null,
     stats: TraktCachedStats? = null,
     isStatsLoading: Boolean = false,
@@ -543,11 +562,14 @@ internal fun ConnectedTrackingAccountContent(
     }
     extraContent?.invoke()
     if (onSync != null) {
+        val primaryFocusRequester = remember { FocusRequester() }
+        if (primaryLabel != null) LaunchedEffect(Unit) { primaryFocusRequester.requestFocusAfterFrames() }
         TrackingBrandPrimaryButton(
-            label = stringResource(R.string.simkl_sync_now),
+            label = primaryLabel ?: stringResource(R.string.simkl_sync_now),
             loading = isLoading,
             enabled = !isLoading,
-            onClick = onSync
+            onClick = onSync,
+            modifier = Modifier.focusRequester(primaryFocusRequester)
         )
     }
     val visibleStatus = errorMessage ?: statusMessage
@@ -716,7 +738,8 @@ private fun TrackingBrandPrimaryButton(
     label: String,
     loading: Boolean,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     // The Standard Look's white button on the brand card; the other looks draw their own control and focus.
     val standard = arcLook() == ArcLook.STANDARD
@@ -727,7 +750,7 @@ private fun TrackingBrandPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
             .onFocusChanged { focused = it.isFocused }

@@ -149,7 +149,8 @@ class PlayerRuntimeController(
         internal const val TUNNEL_AV_SYNC_STALL_MS = 5_000L
         internal const val TUNNEL_AV_SYNC_NO_FRAME_MS = 8_000L
         // Stall watchdog: re-seeks past the buffered edge if bufferedPosition stops
-        // advancing during STATE_BUFFERING. Fires before OkHttp's readTimeout.
+        // advancing during STATE_BUFFERING, or rebuilds the player if the buffer is
+        // already full. Fires before OkHttp's readTimeout.
         internal const val STALL_WATCHDOG_THRESHOLD_MS = 15_000L
         internal const val STALL_WATCHDOG_POLL_INTERVAL_MS = 1_000L
 
@@ -644,6 +645,10 @@ class PlayerRuntimeController(
     internal var preparingLimitJob: Job? = null
     internal val preparingLimitMark = PreparingLimitMark()
     internal var startupWatchdogCardUrl: String? = null
+    internal var stallRebuildStreamUrl: String? = null
+    internal var stallRebuildPositionMs: Long = 0L
+    /** The film whose sound output has listed formats it takes, see [AudioSinkStuckDetector.outputReady]. */
+    internal var outputListedFormatsForUrl: String? = null
     internal var seekSourceLogJob: Job? = null
     internal var hideControlsJob: Job? = null
     internal var hideSeekOverlayJob: Job? = null
@@ -861,7 +866,12 @@ class PlayerRuntimeController(
 
     /** True after the system or the TV paused playback through the media session, until play is pressed again. */
     internal var pausedFromOutside: Boolean = false
-    internal val onSessionPlayPause: (Boolean) -> Unit = { playing -> pausedFromOutside = !playing }
+    internal val onSessionPlayPause: (Boolean) -> Unit = { playing ->
+        pausedFromOutside = !playing
+        if (!playing && pauseIntent.heldForOutput) userPausedManually = true
+    }
+    internal var outputGoneJob: Job? = null
+    internal var mpvOutputGoneReceiver: android.content.BroadcastReceiver? = null
     internal var releaseDecoderOnBackground: Boolean = false
     internal var pendingBackgroundCrashRecovery: Boolean = false
     internal var backgroundCrashSavedPositionMs: Long = 0L
@@ -1040,6 +1050,7 @@ class PlayerRuntimeController(
     internal var mpvAfrDisplayHz: Float = 0f
     internal var mpvAfrMemory: MpvAfrMemory? = null
     internal val mpvFrameTimingLog = MpvFrameTimingLog()
+    internal val mpvDropMeter = MpvDropMeter()
     // Exo counterpart of the MPV settle hold: set when the AFR preflight
     // actually changed the display mode, consumed by initializePlayer to hold
     // playback start briefly so the (tunneled) pipeline does not begin inside
@@ -1162,6 +1173,8 @@ class PlayerRuntimeController(
     internal val readerCrashRetryStreamUrls: MutableSet<String> = mutableSetOf()
     /** Streams MPV must decode in software: the box's hardware decoder can't take them. */
     internal val mpvSoftwareDecodeStreamUrls: MutableSet<String> = mutableSetOf()
+    /** What ExoPlayer read of the last of those streams; the track fields are cleared when MPV starts. */
+    internal var mpvSoftwareDecodeFormat: androidx.media3.common.Format? = null
     internal val mpvDecodedSoundStreamUrls: MutableSet<String> = mutableSetOf()
     internal val mpvNoProgressCheck = MpvNoProgressCheck()
     internal val safeAudioForcedStreamUrls: MutableSet<String> = mutableSetOf()

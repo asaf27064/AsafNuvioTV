@@ -1245,7 +1245,7 @@
     <string name="audio_surround_mode_manual">Manuell</string>
     <string name="audio_surround_mode_manual_desc">Velg for hvert format om lydsystemet ditt kan dekode det. Bruk dette når den automatiske rapporten er feil.</string>
     <string name="audio_surround_tv_arc_soundbar">Lyden går via TV-en til en lydplanke (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Gjør om formater som lydplanken ikke støtter, til Dolby Digital 5.1 og sender annen dekodet lyd som stereo. Dolby Digital og Dolby Digital Plus sendes gjennom uendret.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">La dette være av hvis lydplanken bruker eARC. Gjør om formater som lydplanken ikke støtter, til Dolby Digital 5.1 og sender annen dekodet lyd som stereo. Dolby Digital og Dolby Digital Plus sendes gjennom uendret.</string>
     <string name="audio_surround_allow_ac3">Mottaker med Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">Av dekoder AC-3 til PCM i appen. Slå bare av hvis mottakeren eller TV-en din ikke kan dekode AC-3.</string>
     <string name="audio_surround_allow_eac3">Mottaker med Dolby Digital Plus (E-AC-3)</string>
@@ -1255,7 +1255,7 @@
     <string name="audio_surround_allow_dts">Mottaker med DTS</string>
     <string name="audio_surround_allow_dts_sub">Av dekoder DTS til PCM. Slå av hvis mottakeren eller TV-en din ikke kan dekode DTS - noen TV-er har ikke lenger lisens for det.</string>
     <string name="audio_surround_allow_dtshd">Mottaker med DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">Dekker DTS-HD MA, HRA og DTS:X. Av dekoder til PCM og mister DTS:X. Slå av hvis mottakeren din takler DTS, men ikke DTS-HD.</string>
+    <string name="audio_surround_allow_dtshd_sub">Dekker DTS-HD MA, HRA og DTS:X. Av sender vanlig DTS der det går, ellers PCM, og mister DTS:X. Slå av hvis mottakeren din takler DTS, men ikke DTS-HD.</string>
     <string name="audio_surround_transcode_denied">Omkod avslåtte formater til AC-3</string>
     <string name="audio_surround_transcode_denied_sub">Koder om formater som er slått av ovenfor, til Dolby Digital 5.1 i stedet for PCM. For mottakere som bare tar 2-kanals PCM; la den stå av hvis din tar flerkanals PCM.</string>
     <string name="audio_surround_channel_target">Kanalmål for dekoding</string>
@@ -1810,7 +1810,7 @@
     <string name="subtitle_shadow_sub">Skygge bak teksten, også sammen med omriss. Vises ikke med en bakgrunnsfarge.</string>
     <string name="subtitle_shadow_opacity">Skyggens dekkevne</string>
     <string name="subtitle_shadow_size_sub">2 er skyggen AsafNuvio alltid har brukt</string>
-    <string name="subtitle_font_group_arc">Arcs skrifter</string>
+    <string name="subtitle_font_group_arc">AsafNuvios skrifter</string>
     <string name="subtitle_font_group_yours">Dine skrifter</string>
     <string name="subtitle_font_hold_to_remove">Hold OK for å fjerne</string>
     <string name="subtitle_font_import_short">Legg til en .ttf- eller .otf-skrift</string>
@@ -2315,7 +2315,7 @@
     <string name="report_exit_item">Hva Android rapporterte</string>
     <string name="report_exit_item_hint">Hvorfor AsafNuvio lukket seg, og når</string>
     <string name="report_exit_trace">Systemspor</string>
-    <string name="report_exit_trace_hint">Hvor AsafNuvio stoppet, og Arcs siste logglinjer fra like før, som kan nevne hva som ble spilt av. Renset på samme måte.</string>
+    <string name="report_exit_trace_hint">Hvor AsafNuvio stoppet, og AsafNuvios siste logglinjer fra like før, som kan nevne hva som ble spilt av. Renset på samme måte.</string>
     <string name="report_exit_none">Ingen nylig uventet lukking ble funnet.</string>
     <string name="report_exit_cannot_tell">Android på denne boksen forteller ikke AsafNuvio hvorfor den lukket seg.</string>
     <string name="report_exit_prompt_title">Spør etter en uventet lukking</string>

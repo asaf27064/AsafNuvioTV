@@ -110,7 +110,7 @@
     <string name="trusted_see_dialog_sub">Velg en gruppe for å foretrekke den eller aldri se den. Valget ditt vinner alltid over listene.</string>
     <string name="trusted_low_group">Kjent for lav kvalitet</string>
     <string name="trusted_group_back">Tilbake til listenes valg</string>
-    <string name="trusted_footer">Lister fra TRaSH Guides, med Arcs egen liste over gode små filer. De oppdateres med AsafNuvio.</string>
+    <string name="trusted_footer">Lister fra TRaSH Guides, med AsafNuvios egen liste over gode små filer. De oppdateres med AsafNuvio.</string>
     <string name="formats_unknown_groups">Ukjente grupper</string>
     <string name="formats_unknown_groups_sub">Ikke noe gruppenavn i filen</string>
     <string name="formats_add_group">Legg til en gruppe</string>
@@ -176,7 +176,7 @@
     <string name="addon_mode_addon">La tillegget mitt bestemme</string>
     <string name="addon_mode_addon_sub">Beholder rekkefølgen. AsafNuvio skjuler det denne TV-en ikke kan spille, og det du setter til Aldri.</string>
     <string name="addon_mode_blend">Bland</string>
-    <string name="addon_mode_blend_sub">Beholder rekkefølgen innenfor Arcs grupper: Beste treff, Også bra og så videre.</string>
+    <string name="addon_mode_blend_sub">Beholder rekkefølgen innenfor AsafNuvios grupper: Beste treff, Også bra og så videre.</string>
     <string name="addon_mode_arc">AsafNuvio bestemmer</string>
     <string name="addon_mode_arc_sub">Rangerer strømmene med visningsstilen din, som alle andre kilder.</string>
     <string name="source_priority_row">Kildeprioritet</string>

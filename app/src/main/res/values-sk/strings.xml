@@ -2416,14 +2416,12 @@
     <string name="supporters_error_load">Nepodarilo sa načítať podporovateľov.</string>
     <string name="contributors_error_load">Nepodarilo sa načítať prispievateľov.</string>
     <string name="sponsors_error_load">Nepodarilo sa načítať sponzorov.</string>
-    <string name="contributors_error_api_not_configured">API prispievateľov nie je nakonfigurované.</string>
     <string name="contributors_error_api_http">Chyba API prispievateľov: %1$d</string>
     <string name="supporters_error_api_http">Chyba API darov: %1$d</string>
     <string name="sponsors_error_api_http">Chyba API sponzorov: %1$d</string>
 
     
     <string name="contributor_role_translator">Prekladateľ</string>
-    <string name="contributor_role_maintainer">Správca</string>
 
     
     <string name="network_error_empty_response_body">Prázdne telo odpovede</string>
@@ -3415,7 +3413,7 @@
     <string name="autosync_label_synced">Automaticky synchronizované</string>
 
     <string name="ambient_mode_title">Ambientný režim</string>
-    <string name="ambient_mode_enabled_subtitle">Fill the screen with backdrops after a period with no remote input</string>
+    <string name="ambient_mode_enabled_subtitle">Vyplniť obrazovku pozadiami po čase bez použitia ovládača</string>
     <string name="ambient_mode_timeout">Spustiť po</string>
     <string name="ambient_mode_timeout_subtitle">Ako dlho čakať na spustenie ambientného režimu</string>
     <string name="ambient_mode_catalogs">Katalógy</string>
@@ -3541,7 +3539,7 @@
     <string name="audio_surround_mode_manual">Manuálne</string>
     <string name="audio_surround_mode_manual_desc">Pri každom formáte zvoľte, či ho zvukový systém vie dekódovať. Použite, keď je automatické hlásenie nesprávne.</string>
     <string name="audio_surround_tv_arc_soundbar">Zvuk ide cez TV do soundbaru (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Posiela formáty, ktoré soundbar nezvláda, ako Dolby Digital 5.1 a ostatný dekódovaný zvuk ako stereo. Dolby Digital a Dolby Digital Plus posiela bez zmeny.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">Nechajte vypnuté, ak soundbar používa eARC. Posiela formáty, ktoré soundbar nezvláda, ako Dolby Digital 5.1 a ostatný dekódovaný zvuk ako stereo. Dolby Digital a Dolby Digital Plus posiela bez zmeny.</string>
     <string name="audio_surround_allow_ac3">Prijímač zvláda Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">Vypnuté dekóduje AC-3 na PCM v aplikácii. Vypnite len vtedy, keď prijímač alebo TV nevie AC-3 dekódovať.</string>
     <string name="audio_surround_allow_eac3">Prijímač zvláda Dolby Digital Plus (E-AC-3)</string>
@@ -3551,7 +3549,7 @@
     <string name="audio_surround_allow_dts">Prijímač zvláda DTS</string>
     <string name="audio_surround_allow_dts_sub">Vypnuté dekóduje DTS na PCM. Vypnite, ak prijímač alebo TV nevie DTS dekódovať - niektoré TV už licenciu nemajú.</string>
     <string name="audio_surround_allow_dtshd">Prijímač zvláda DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">Zahŕňa DTS-HD MA, HRA a DTS:X. Vypnuté dekóduje na PCM a stráca DTS:X. Vypnite, ak prijímač zvláda DTS, ale nie DTS-HD.</string>
+    <string name="audio_surround_allow_dtshd_sub">Zahŕňa DTS-HD MA, HRA a DTS:X. Vypnuté posiela bežné DTS, ak sa dá, inak PCM, a stráca DTS:X. Vypnite, ak prijímač zvláda DTS, ale nie DTS-HD.</string>
     <string name="audio_surround_transcode_denied">Transkódovať vypnuté formáty do AC-3</string>
     <string name="audio_surround_transcode_denied_sub">Formáty vypnuté vyššie prekóduje do Dolby Digital 5.1 namiesto PCM. Pre prijímače obmedzené na dvojkanálové PCM; nechajte vypnuté, ak váš prijíma viackanálové PCM.</string>
     <string name="audio_surround_channel_target">Cieľové rozloženie kanálov</string>
@@ -4719,7 +4717,7 @@
     <string name="report_exit_trace">Systémová stopa</string>
     <string name="report_exit_trace_hint">Kde sa AsafNuvio zastavil a posledné riadky denníka AsafNuvio tesne predtým, ktoré môžu uvádzať, čo sa prehrávalo. Vyčistené rovnakým spôsobom.</string>
     <string name="report_exit_none">Nenašlo sa žiadne nedávne neočakávané zatvorenie.</string>
-    <string name="report_exit_cannot_tell">Android v tomto zariadení Arcu nepovie, prečo sa zatvoril.</string>
+    <string name="report_exit_cannot_tell">Android v tomto zariadení AsafNuvio-u nepovie, prečo sa zatvoril.</string>
     <string name="report_exit_prompt_title">Opýtať sa po neočakávanom zatvorení</string>
     <string name="report_exit_prompt_hint">Keď Android neočakávane zatvorí AsafNuvio, ponúknuť hlásenie pri ďalšom spustení AsafNuvio.</string>
     <string name="report_saved_title">Hlásenie uložené</string>

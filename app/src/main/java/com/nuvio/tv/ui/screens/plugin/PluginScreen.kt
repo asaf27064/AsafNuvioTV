@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.plugin
 
+import com.nuvio.tv.ui.light.paintedLine
 import com.nuvio.tv.ui.v2.components.arcControlLine
 import com.nuvio.tv.ui.v2.components.arcSurface
 import com.nuvio.tv.ui.v2.components.SurfaceKind
@@ -108,13 +109,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.focus.focusRestorer
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.ClickableSurfaceDefaults
+import com.nuvio.tv.ui.light.Button
+import com.nuvio.tv.ui.light.ButtonDefaults
+import com.nuvio.tv.ui.light.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
+import com.nuvio.tv.ui.light.Surface
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import com.nuvio.tv.domain.model.LocalScraperResult
@@ -405,6 +406,7 @@ fun PluginScreenContent(
             QrCodeOverlay(
                 qrBitmap = uiState.qrCodeBitmap,
                 serverUrl = uiState.serverUrl,
+                code = uiState.serverCode,
                 onClose = { viewModel.onEvent(PluginUiEvent.StopQrMode) },
                 hasPendingChange = uiState.pendingRepoChange != null
             )
@@ -809,6 +811,7 @@ private fun ManageFromPhoneCard(
 private fun QrCodeOverlay(
     qrBitmap: Bitmap?,
     serverUrl: String?,
+    code: String?,
     onClose: () -> Unit,
     hasPendingChange: Boolean = false
 ) {
@@ -822,6 +825,7 @@ private fun QrCodeOverlay(
     }
 
     BackHandler { onClose() }
+    com.nuvio.tv.ui.screens.addon.PhonePageWatch(hasPendingChange, onClose)
 
     Box(
         modifier = Modifier
@@ -860,6 +864,8 @@ private fun QrCodeOverlay(
                     textAlign = TextAlign.Center
                 )
             }
+
+            if (code != null) com.nuvio.tv.ui.screens.addon.PhonePageCode(code)
 
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.xl))
 
@@ -1169,7 +1175,7 @@ private fun RepositoryCard(
     var isChooseFocused by remember { mutableStateOf(false) }
     val isCardFocused = isToggleFocused || isChooseFocused || isRefreshFocused || isRemoveFocused
     val cutRing = !isV2Settings() && com.nuvio.tv.ui.v2.components.ObsidianGlass.originalCutRing()
-    val cardBorderColor by animateColorAsState(
+    val cardBorderColor = animateColorAsState(
         targetValue = if (isCardFocused && !isV2Settings()) NuvioTheme.colors.FocusRing else Color.Transparent,
         label = "repositoryCardBorder"
     )
@@ -1186,11 +1192,10 @@ private fun RepositoryCard(
                 scaleY = cardScale
             }
             .arcSurface(SurfaceKind.PLAIN, settingsItemShape(SettingsSecondaryCardRadius), NuvioTheme.colors.BackgroundCard)
-            .border(
+            .paintedLine(
                 width = if (isCardFocused && !cutRing) NuvioTheme.spacing.xxs else NuvioTheme.spacing.none,
-                color = cardBorderColor,
                 shape = settingsItemShape(SettingsSecondaryCardRadius)
-            )
+            ) { cardBorderColor.value }
             .then(with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.originalCutRing(settingsItemShape(SettingsSecondaryCardRadius), { isCardFocused }, cutRing) })
     ) {
         Row(
@@ -1349,7 +1354,7 @@ private fun ScraperCard(
     var isToggleFocused by remember { mutableStateOf(false) }
     val isCardFocused = isTestFocused || isToggleFocused
     val cutRing = !isV2Settings() && com.nuvio.tv.ui.v2.components.ObsidianGlass.originalCutRing()
-    val cardBorderColor by animateColorAsState(
+    val cardBorderColor = animateColorAsState(
         targetValue = if (isCardFocused && !isV2Settings()) NuvioTheme.colors.FocusRing else Color.Transparent,
         label = "scraperCardBorder"
     )
@@ -1371,11 +1376,10 @@ private fun ScraperCard(
                 scaleY = cardScale
             }
             .arcSurface(SurfaceKind.PLAIN, settingsItemShape(SettingsSecondaryCardRadius), NuvioTheme.colors.BackgroundCard)
-            .border(
+            .paintedLine(
                 width = if (isCardFocused && !cutRing) NuvioTheme.spacing.xxs else NuvioTheme.spacing.none,
-                color = cardBorderColor,
                 shape = settingsItemShape(SettingsSecondaryCardRadius)
-            )
+            ) { cardBorderColor.value }
             .then(with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.originalCutRing(settingsItemShape(SettingsSecondaryCardRadius), { isCardFocused }, cutRing) })
     ) {
         Column(

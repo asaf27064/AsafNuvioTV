@@ -124,7 +124,7 @@ internal fun isRepositoryRefreshDueAtStartup(
 internal fun settledScraperCount(repo: PluginRepository, installedScrapers: Int): Int =
     minOf(repo.scraperCount, installedScrapers)
 private const val MANIFEST_SUFFIX = "/manifest.json"
-private val pluginUserAgent = "Nuvio/${BuildConfig.VERSION_NAME.ifBlank { "dev" }} NuvioTV/1.0"
+private val pluginUserAgent = "NuvioTV/${BuildConfig.VERSION_NAME.ifBlank { "dev" }}"
 
 @Singleton
 class PluginManager @Inject constructor(
@@ -423,6 +423,7 @@ class PluginManager @Inject constructor(
         val pinnedProfileId = PluginSyncProfile.current()
         syncJob = syncScope.launch(pinnedProfileId?.let(::PluginSyncProfile) ?: kotlin.coroutines.EmptyCoroutineContext) {
             kotlinx.coroutines.delay(500)
+            if (!pluginSyncService.hasUnsentChange()) return@launch
             val result = pluginSyncService.pushToRemote()
             Log.d(TAG, "triggerRemoteSync: push result=${result.isSuccess} ${result.exceptionOrNull()?.message ?: ""}")
         }
@@ -683,6 +684,7 @@ class PluginManager @Inject constructor(
             .distinctBy { normalizeUrl(it.url) }
         val remoteUrlSet = normalizedRemote.map { normalizeUrl(it.url) }.toSet()
 
+        val changeWaiting = pendingPushAfterSync
         val initialLocalRepos = dataStore.repositories.first()
         val initialLocalByNormalizedUrl = initialLocalRepos.associateBy { normalizeUrl(it.url) }
         val shouldRemoveMissingLocal = if (removeMissingLocal && normalizedRemote.isEmpty() && initialLocalRepos.isNotEmpty()) {
@@ -724,11 +726,18 @@ class PluginManager @Inject constructor(
         val extras = currentRepos
             .filter { normalizeUrl(it.url) !in remoteUrlSet }
 
-        val reordered = if (shouldRemoveMissingLocal) remoteOrderedRepos else remoteOrderedRepos + extras
+        val initialIds = initialLocalRepos.map { it.id }.toSet()
+        val addedMeanwhile = extras.filter { it.id !in initialIds }
+        val reordered = remoteOrderedRepos + if (shouldRemoveMissingLocal) addedMeanwhile else extras
         if (reordered.map { it.id } != currentRepos.map { it.id }) {
             dataStore.saveRepositories(reordered)
         }
         pruneOrphanedScrapersLocked(reordered)
+        // What this did to the list is the account's doing, not a change to send back.
+        pendingPushAfterSync = changeWaiting || addedMeanwhile.isNotEmpty()
+        pluginSyncService.listTakenOver(
+            missing = normalizedRemote.filter { normalizeUrl(it.url) !in currentByNormalizedUrl }.map { it.url }
+        )
     }
 
     private suspend fun deleteScraperArtifact(scraper: ScraperInfo) {
@@ -765,6 +774,27 @@ class PluginManager @Inject constructor(
         Log.w(TAG, "Pruning ${orphaned.size} orphaned scraper(s) with no matching repository")
         orphaned.forEach { deleteScraperArtifact(it) }
         dataStore.saveScrapers(currentScrapers.filter { it.repositoryId in validRepoIds })
+    }
+
+    private suspend fun pruneScrapersRemovedFromManifest(
+        existingScrapers: MutableList<ScraperInfo>,
+        repoId: String,
+        manifestScraperIds: Set<String>
+    ) {
+        // An empty list is treated as a bad answer, so it never costs the user their providers.
+        if (manifestScraperIds.isEmpty()) return
+        val removed = scrapersDroppedFromRepo(existingScrapers, repoId, manifestScraperIds)
+        if (removed.isEmpty()) return
+
+        Log.w(
+            TAG,
+            "Pruning ${removed.size} scraper(s) removed from repository $repoId manifest"
+        )
+        removed.forEach { deleteScraperArtifact(it) }
+        val removedIds = removed.mapTo(HashSet()) { it.id }
+        existingScrapers.removeAll {
+            it.repositoryId == repoId && it.id in removedIds
+        }
     }
 
     /** Convenience overload for plain URL lists (no type hints) */
@@ -834,9 +864,6 @@ class PluginManager @Inject constructor(
 
             // Re-download scrapers
             downloadJsScrapers(repo.id, repo.url, manifest.scrapers, startOff = newProvidersOff)
-            if (manifest.scrapers.isNotEmpty()) {
-                removeScrapersDroppedFromRepo(repo.id, manifest.scrapers.map { "${repo.id}:${it.id}" }.toSet())
-            }
             settleJsScraperCount(repo.id)
 
             Result.success(Unit)
@@ -1361,11 +1388,14 @@ class PluginManager @Inject constructor(
         startOff: Boolean = false
     ) = withContext(Dispatchers.IO) {
         val baseUrl = manifestUrl.substringBeforeLast("/")
+        val manifestScraperIds = scraperInfos.mapTo(HashSet()) { "$repoId:${it.id}" }
         val existingScrapers = dataStore.scrapers.first().toMutableList()
         val existingRepoScrapers = existingScrapers.filter { it.repositoryId == repoId }
-        val repoDisabled = existingRepoScrapers.any {
+        val retainedRepoScrapers = existingRepoScrapers.filter { it.id in manifestScraperIds }
+        val repoStateScrapers = retainedRepoScrapers.ifEmpty { existingRepoScrapers }
+        val repoDisabled = repoStateScrapers.any {
             it.manifestEnabled && !PluginSafety.isVideoEasyScraper(it.id, it.name, it.filename)
-        } && existingRepoScrapers.none { it.enabled }
+        } && repoStateScrapers.none { it.enabled }
         
         scraperInfos.forEach { info ->
             try {
@@ -1456,7 +1486,8 @@ class PluginManager @Inject constructor(
                 Log.e(TAG, "Error downloading scraper ${info.name}: ${e.message}", e)
             }
         }
-        
+
+        pruneScrapersRemovedFromManifest(existingScrapers, repoId, manifestScraperIds)
         dataStore.saveScrapers(existingScrapers)
     }
 

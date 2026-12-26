@@ -21,7 +21,7 @@ data class TraktDeviceCodeResponseDto(
 data class TraktDeviceTokenRequestDto(
     @Json(name = "code") val code: String,
     @Json(name = "client_id") val clientId: String,
-    @Json(name = "client_secret") val clientSecret: String? = null // AsafNuvio TV: our Trakt app has no secret; null leaves it out
+    @Json(name = "client_secret") val clientSecret: String?
 )
 
 @JsonClass(generateAdapter = true)
@@ -37,7 +37,7 @@ data class TraktRefreshTokenRequestDto(
 data class TraktRevokeRequestDto(
     @Json(name = "token") val token: String,
     @Json(name = "client_id") val clientId: String,
-    @Json(name = "client_secret") val clientSecret: String? = null // AsafNuvio TV: our Trakt app has no secret; null leaves it out
+    @Json(name = "client_secret") val clientSecret: String?
 )
 
 @JsonClass(generateAdapter = true)

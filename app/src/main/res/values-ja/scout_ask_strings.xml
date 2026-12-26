@@ -75,7 +75,7 @@
     <string name="scout_web_testing">保存しました。キーをテスト中…</string>
     <string name="scout_web_error_invalid">キーを確認してもう一度お試しください。</string>
     <string name="scout_web_error_connection">ボックスとの接続が切れました。コードをもう一度スキャンしてください。</string>
-    <string name="scout_web_steps_openrouter">1. openrouter.ai/settings/keys を開き、サインインします。\n2. Credits でクレジットを追加します。\n3. Create API Key を選んでコピーし、ここに貼り付けます。\nArcはタスクごとに検証済みのAIを選び、データを保持しないプロバイダのみ使用します。映画1本の字幕翻訳は約%1$sです。</string>
+    <string name="scout_web_steps_openrouter">1. openrouter.ai/settings/keys を開き、サインインします。\n2. Credits でクレジットを追加します。\n3. Create API Key を選んでコピーし、ここに貼り付けます。\nAsafNuvioはタスクごとに検証済みのAIを選び、データを保持しないプロバイダのみ使用します。映画1本の字幕翻訳は約%1$sです。</string>
     <string name="scout_web_steps_gemini">1. aistudio.google.com/apikey を開き、Googleでサインインします。\n2. Create API key を選んでコピーします。\n3. ここに貼り付けます。\n無料枠: 混み合うことがあり、Googleが質問を製品改善に利用する場合があります。EEA、英国、スイスでは提供されておらず、有料キーが必要です。</string>
     <string name="scout_web_steps_groq">1. console.groq.com/keys を開いてサインインします。\n2. Create API Key を選んでコピーします。\n3. ここに貼り付けます。\n1日の上限付きの無料枠です。</string>
     <string name="scout_web_steps_chatgpt">1. platform.openai.com/api-keys を開いてサインインします。\n2. Billing でクレジットを追加します。\n3. Create new secret key を選び、コピーしてここに貼り付けます。\nChatGPTの有料プランにはAPI利用は含まれませんが、ProとBusinessプランでは毎月のAPIクレジットを受け取れる場合があります。100回の質問で約%1$sです。</string>

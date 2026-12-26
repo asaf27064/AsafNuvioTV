@@ -63,8 +63,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
+import com.nuvio.tv.ui.light.Card
+import com.nuvio.tv.ui.light.CardDefaults
 import com.nuvio.tv.domain.model.Stream
 import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.ui.theme.NuvioPrimitives
@@ -85,6 +85,8 @@ import coil3.request.transformations
 import androidx.compose.ui.platform.LocalContext
 import com.nuvio.tv.ui.util.contentTextDirection
 import com.nuvio.tv.ui.util.localizeEpisodeTitle
+import com.nuvio.tv.ui.v2.components.PlayerPanelContent
+import com.nuvio.tv.ui.v2.components.playerPanelGrey
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
@@ -137,6 +139,7 @@ internal fun EpisodesSidePanel(
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
             .then(if (LocalV2Appearance.current != null) Modifier.v2PlayerPanel() else Modifier.arcSurface(SurfaceKind.PLAYER_PANEL, RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg), NuvioTheme.colors.BackgroundElevated))
     ) {
+        PlayerPanelContent {
         Column(modifier = Modifier.padding(NuvioTheme.spacing.xl)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -177,6 +180,7 @@ internal fun EpisodesSidePanel(
                         onEpisodeManualPlay = onEpisodeManualPlay
                     )
                 }
+            }
             }
         }
 }
@@ -394,7 +398,7 @@ private fun EpisodeStreamsView(
                 }
             },
             style = MaterialTheme.typography.bodyLarge,
-            color = NuvioTheme.extendedColors.textSecondary,
+            color = playerPanelGrey(NuvioTheme.extendedColors.textSecondary),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -483,7 +487,7 @@ private fun EpisodeStreamsView(
             Text(
                 text = stringResource(R.string.episodes_panel_no_streams),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.7f)
+                color = playerPanelGrey(Color.White.copy(alpha = 0.7f))
             )
         }
 
@@ -655,7 +659,7 @@ private fun EpisodesListView(
             Text(
                 text = stringResource(R.string.episodes_panel_no_episodes),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.7f)
+                color = playerPanelGrey(Color.White.copy(alpha = 0.7f))
             )
         }
 
@@ -1050,7 +1054,7 @@ private fun EpisodeItem(
                     Text(
                         text = formattedDate,
                         style = MaterialTheme.typography.bodySmall,
-                        color = com.nuvio.tv.ui.v2.components.arcOriginalFocusContent(isFocused, NuvioTheme.extendedColors.textTertiary)
+                        color = com.nuvio.tv.ui.v2.components.arcOriginalFocusContent(isFocused, playerPanelGrey(NuvioTheme.extendedColors.textTertiary))
                     )
                 }
 
@@ -1062,7 +1066,7 @@ private fun EpisodeItem(
                             textDirection = it.contentTextDirection()
                         ),
                         maxLines = 2,
-                        color = com.nuvio.tv.ui.v2.components.arcOriginalFocusContent(isFocused, NuvioTheme.extendedColors.textSecondary),
+                        color = com.nuvio.tv.ui.v2.components.arcOriginalFocusContent(isFocused, playerPanelGrey(NuvioTheme.extendedColors.textSecondary)),
                         startDelayMillis = EpisodeDescriptionScrollDelayMillis
                     )
                 }

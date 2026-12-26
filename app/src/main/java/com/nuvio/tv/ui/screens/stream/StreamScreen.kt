@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.stream
 
+import com.nuvio.tv.ui.components.PageDialog
 import com.nuvio.tv.ui.v2.components.arcControlLine
 import com.nuvio.tv.ui.v2.components.arcSurfaceColor
 import com.nuvio.tv.ui.v2.components.ArcOwnCard
@@ -99,8 +100,8 @@ import com.nuvio.tv.ui.util.contentTextDirection
 import com.nuvio.tv.ui.util.toAbsoluteAlignment
 import com.nuvio.tv.ui.util.localizeEpisodeTitle
 import androidx.tv.material3.Border
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
+import com.nuvio.tv.ui.light.Card
+import com.nuvio.tv.ui.light.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -1954,7 +1955,7 @@ internal fun PlayerChoiceDialog(
     }
 
     if (LocalV2Appearance.current != null) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        PageDialog(onDismissRequest = onDismiss) {
             Column(
                 Modifier.width(400.dp).nuvioGlass(GlassRole.MODAL).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -1978,7 +1979,7 @@ internal fun PlayerChoiceDialog(
         return
     }
 
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    PageDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(NuvioTheme.radii.xl))

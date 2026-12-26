@@ -39,13 +39,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nuvio.tv.ui.v2.components.nuvioGlass
 import com.nuvio.tv.ui.v2.components.nuvioV2Focus
+import com.nuvio.tv.ui.v2.components.playerPanelChosenFill
+import com.nuvio.tv.ui.v2.components.playerPanelGrey
 import com.nuvio.tv.ui.v2.components.GlassRole
 import com.nuvio.tv.ui.v2.appearance.LocalV2Appearance
 import com.nuvio.tv.ui.util.toAbsoluteAlignment
 import com.nuvio.tv.ui.util.contentTextDirection
 import androidx.tv.material3.Border
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
+import com.nuvio.tv.ui.light.Card
+import com.nuvio.tv.ui.light.PaintedText
+import com.nuvio.tv.ui.light.paintedFill
+import com.nuvio.tv.ui.light.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -57,7 +61,7 @@ internal fun PanelEyebrow(text: String) {
             text = text,
             style = MaterialTheme.typography.labelMedium,
             letterSpacing = 1.2.sp,
-            color = Color.White.copy(alpha = 0.55f),
+            color = playerPanelGrey(Color.White.copy(alpha = 0.55f)),
             modifier = Modifier.padding(start = 10.dp, bottom = 10.dp)
         )
         Box(
@@ -175,34 +179,37 @@ internal fun PlayerPanelRow(
 
     val v2 = LocalV2Appearance.current != null
     val darkContent = Color.Black
-    val bgColor by animateColorAsState(
+    val bgColor = animateColorAsState(
         targetValue = when {
             isFocused && v2 -> com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary.copy(alpha = .20f)
             isFocused -> Color.White
-            selected -> Color.White.copy(alpha = 0.16f)
+            selected -> playerPanelChosenFill(Color.White.copy(alpha = 0.16f))
             else -> Color.Transparent
         },
         animationSpec = tween(150),
         label = "panelRowBg"
     )
-    val titleColor by animateColorAsState(
+    val titleColor = animateColorAsState(
         targetValue = if (isFocused && !v2) darkContent else Color.White,
         animationSpec = tween(150),
         label = "panelRowTitle"
     )
-    val subtitleColor by animateColorAsState(
-        targetValue = if (isFocused && !v2) darkContent.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.6f),
+    val subtitleColor = animateColorAsState(
+        targetValue = if (isFocused && !v2) darkContent.copy(alpha = 0.7f)
+            else playerPanelGrey(Color.White.copy(alpha = 0.6f), onFill = isFocused || selected),
         animationSpec = tween(150),
         label = "panelRowSubtitle"
     )
     val tickColor = if (isFocused && !v2) darkContent else Color.White
+    val extraColor = if (isFocused && !v2) darkContent.copy(alpha = 0.7f)
+        else playerPanelGrey(Color.White.copy(alpha = 0.6f), onFill = isFocused || selected)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .nuvioV2Focus(isFocused, RoundedCornerShape(10.dp), stationary = true)
             .clip(RoundedCornerShape(10.dp))
-            .background(bgColor)
+            .paintedFill { bgColor.value }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
                 isFocused = it.isFocused
@@ -219,22 +226,22 @@ internal fun PlayerPanelRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            above?.let { CompositionLocalProvider(LocalPanelRowSubtitleColor provides subtitleColor) { it(isFocused) } }
+            above?.let { CompositionLocalProvider(LocalPanelRowSubtitleColor provides extraColor) { it(isFocused) } }
             Row(modifier = Modifier.align(title.contentTextDirection().toAbsoluteAlignment()), verticalAlignment = Alignment.Bottom) {
-                Text(
+                PaintedText(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium.copy(textDirection = title.contentTextDirection()),
-                    color = titleColor,
+                    color = { titleColor.value },
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).then(if (titleMaxLines > 1) Modifier.alignByBaseline() else Modifier)
                 )
                 if (!titleEnd.isNullOrBlank()) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    PaintedText(
                         text = titleEnd,
                         style = MaterialTheme.typography.bodySmall.copy(textDirection = titleEnd.contentTextDirection()),
-                        color = subtitleColor,
+                        color = { subtitleColor.value },
                         maxLines = 1,
                         modifier = if (titleMaxLines > 1) Modifier.alignByBaseline() else Modifier
                     )
@@ -242,16 +249,16 @@ internal fun PlayerPanelRow(
             }
             if (!subtitle.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
+                PaintedText(
                     text = subtitle,
                     modifier = Modifier.align(subtitle.contentTextDirection().toAbsoluteAlignment()),
                     style = MaterialTheme.typography.bodySmall.copy(textDirection = subtitle.contentTextDirection()),
-                    color = subtitleColor,
+                    color = { subtitleColor.value },
                     maxLines = subtitleMaxLines,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            below?.let { CompositionLocalProvider(LocalPanelRowSubtitleColor provides subtitleColor) { it(isFocused) } }
+            below?.let { CompositionLocalProvider(LocalPanelRowSubtitleColor provides extraColor) { it(isFocused) } }
         }
         trailing?.invoke(isFocused)
         if (selected && showTick) {

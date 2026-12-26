@@ -32,6 +32,8 @@ import java.nio.ByteBuffer
  * format, see [hardwareFirstVideoDecoders], and Android's software AV1 decoders out for the streams dav1d takes,
  * see [withoutAndroidSoftwareAv1].
  *
+ * Seeks on the Dolby OMX decoder start with a clean picture, see [OmxDvPrimingAdapter].
+ *
  * New non-tunneled MediaTek Codec2 decoders wait for the real surface, see [HardwareVideoStartupGate].
  *
  * Buffer state advances only when super consumes the buffer: a held (early) buffer is offered again on the
@@ -153,6 +155,16 @@ internal class DecodeOrderPtsVideoRenderer(
         }
     }
 
+    override fun shouldDiscardDecoderInputBuffer(buffer: DecoderInputBuffer): Boolean {
+        if (super.shouldDiscardDecoderInputBuffer(buffer)) return true
+        val priming = codec as? OmxDvPrimingAdapter ?: return false
+        if (!priming.shouldDiscard(buffer, codecInputFormat, lastResetPositionUs > streamOffsetUs, configuration.tunneling)) {
+            return false
+        }
+        buffer.clear()
+        return true
+    }
+
     override fun processOutputBuffer(
         positionUs: Long,
         elapsedRealtimeUs: Long,
@@ -173,6 +185,10 @@ internal class DecodeOrderPtsVideoRenderer(
             presentationTimeUs < lastResetPositionUs
         } else {
             isDecodeOnlyBuffer
+        }
+        if (com.nuvio.tv.core.report.PlaybackRecorder.recordingNow) {
+            listenForShownFrames()
+            noteWantedFrame(presentationTimeUs, positionUs, elapsedRealtimeUs)
         }
         val wasConsumed = super.processOutputBuffer(
             positionUs,
@@ -208,6 +224,44 @@ internal class DecodeOrderPtsVideoRenderer(
     ) {
         super.onCodecInitialized(name, codecConfiguration, initializedTimestampMs, initializationDurationMs)
         startupGate.onCodecInitialized()
+        com.nuvio.tv.core.report.PlaybackRecorder.event(
+            com.nuvio.tv.core.report.RecorderEvent.TRACK,
+            "video_decoder_surface decoder=$name on=${firstSurfaceLabel(codecConfiguration.surface)}"
+        )
+    }
+
+    private var shownFramesFrom: MediaCodecAdapter? = null
+
+    /**
+     * Only while the viewer records a problem, once per codec; without a recording nothing is asked of the decoder.
+     * Tunnelled playback has Media3's own listener on the codec, which must stay.
+     */
+    private fun listenForShownFrames() {
+        val current = codec ?: return
+        if (shownFramesFrom === current || configuration.tunneling) return
+        val looper = android.os.Looper.myLooper() ?: return
+        shownFramesFrom = current
+        runCatching {
+            current.setOnFrameRenderedListener(
+                { _, presentationTimeUs, nanoTime ->
+                    // The codec's own time; the frame listener gets it without the stream offset.
+                    com.nuvio.tv.core.report.PlaybackRecorder.onFrameShown(presentationTimeUs - outputStreamOffsetUs, nanoTime)
+                },
+                android.os.Handler(looper)
+            )
+        }
+    }
+
+    /** The same sum Media3 makes before it moves the time to a screen tick. */
+    private fun noteWantedFrame(presentationTimeUs: Long, positionUs: Long, positionReadAtUs: Long) {
+        val readAgeUs = android.os.SystemClock.elapsedRealtimeNanos() / 1_000L - positionReadAtUs
+        val earlyUs = ((presentationTimeUs - positionUs) / playbackSpeed.toDouble()).toLong() - readAgeUs
+        com.nuvio.tv.core.report.PlaybackRecorder.noteWantedFrame(System.nanoTime() + earlyUs * 1_000L, readAgeUs)
+    }
+
+    override fun onProcessedTunneledBuffer(presentationTimeUs: Long) {
+        super.onProcessedTunneledBuffer(presentationTimeUs)
+        com.nuvio.tv.core.report.PlaybackRecorder.onFrameShown(presentationTimeUs, System.nanoTime())
     }
 
     override fun onReset() {
@@ -265,7 +319,8 @@ internal class DecodeOrderPtsVideoRenderer(
             // Media3 never moves these devices' decoders to another surface, so neither does the release.
             val name = codecInfo?.name
             if (name != null && codecNeedsSetOutputSurfaceWorkaround(name)) {
-                (codec as? com.nuvio.tv.core.player.LeavingScreenCodecAdapter)?.releaseInPlace = true
+                val leavingCodec = (codec as? OmxDvPrimingAdapter)?.delegate ?: codec
+                (leavingCodec as? com.nuvio.tv.core.player.LeavingScreenCodecAdapter)?.releaseInPlace = true
             }
             releaseCodec()
         }
@@ -279,6 +334,7 @@ internal class DecodeOrderPtsVideoRenderer(
     }
 
     override fun onCodecReleased(name: String) {
+        shownFramesFrom = null
         timestamps?.flush()
         frameRateWithheld = false
         super.onCodecReleased(name)

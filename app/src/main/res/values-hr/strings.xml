@@ -3214,14 +3214,12 @@
     <string name="supporters_error_load">Nije moguće učitati podupiratelje.</string>
     <string name="contributors_error_load">Nije moguće učitati suradnike.</string>
     <string name="sponsors_error_load">Nije moguće učitati sponzore.</string>
-    <string name="contributors_error_api_not_configured">API suradnika nije konfiguriran.</string>
     <string name="contributors_error_api_http">Pogreška API-ja suradnika: %1$d</string>
     <string name="supporters_error_api_http">Pogreška API-ja donacija: %1$d</string>
     <string name="sponsors_error_api_http">Pogreška API-ja sponzora: %1$d</string>
 
     <!-- Oznake uloga suradnika -->
     <string name="contributor_role_translator">Prevoditelj</string>
-    <string name="contributor_role_maintainer">Održavatelj</string>
 
     <!-- Mrežne / API pogreške -->
     <string name="network_error_empty_response_body">Prazno tijelo odgovora</string>
@@ -3674,7 +3672,7 @@
     <string name="audio_surround_mode_manual">Ručno</string>
     <string name="audio_surround_mode_manual_desc">Za svaki format odaberi može li ga tvoj audio sustav dekodirati. Koristi kada je automatska prijava pogrešna.</string>
     <string name="audio_surround_tv_arc_soundbar">Zvuk ide preko TV-a na soundbar (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Šalje kao Dolby Digital 5.1 formate koje soundbar ne podržava, a ostali dekodirani zvuk kao stereo. Dolby Digital i Dolby Digital Plus prosljeđuju se nepromijenjeni.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">Ostavi isključeno ako soundbar koristi eARC. Šalje kao Dolby Digital 5.1 formate koje soundbar ne podržava, a ostali dekodirani zvuk kao stereo. Dolby Digital i Dolby Digital Plus prosljeđuju se nepromijenjeni.</string>
     <string name="audio_surround_allow_ac3">Prijemnik podržava Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">Isključeno dekodira AC-3 u PCM u aplikaciji. Isključi samo ako prijemnik ili TV ne može dekodirati AC-3.</string>
     <string name="audio_surround_allow_eac3">Prijemnik podržava Dolby Digital Plus (E-AC-3)</string>
@@ -3684,7 +3682,7 @@
     <string name="audio_surround_allow_dts">Prijemnik podržava DTS</string>
     <string name="audio_surround_allow_dts_sub">Isključeno dekodira DTS u PCM. Isključi ako prijemnik ili TV ne može dekodirati DTS - neki TV-i više nemaju licencu.</string>
     <string name="audio_surround_allow_dtshd">Prijemnik podržava DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">Obuhvaća DTS-HD MA, HRA i DTS:X. Isključeno dekodira u PCM i gubi DTS:X. Isključi ako prijemnik podržava DTS, ali ne i DTS-HD.</string>
+    <string name="audio_surround_allow_dtshd_sub">Obuhvaća DTS-HD MA, HRA i DTS:X. Isključeno šalje obični DTS kad je moguće, inače PCM, i gubi DTS:X. Isključi ako prijemnik podržava DTS, ali ne i DTS-HD.</string>
     <string name="audio_surround_transcode_denied">Transkodiraj isključene formate u AC-3</string>
     <string name="audio_surround_transcode_denied_sub">Gore isključene formate kodira u Dolby Digital 5.1 umjesto u PCM. Za prijemnike ograničene na 2-kanalni PCM; ostavi isključeno ako tvoj prima višekanalni PCM.</string>
     <string name="audio_surround_channel_target">Ciljni raspored kanala</string>
@@ -4192,7 +4190,7 @@
     <string name="subtitle_shadow_sub">Sjena iza teksta, može i uz obrub. Ne prikazuje se uz boju pozadine.</string>
     <string name="subtitle_shadow_opacity">Neprozirnost sjene</string>
     <string name="subtitle_shadow_size_sub">2 je sjena koju AsafNuvio oduvijek koristi</string>
-    <string name="subtitle_font_group_arc">Arcovi fontovi</string>
+    <string name="subtitle_font_group_arc">AsafNuvio-ovi fontovi</string>
     <string name="subtitle_font_group_yours">Tvoji fontovi</string>
     <string name="subtitle_font_hold_to_remove">Drži OK za uklanjanje</string>
     <string name="subtitle_font_import_short">Dodaj .ttf ili .otf font</string>
@@ -4683,7 +4681,7 @@
     <string name="report_status_gone">Izbrisano nakon 90 dana</string>
     <string name="report_steps_sent_on">%1$s, poslano %2$s</string>
     <string name="report_steps_update">Imaš %1$s. Ispravak stiže s ažuriranjem.</string>
-    <string name="report_steps_outside">Uzrok je izvan Arca: izvor, dodatak, debrid ili medijski poslužitelj ili sam uređaj. Najbolji sljedeći korak je drugi izvor ili pomoć samog dodatka ili usluge.</string>
+    <string name="report_steps_outside">Uzrok je izvan AsafNuvio-a: izvor, dodatak, debrid ili medijski poslužitelj ili sam uređaj. Najbolji sljedeći korak je drugi izvor ili pomoć samog dodatka ili usluge.</string>
     <string name="report_steps_gone">Prijave se brišu 90 dana nakon primitka, pa se ova više ne može provjeriti.</string>
     <string name="report_steps_not_followed">Ova prijava poslana je prije nego što je AsafNuvio mogao pratiti prijave, pa se njezin status ovdje ne prikazuje.</string>
     <string name="report_ready_follow">AsafNuvio jednom dnevno provjerava je li tvoja prijava pročitana ili riješena i prikazuje to u Moje prijave.</string>

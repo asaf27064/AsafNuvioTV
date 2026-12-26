@@ -1279,7 +1279,7 @@
     <string name="licenses_attributions_mdblist_body">„AsafNuvio TV“ naudoja „MDBList“ įvertinimams, žiūrėjimo istorijai ir atkūrimui sekti. „AsafNuvio TV“ nėra susijusi su „MDBList“ ar jos patvirtinta.</string>
     <string name="licenses_attributions_introdb_title">IntroDB</string>
     <string name="licenses_attributions_introdb_body">„AsafNuvio TV“ naudoja „IntroDB“ API bendruomenės pateiktoms pradžios, santraukos, titrų ir peržiūros laiko žymoms, naudojamoms praleidimo valdikliuose. „AsafNuvio TV“ nėra susijusi su „IntroDB“ ar jos patvirtinta.</string>
-    <string name="licenses_attributions_imdb_title">IMDb Non-Commercial Datasets</string>
+    <string name="licenses_attributions_imdb_title">IMDb nekomerciniai duomenų rinkiniai</string>
     <string name="licenses_attributions_imdb_body">„AsafNuvio TV“ naudoja IMDb nekomercinius duomenų rinkinius, įskaitant title.ratings.tsv.gz, IMDb įvertinimams ir balsų skaičiui. Informaciją suteikė IMDb (https://www.imdb.com). Naudojama gavus leidimą. Pagal IMDb sąlygas duomenys skirti asmeniniam ir nekomerciniam naudojimui.</string>
     <string name="licenses_attributions_exoplayer_title">AndroidX Media3 ExoPlayer 1.8.0</string>
     <string name="licenses_attributions_exoplayer_body">Naudojamas kaip „Android“ atkūrimo variklis. Licencijuotas pagal „Apache License“, 2.0 versiją.</string>
@@ -3019,12 +3019,10 @@
     <string name="supporters_error_load">Nepavyko įkelti rėmėjų.</string>
     <string name="contributors_error_load">Nepavyko įkelti prisidėjusiųjų.</string>
     <string name="sponsors_error_load">Nepavyko įkelti paramos teikėjų.</string>
-    <string name="contributors_error_api_not_configured">Prisidėjusiųjų API nesukonfigūruota.</string>
     <string name="contributors_error_api_http">Prisidėjusiųjų API klaida: %1$d</string>
     <string name="supporters_error_api_http">Aukų API klaida: %1$d</string>
     <string name="sponsors_error_api_http">Paramos teikėjų API klaida: %1$d</string>
     <string name="contributor_role_translator">Vertėjas</string>
-    <string name="contributor_role_maintainer">Prižiūrėtojas</string>
     <string name="network_error_empty_response_body">Tuščias atsakymo turinys</string>
     <string name="network_error_unknown">Įvyko nežinoma klaida</string>
     <string name="network_fast_error_script_path_missing">fast.com: scenarijaus kelias nerastas</string>
@@ -3407,7 +3405,7 @@
     <string name="audio_surround_mode_manual">Rankinis</string>
     <string name="audio_surround_mode_manual_desc">Kiekvienam formatui pasirinkite, ar jūsų garso sistema gali jį dekoduoti. Naudokite, kai automatinė ataskaita klaidinga.</string>
     <string name="audio_surround_tv_arc_soundbar">Garsas eina per televizorių į garso juostą (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Formatus, kurių garso juosta nepriima, siunčia kaip Dolby Digital 5.1, o kitą dekoduotą garsą kaip stereo. Dolby Digital ir Dolby Digital Plus perduodami tiesiogiai, nepakeisti.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">Palikite išjungta, jei garso juosta naudoja eARC. Formatus, kurių garso juosta nepriima, siunčia kaip Dolby Digital 5.1, o kitą dekoduotą garsą kaip stereo. Dolby Digital ir Dolby Digital Plus perduodami tiesiogiai, nepakeisti.</string>
     <string name="audio_surround_allow_ac3">Imtuvas palaiko Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">Išjungus AC-3 dekoduojamas į PCM programoje. Išjunkite tik jei imtuvas ar televizorius negali dekoduoti AC-3.</string>
     <string name="audio_surround_allow_eac3">Imtuvas palaiko Dolby Digital Plus (E-AC-3)</string>
@@ -3417,7 +3415,7 @@
     <string name="audio_surround_allow_dts">Imtuvas palaiko DTS</string>
     <string name="audio_surround_allow_dts_sub">Išjungus DTS dekoduojamas į PCM. Išjunkite, jei imtuvas ar televizorius negali dekoduoti DTS - kai kurie televizoriai nebeturi licencijos.</string>
     <string name="audio_surround_allow_dtshd">Imtuvas palaiko DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">Apima DTS-HD MA, HRA ir DTS:X. Išjungus dekoduojama į PCM ir prarandamas DTS:X. Išjunkite, jei imtuvas palaiko DTS, bet ne DTS-HD.</string>
+    <string name="audio_surround_allow_dtshd_sub">Apima DTS-HD MA, HRA ir DTS:X. Išjungus siunčiamas paprastas DTS, jei įmanoma, kitaip PCM, ir prarandamas DTS:X. Išjunkite, jei imtuvas palaiko DTS, bet ne DTS-HD.</string>
     <string name="audio_surround_transcode_denied">Atmestus formatus perkoduoti į AC-3</string>
     <string name="audio_surround_transcode_denied_sub">Aukščiau išjungtus formatus perkoduoja į Dolby Digital 5.1, o ne į PCM. Imtuvams, palaikantiems tik 2 kanalų PCM; palikite išjungtą, jei jūsiškis priima daugiakanalį PCM.</string>
     <string name="audio_surround_channel_target">Dekodavimo kanalų tikslas</string>
@@ -3635,7 +3633,7 @@
     <string name="playback_buffer_back_fitted">Laikoma nustatymo „Tikslinis buferio dydis“ ribose. Esant %1$d MB, programa laiko iki maždaug %2$d s (%3$d MB esant 80 Mbit/s), kad į priekį liktų bent 5 s.</string>
     <string name="playback_buffer_back_fitted_none">Laikoma nustatymo „Tikslinis buferio dydis“ ribose. Esant %1$d MB, jam vietos nėra, todėl programa vietoj to laiko 5 s į priekį.</string>
     <string name="playback_buffer_managed_desc">Nustato buferį pagal laisvą atmintį atkūrimo pradžioje ir jį sumažina, kai įrenginiui trūksta atminties. Išjunkite, jei norite patys nustatyti „Tikslinis buferio dydis“: programa tada išlaiko jūsų dydį, kai trūksta atminties, o jei įrenginiui atminties tikrai pritrūksta, Android gali uždaryti grotuvą. Mažuose įrenginiuose didesnis dydis gali sukelti atkūrimo trūkčiojimą.</string>
-    <string name="playback_buffer_target_size_sub">Atmintis, naudojama vaizdo įrašui buferizuoti iš anksto. Riba priklauso nuo bendros šio įrenginio atminties. Įjungus „Managed memory budget“, programa dydį nustato pagal laisvą atmintį atkūrimo pradžioje ir sumažina buferį, kai įrenginiui trūksta atminties.</string>
+    <string name="playback_buffer_target_size_sub">Atmintis, naudojama vaizdo įrašui buferizuoti iš anksto. Riba priklauso nuo bendros šio įrenginio atminties. Įjungus „Valdomas atminties limitas“, programa dydį nustato pagal laisvą atmintį atkūrimo pradžioje ir sumažina buferį, kai įrenginiui trūksta atminties.</string>
     <string name="playback_buffer_target_stutter_warning">Šis įrenginys turi %1$s atminties. Virš %2$d MB atkūrimas gali trūkčioti.</string>
     <string name="playback_buffer_allow_large_desc">Leidžia nustatymą „Tikslinis buferio dydis“ padidinti iki 2 GB. Tik įrenginiams su 4 GB ar daugiau atminties; mažesniuose dideli dydžiai sukelia trūkčiojimą arba programos lūžimą.</string>
     <string name="playback_net_auto_speedup">Automatinis spartinimas</string>
@@ -4006,7 +4004,7 @@
     <string name="seek_thumbnails_time_left_minutes">Liko apie %1$d min %2$d s</string>
     <string name="seek_thumbnails_count">%1$d iš %2$d</string>
     <string name="seek_thumbnails_start_now">Pradėti žiūrėti dabar</string>
-    <string name="seek_thumbnails_settings_hint">Įjunkite arba išjunkite: Nustatymai › Atkūrimas › Player Interface</string>
+    <string name="seek_thumbnails_settings_hint">Įjunkite arba išjunkite: Nustatymai › Atkūrimas › Grotuvo sąsaja</string>
     <string name="seek_thumbnails_progress_chip">Miniatiūros %1$d%%</string>
     <string name="party_title">Žiūrėjimas kartu</string>
     <string name="party_settings_subtitle">Žiūrėkite tą patį tuo pačiu metu su žmonėmis kituose namuose</string>
