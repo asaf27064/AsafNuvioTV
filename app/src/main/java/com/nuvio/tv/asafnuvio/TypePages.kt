@@ -37,6 +37,7 @@ object TypePages {
     private const val PAGE_PREFIX = "asafnuvio.page."
     private const val ONLY = "~asafnuvio.only."
     private const val TOP_ROWS = 8
+    private const val PICKS_PLACE = 1
 
     fun isPage(route: String) = route == MOVIES_ROUTE || route == SERIES_ROUTE
 
@@ -92,6 +93,12 @@ object TypePages {
     }
 
     fun tiles(shown: List<Collection>, kind: Kind): List<Collection> = shown.mapNotNull { only(it, kind) }
+
+    /** "Picked for you" (Asaf, 2026-12-26) is the page's second row, wherever it stands in [rows]. */
+    fun <T> withPicksSecond(rows: List<T>, isPicks: (T) -> Boolean): List<T> {
+        val (picks, others) = rows.partition(isPicks)
+        return if (picks.isEmpty()) rows else others.take(PICKS_PLACE) + picks + others.drop(PICKS_PLACE)
+    }
 
     /** Rows are told apart by add-on, type and catalog; the same catalog twice would be one key twice. */
     private fun rowId(source: CollectionSource): Any =

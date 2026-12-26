@@ -134,6 +134,23 @@ class ScoutCatalogProviderTest {
     }
 
     @Test
+    fun `the Movies and Series pages get the picks of their own type`() {
+        val p = provider()
+        val movies = p.pageRowFor(true, fullPool, ScoutProfile())!!.catalogs.single().id
+        val series = p.pageRowFor(false, fullPool, ScoutProfile())!!.catalogs.single().id
+        assertEquals(listOf("tmdb:1"), p.row(movies).items.map { it.id })
+        assertEquals(listOf("tmdb:2"), p.row(series).items.map { it.id })
+        assertFalse(movies in p.catalogIds(ScoutProfile()) || series in p.catalogIds(ScoutProfile()))
+    }
+
+    @Test
+    fun `a page has no picks row when it is off or there is nothing of its type`() {
+        assertNull(provider().pageRowFor(true, fullPool, ScoutProfile(settings = ScoutSettings(pickedRow = false))))
+        assertNull(provider().pageRowFor(false, fullPool.copy(picked = listOf(pick(1))), ScoutProfile()))
+        assertNull(provider().pageRowFor(true, null, ScoutProfile()))
+    }
+
+    @Test
     fun `switches take rows away and none leaves no addon`() {
         val off = ScoutSettings(pickedRow = false, becauseRow = false, gemsRow = false)
         assertTrue(provider().addonsFor(fullPool, ScoutProfile(settings = off)).isEmpty())
