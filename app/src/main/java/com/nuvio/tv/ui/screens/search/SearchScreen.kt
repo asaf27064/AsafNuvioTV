@@ -1393,6 +1393,8 @@ private fun SearchInputField(
     var isDiscoverButtonFocused by remember { mutableStateOf(false) }
     var isVoiceButtonFocused by remember { mutableStateOf(false) }
     val isRtl = isRtlLayout()
+    val menuAbove = com.nuvio.tv.ui.v2.navigation.LocalV2TopChrome.current
+    val fieldFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1610,6 +1612,18 @@ private fun SearchInputField(
                                 if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
                                     keyboardController?.hide()
                                     onMoveToResults()
+                                }
+                                return@onPreviewKeyEvent true
+                            }
+                        }
+
+                        // AsafNuvio: a text field keeps Up for its cursor, so the menu along the top could
+                        // not be reached from here.
+                        KeyEvent.KEYCODE_DPAD_UP -> {
+                            if (menuAbove) {
+                                if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
+                                    keyboardController?.hide()
+                                    fieldFocusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)
                                 }
                                 return@onPreviewKeyEvent true
                             }

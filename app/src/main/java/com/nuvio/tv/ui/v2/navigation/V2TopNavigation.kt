@@ -123,7 +123,14 @@ fun V2TopNavigation(
                 Modifier.align(Alignment.TopCenter).padding(horizontal = 36.dp, vertical = 10.dp).fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
-                    .onFocusChanged { navFocused = it.hasFocus }.focusGroup(),
+                    .onFocusChanged { navFocused = it.hasFocus }
+                    // AsafNuvio: Up from a page lands on that page's own button. The redirect on the
+                    // content above is overridden by its focusRestorer, so the nearest button won.
+                    .focusProperties {
+                        this.onEnter = {
+                            if (requestedFocusDirection == FocusDirection.Up) entryFocus.requestFocus()
+                        }
+                    }.focusGroup(),
                     verticalAlignment = Alignment.CenterVertically) {
                     com.nuvio.tv.ui.v2.components.V2Wordmark(modifier = Modifier.width(116.dp).height(30.dp))
                     LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(4.dp),
