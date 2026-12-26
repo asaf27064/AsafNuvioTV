@@ -1,17 +1,26 @@
 package com.nuvio.tv.ui.components
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.tv.asafnuvio.telegram.TdClient
 import com.nuvio.tv.asafnuvio.telegram.TelegramStreams
+import com.nuvio.tv.R
 import com.nuvio.tv.core.build.AppFeaturePolicy
+import com.nuvio.tv.core.profile.ProfileManager
+import com.nuvio.tv.core.ratinglimit.RatingLimitGate
 import com.nuvio.tv.core.streams.PlaybackAvailability
 import com.nuvio.tv.core.usenet.UsenetSourceSettings
 import com.nuvio.tv.data.local.PluginDataStore
@@ -31,6 +40,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 internal val LocalPlaybackAvailability = compositionLocalOf { PlaybackAvailability() }
@@ -43,6 +54,8 @@ internal class PlaybackAvailabilityViewModel(
     usenetSettings: UsenetSourceSettings,
     serverRepository: ServerRepository,
     serverStreams: ServerStreams,
+    private val profileManager: ProfileManager,
+    private val ratingLimits: RatingLimitGate,
     builtInUsenet: Boolean,
     /** AsafNuvio TV: signed in to Telegram on this device, which is searched on play (TelegramStreams), as on the phone. */
     telegramSignedIn: Flow<Boolean> = flowOf(false)
@@ -54,10 +67,12 @@ internal class PlaybackAvailabilityViewModel(
         usenetSettings: UsenetSourceSettings,
         serverRepository: ServerRepository,
         serverStreams: ServerStreams,
+        profileManager: ProfileManager,
+        ratingLimits: RatingLimitGate,
         @ApplicationContext context: Context
     ) : this(
         addonRepository, pluginDataStore, metaRepository, usenetSettings, serverRepository, serverStreams,
-        com.nuvio.tv.core.usenet.BuiltInUsenet.available,
+        profileManager, ratingLimits, com.nuvio.tv.core.usenet.BuiltInUsenet.available,
         TdClient.auth.map { TdClient.available() && TdClient.hasSession(context) }.distinctUntilChanged().flowOn(Dispatchers.IO)
     )
 
@@ -88,13 +103,16 @@ internal class PlaybackAvailabilityViewModel(
         enabledScrapers,
         serverRepository.uiState,
         usenetReady,
-        telegramSignedIn
-    ) { addons, scrapers, _, usenet, telegram ->
+        combine(addonRepository.savedAddonCount(), telegramSignedIn, ::Pair)
+    ) { addons, scrapers, servers, usenet, (savedAddons, telegram) ->
         PlaybackAvailability(
             addons,
             scrapers,
             isLoaded = true,
             usenetReady = usenet,
+            // AsafNuvio TV: Telegram is a source too.
+            hasServers = servers.enabledConnections.isNotEmpty() || telegram,
+            savedAddonCount = savedAddons,
             cachedMeta = metaRepository::getCachedMeta,
             // AsafNuvio TV: a title only Telegram can bring (no IMDb id, say) had its Play button off (a viewer, 2026-12-23).
             serverStreams = { type, videoId ->
@@ -102,13 +120,40 @@ internal class PlaybackAvailabilityViewModel(
             }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlaybackAvailability())
+
+    suspend fun sourceHelp(): SourceHelp = withContext(Dispatchers.IO) {
+        SourceHelp.of(profileManager.activeProfile, ratingLimits.activeLimit() != null)
+    }
 }
 
+/** Tells the viewer why a title can't play: with no source at all, where to add one. */
+internal val LocalPlaybackUnavailable = staticCompositionLocalOf<() -> Unit> { {} }
+
 @Composable
-internal fun PlaybackAvailabilityProvider(content: @Composable () -> Unit) {
+internal fun PlaybackAvailabilityProvider(
+    onOpenAddons: () -> Unit,
+    onOpenServers: () -> Unit,
+    content: @Composable () -> Unit
+) {
     val viewModel: PlaybackAvailabilityViewModel = hiltViewModel()
     val availability by viewModel.availability.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalPlaybackAvailability provides availability, content = content)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val asking = remember { mutableStateOf<SourceHelp?>(null) }
+    val unavailable = remember(context, scope) {
+        {
+            if (viewModel.availability.value.hasNoSource) {
+                scope.launch { asking.value = viewModel.sourceHelp() }
+                Unit
+            } else ArcNotice.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
+        }
+    }
+    CompositionLocalProvider(
+        LocalPlaybackAvailability provides availability,
+        LocalPlaybackUnavailable provides unavailable,
+        content = content
+    )
+    NoSourceHost(asking, onOpenAddons, onOpenServers)
 }
 
 internal fun PlaybackAvailability.canStream(item: ContinueWatchingItem): Boolean = when (item) {

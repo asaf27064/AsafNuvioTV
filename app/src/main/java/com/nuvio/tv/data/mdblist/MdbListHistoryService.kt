@@ -16,6 +16,22 @@ class MdbListHistoryService @Inject constructor(
     suspend fun add(scope: MdbListAuthScope, items: Collection<TrackingHistoryItem>): TrackingMutationResult =
         change(scope, items.toList(), remove = false)
 
+    suspend fun addMissing(scope: MdbListAuthScope, items: Collection<TrackingHistoryItem>): TrackingMutationResult {
+        if (items.size < 2) return add(scope, items)
+        sync.refresh(TrackingRefreshIntent.AUTOMATIC)
+        val snapshot = sync.ensureLoaded() ?: return add(scope, items)
+        val projection = sync.currentProjection().takeIf { it !== MdbListProgressProjection.Empty }
+        val index = projection?.mediaIndex ?: MdbListMediaIndex(snapshot)
+        val targets = items.map { item -> item to snapshot.mutationTarget(item.media, projection, index) }
+        val ids = targets.mapNotNull { (_, target) -> target?.media?.ids }.distinct()
+        val watched = snapshot.watched.filter { record -> ids.any { it.matches(record.media.ids) } }
+        val missing = targets.filterNot { (_, target) ->
+            target != null && watched.any(target::matches) && snapshot.playback.none(target::covers)
+        }.map { (item, _) -> item }
+        if (missing.isEmpty()) return TrackingMutationResult(0)
+        return add(scope, missing)
+    }
+
     suspend fun remove(scope: MdbListAuthScope, items: Collection<TrackingMediaReference>): TrackingMutationResult =
         change(scope, items.map { TrackingHistoryItem(it) }, remove = true)
 

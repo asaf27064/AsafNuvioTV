@@ -58,7 +58,7 @@
     <string name="backup_pin_wrong">Taj PIN ne odgovara ovoj kopiji.</string>
     <string name="backup_pin_checking">Provjera…</string>
     <string name="backup_error_save">Kopiju nije moguće spremiti. Provjeri ima li uređaj slobodnog prostora.</string>
-    <string name="backup_error_read">Ta datoteka nije AsafNuvio kopija ili je iz novije verzije Arca.</string>
+    <string name="backup_error_read">Ta datoteka nije AsafNuvio kopija ili je iz novije verzije AsafNuvio-a.</string>
     <string name="backup_error_restore">Kopiju nije moguće vratiti.</string>
     <string name="backup_restore_partial">Neke stavke nije moguće vratiti. Provjeri postavke i prijave prije nego što resetiraš stari uređaj.</string>
     <string name="backup_restored_reopen">Sigurnosna kopija je vraćena. Zatvori AsafNuvio i ponovno ga otvori za dovršetak.</string>

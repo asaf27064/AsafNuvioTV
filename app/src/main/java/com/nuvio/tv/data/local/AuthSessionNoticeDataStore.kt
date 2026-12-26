@@ -25,10 +25,11 @@ internal fun isKeptDataOfAnotherAccount(keptOwner: String?, userId: String): Boo
 enum class StartupAuthNotice {
     NUVIO,
     TRAKT,
-    TRAKT_RESTORED;
+    TRAKT_RESTORED,
+    TRAKT_APP_CHANGED;
 
-    /** How long Home shows the notice; the restore one asks the viewer to do something, so it stays longer. */
-    val shownForMs: Long get() = if (this == TRAKT_RESTORED) 8_000L else 3_200L
+    /** How long Home shows the notice; the ones that ask the viewer to do something stay longer. */
+    val shownForMs: Long get() = if (this == TRAKT_RESTORED || this == TRAKT_APP_CHANGED) 8_000L else 3_200L
 }
 
 @Singleton
@@ -45,12 +46,14 @@ class AuthSessionNoticeDataStore @Inject constructor(
     private val traktExplicitLogoutKey = booleanPreferencesKey("trakt_explicit_logout")
     private val pendingTraktNoticeKey = booleanPreferencesKey("pending_trakt_notice")
     private val pendingTraktRestoredNoticeKey = booleanPreferencesKey("pending_trakt_restored_notice")
+    private val pendingTraktAppNoticeKey = booleanPreferencesKey("pending_trakt_app_notice")
 
     val pendingNotice: Flow<StartupAuthNotice?> = context.authSessionNoticeDataStore.data.map { preferences ->
         when {
             preferences[pendingNuvioNoticeKey] == true -> StartupAuthNotice.NUVIO
             preferences[pendingTraktNoticeKey] == true -> StartupAuthNotice.TRAKT
             preferences[pendingTraktRestoredNoticeKey] == true -> StartupAuthNotice.TRAKT_RESTORED
+            preferences[pendingTraktAppNoticeKey] == true -> StartupAuthNotice.TRAKT_APP_CHANGED
             else -> null
         }
     }
@@ -76,6 +79,11 @@ class AuthSessionNoticeDataStore @Inject constructor(
     /** The account signed in on this box, while no sign-out has happened since. */
     suspend fun signedInUser(): String? = context.authSessionNoticeDataStore.data.first().let { preferences ->
         preferences[lastNuvioUserKey]?.takeIf { preferences[hadNuvioAuthKey] == true }
+    }
+
+    /** The account whose data is on this box, also after a sign-out that kept it. */
+    suspend fun dataOwner(): String? = context.authSessionNoticeDataStore.data.first().let { preferences ->
+        preferences[keptDataUserKey] ?: preferences[lastNuvioUserKey]
     }
 
     /** True when the data kept on the box belongs to someone other than [userId]. */
@@ -145,6 +153,14 @@ class AuthSessionNoticeDataStore @Inject constructor(
         }
     }
 
+    /** Trakt no longer accepts the app a sign-in was made with. */
+    suspend fun markTraktAppChanged() {
+        context.authSessionNoticeDataStore.edit { preferences ->
+            preferences[pendingTraktAppNoticeKey] = true
+            preferences[pendingTraktNoticeKey] = false
+        }
+    }
+
     /** A backup from another box was restored without its Trakt sign-in. */
     suspend fun markTraktLeftOutOnRestore() {
         context.authSessionNoticeDataStore.edit { preferences ->
@@ -158,6 +174,7 @@ class AuthSessionNoticeDataStore @Inject constructor(
                 StartupAuthNotice.NUVIO -> preferences[pendingNuvioNoticeKey] = false
                 StartupAuthNotice.TRAKT -> preferences[pendingTraktNoticeKey] = false
                 StartupAuthNotice.TRAKT_RESTORED -> preferences[pendingTraktRestoredNoticeKey] = false
+                StartupAuthNotice.TRAKT_APP_CHANGED -> preferences[pendingTraktAppNoticeKey] = false
             }
         }
     }

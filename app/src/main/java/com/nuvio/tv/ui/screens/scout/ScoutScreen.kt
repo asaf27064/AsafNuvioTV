@@ -107,10 +107,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
+import com.nuvio.tv.ui.light.Button
+import com.nuvio.tv.ui.light.ButtonDefaults
+import com.nuvio.tv.ui.light.Card
+import com.nuvio.tv.ui.light.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -439,8 +439,8 @@ fun ScoutScreen(
                     state.askBusy -> Text(stringResource(R.string.scout_question_thinking, stringResource(R.string.scout_title)), style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary)
                     state.askFailure != null -> Text(stringResource(failureText(state.askFailure!!)), style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary)
                     state.nothing -> Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)) {
-                        Text(stringResource(R.string.scout_nothing_fits), style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary)
-                        Text(stringResource(R.string.scout_nothing_fits_sub), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+                        Text(stringResource(if (state.unreachable) R.string.scout_tmdb_unreachable else R.string.scout_nothing_fits), style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary)
+                        Text(stringResource(if (state.unreachable) R.string.scout_tmdb_unreachable_sub else R.string.scout_nothing_fits_sub), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
                     }
                     else -> state.hero?.let { hero ->
                         ScoutHeroBlock(

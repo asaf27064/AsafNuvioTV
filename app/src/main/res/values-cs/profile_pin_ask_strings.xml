@@ -3,7 +3,7 @@
     <string name="profile_pin_ask_label">Žádat PIN: %1$s</string>
     <string name="profile_pin_ask_every">Pokaždé</string>
     <string name="profile_pin_ask_every_sub">Otevření tohoto profilu vždy žádá PIN.</string>
-    <string name="profile_pin_ask_not_start">Ne při spuštění Arcu</string>
+    <string name="profile_pin_ask_not_start">Ne při spuštění AsafNuvio-u</string>
     <string name="profile_pin_ask_not_start_sub">Se zapnutým Pamatovat si poslední profil otevře AsafNuvio rovnou %1$s. Výběr profilu %1$s ze seznamu stále žádá PIN.</string>
     <string name="profile_pin_ask_limits">Jen pro dětské limity</string>
     <string name="profile_pin_ask_limits_sub">%1$s se otevře bez PINu. Stále se žádá pro přehrání nad limitem dětského profilu a pro změnu limitu.</string>

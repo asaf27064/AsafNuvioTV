@@ -491,11 +491,12 @@ internal fun PlayerRuntimeController.initializePlayer(
                     playbackIssueReportError = null
                 )
             }
+            val heldForOutput = pauseIntent.heldForOutput
             resetLoadingOverlayForNewStream()
             _uiState.update { it.copy(canPlayWithoutAudio = false) }
             armPreparingLimit(initializationGeneration)
             if (startPaused) {
-                userPausedManually = true
+                if (heldForOutput) pauseIntent.holdForOutput() else userPausedManually = true
                 shouldEnforceAutoplayOnFirstReady = false
             }
             if (AudioInitPcmRule.startsAsPcm(url, iecDecodeStreamUrls, pcmFallbackStreamUrls)) {
@@ -559,6 +560,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             // PCM/passthrough policy in place (Media3 1.8.0 BT semantics; do not rebuild).
             rearmOutputChecksForNewPlayer()
             registerAudioDelayRouteCallback()
+            registerMpvOutputGoneReceiver()
             currentAudioOutputRoute = audioServiceRead { AudioOutputRouteDetector.detect(context) }
             restoreIecPlainWriterForRoute()
             tunnelingBlockedByUsbAudio = playerSettings.effectiveTunnelingEnabled &&
@@ -1468,13 +1470,18 @@ internal fun PlayerRuntimeController.initializePlayer(
                 bluetoothOutput = isBluetoothAudioOutput,
                 pcmTried = hasTriedAudioPcmFallback
             )
-            // Auto: DTS-HD goes as its core where the output lists DTS but not DTS-HD. Manual: where DTS is ticked and
-            // DTS-HD is not; otherwise Manual keeps the viewer's own DTS-HD choice.
+            // Auto: DTS-HD goes as its core where the output lists DTS but not DTS-HD, or the TV soundbar switch is on.
+            // Manual: where DTS is ticked and DTS-HD is not; otherwise Manual keeps the viewer's own DTS-HD choice.
             val manualSurround =
                 playerSettings.surroundFormatMode == com.nuvio.tv.data.local.SurroundFormatMode.MANUAL
             val dtsHdCoreOnDtsOutput = !manualSurround
-            val dtsHdCoreByChoice = manualSurround && playerSettings.allowDtsPassthrough &&
-                !playerSettings.allowDtshdPassthrough
+            val dtsHdCoreByChoice = com.nuvio.tv.core.player.SurroundFormatResolver.dtsHdAsCoreByChoice(
+                manualMode = manualSurround,
+                allowDts = playerSettings.allowDtsPassthrough,
+                allowDtsHd = playerSettings.allowDtshdPassthrough,
+                tvArcSoundbar = playerSettings.surroundTvArcSoundbar,
+                softwareDecodersAvailable = playerSettings.decoderPriority != 0
+            )
             val dtsHdTvPassthroughActive = playerSettings.dtsHdTvPassthrough &&
                 !isBluetoothAudioOutput &&
                 TvArcAudioOutput.isActive(context)
@@ -1667,9 +1674,17 @@ internal fun PlayerRuntimeController.initializePlayer(
                 forceSoftwareAv1 = am9SystemProperty("debug.nuvio.sw_av1") == "1",
                 mapDv7ToHevc = mapDv7ToHevcEnabled,
                 isInBackgroundProvider = { isInBackground },
-                onPlaybackSpeedAwareAudioSinkCreated = {
-                    playbackSpeedAwareAudioSink = it
+                onPlaybackSpeedAwareAudioSinkCreated = { sink ->
+                    playbackSpeedAwareAudioSink = sink
                     audioSinkStreamUrl = currentStreamUrl
+                    sink.onConfigured = {
+                        Handler(Looper.getMainLooper()).post {
+                            if (playbackSpeedAwareAudioSink === sink) {
+                                refreshAudioDelayFormatClass("sound format change")
+                                updateAudioControlAvailability()
+                            }
+                        }
+                    }
                 },
                 onAudioDiagnosticEvent = { line ->
                     queuePlaybackRawEventLine(line)
@@ -3181,6 +3196,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                 currentExoAnalyticsListener = null
                 audioSinkStuckDetector.reset()
                 val exoAnalyticsListenerForStream = object : AnalyticsListener {
+                    private var askedToPlay = this@apply.playWhenReady
+
                     override fun onAudioTrackInitialized(
                         eventTime: AnalyticsListener.EventTime,
                         audioTrackConfig: androidx.media3.exoplayer.audio.AudioSink.AudioTrackConfig
@@ -3330,6 +3347,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                         playWhenReady: Boolean,
                         reason: Int
                     ) {
+                        val wasPlaying = askedToPlay
+                        askedToPlay = playWhenReady
                         val exit = teardownTiming
                         if (exit != null) {
                             exit.measure("pauseanalytics") {
@@ -3340,6 +3359,9 @@ internal fun PlayerRuntimeController.initializePlayer(
                         }
                         if (_exoPlayer === this@apply) {
                             pauseIntent.onPlayWhenReady(playWhenReady)
+                            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
+                                onSoundOutputGone(wasPlaying)
+                            }
                             PlaybackConnectionEvents.refusals.onPlayWhenReady(playWhenReady, SystemClock.elapsedRealtime())
                         }
                     }
@@ -4059,7 +4081,7 @@ private class SubtitleOffsetRenderersFactory(
         for (vc1RestampRenderer in vc1RestampTmp) {
             if (vc1RestampRenderer::class.java == MediaCodecVideoRenderer::class.java) {
                 val vc1RestampBuilder = MediaCodecVideoRenderer.Builder(context)
-                    .setCodecAdapterFactory(getCodecAdapterFactory())
+                    .setCodecAdapterFactory(OmxDvPrimingAdapter.factory(getCodecAdapterFactory()))
                     .setMediaCodecSelector(mediaCodecSelector)
                     .setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
                     .setEnableDecoderFallback(enableDecoderFallback)
@@ -4206,6 +4228,9 @@ private class SubtitleOffsetRenderersFactory(
                 am9SystemProperty("debug.nuvio.iec.dolby"),
                 smallBox,
                 deniedTranscodeMimes.isNotEmpty()
+            ),
+            dolbyHoldSilence = holdFill && com.nuvio.tv.ui.screens.player.iec.dolbyHoldSilenceEnabled(
+                am9SystemProperty("debug.nuvio.iec.dolby_hold")
             ),
             prerollMs = com.nuvio.tv.ui.screens.player.iec.iecPrerollMs(am9SystemProperty("debug.nuvio.iec.preroll")),
             decodedOnly = initialForcePcm

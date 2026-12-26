@@ -69,7 +69,7 @@ fun NuvioDialog(
     solidWithoutBlur: Boolean = true,
     /** Another pop-up is open on top of this one: show this one soft until it closes. */
     covered: Boolean = false,
-    /** AsafNuvio: a plain choice list; the idle screensaver may run while it is open (see ScreensaverDialogEffect). */
+    /** AsafNuvio: a plain choice list; the idle screensaver may run while it is open (see AmbientDialogEffect). */
     allowScreensaver: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -93,8 +93,7 @@ fun NuvioDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = usePlatformDefaultWidth && !v2)
     ) {
-        AmbientDialogEffect(onDismiss)
-        com.nuvio.tv.ui.screens.ambient.ScreensaverDialogEffect(engage = allowScreensaver)
+        AmbientDialogEffect(onDismiss, dims = allowScreensaver)
         if (pageCover != null) androidx.compose.runtime.LaunchedEffect(Unit) {
             androidx.compose.runtime.withFrameNanos { }
             pageCover.pageStill.panelShown()

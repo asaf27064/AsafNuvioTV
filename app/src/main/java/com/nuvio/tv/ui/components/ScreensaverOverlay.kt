@@ -1,8 +1,10 @@
 package com.nuvio.tv.ui.components
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +32,9 @@ import kotlin.random.Random
 /** Drawn above every sibling in the root Surface, including the pre-navigation gate screens. */
 private const val SCREENSAVER_OVERLAY_Z_INDEX = 100f
 
+internal const val DIM_IN_MS = 1400L
+internal const val DIM_OUT_MS = 250L
+
 /**
  * OLED idle dimmer: a plain black scrim faded in over whatever is on screen.
  *
@@ -49,17 +54,18 @@ fun ScreensaverOverlay(
     modifier: Modifier = Modifier,
     showClock: Boolean = false
 ) {
-    val dimAlpha by animateFloatAsState(
+    val dimAlpha = animateFloatAsState(
         targetValue = if (visible) dimPercent.coerceIn(0, 100) / 100f else 0f,
-        animationSpec = tween(durationMillis = if (visible) 1400 else 250),
+        animationSpec = tween(durationMillis = (if (visible) DIM_IN_MS else DIM_OUT_MS).toInt()),
         label = "screensaverDimAlpha"
     )
-    if (dimAlpha > 0.001f) {
+    val dims by remember { derivedStateOf { dimAlpha.value > 0.001f } }
+    if (dims) {
         BoxWithConstraints(
             modifier = modifier
                 .fillMaxSize()
                 .zIndex(SCREENSAVER_OVERLAY_Z_INDEX)
-                .background(Color.Black.copy(alpha = dimAlpha))
+                .drawBehind { drawRect(Color.Black, alpha = dimAlpha.value) }
         ) {
             if (showClock && visible) {
                 var now by remember { mutableStateOf(Date()) }
@@ -81,7 +87,7 @@ fun ScreensaverOverlay(
                     text = text,
                     modifier = Modifier
                         .offset(x = x, y = y)
-                        .alpha(dimAlpha),
+                        .graphicsLayer { alpha = dimAlpha.value },
                     style = TextStyle(
                         color = Color(0xFF8A8A8A),
                         fontSize = 40.sp,

@@ -75,7 +75,7 @@
     <string name="scout_web_testing">Đã lưu. Đang kiểm tra khóa…</string>
     <string name="scout_web_error_invalid">Hãy kiểm tra khóa rồi thử lại.</string>
     <string name="scout_web_error_connection">Mất kết nối với thiết bị. Hãy quét lại mã.</string>
-    <string name="scout_web_steps_openrouter">1. Mở openrouter.ai/settings/keys và đăng nhập.\n2. Nạp thêm tín dụng trong Credits.\n3. Chọn Create API Key, sao chép rồi dán vào đây.\nArc chọn AI đã được kiểm chứng cho từng việc và chỉ dùng nhà cung cấp không lưu dữ liệu. Dịch phụ đề một bộ phim tốn khoảng %1$s.</string>
+    <string name="scout_web_steps_openrouter">1. Mở openrouter.ai/settings/keys và đăng nhập.\n2. Nạp thêm tín dụng trong Credits.\n3. Chọn Create API Key, sao chép rồi dán vào đây.\nAsafNuvio chọn AI đã được kiểm chứng cho từng việc và chỉ dùng nhà cung cấp không lưu dữ liệu. Dịch phụ đề một bộ phim tốn khoảng %1$s.</string>
     <string name="scout_web_steps_gemini">1. Mở aistudio.google.com/apikey và đăng nhập bằng Google.\n2. Chọn Create API key và sao chép khóa.\n3. Dán vào đây.\nGói miễn phí: đôi khi có thể bận, Google có thể dùng câu hỏi của bạn để cải thiện sản phẩm, và gói này không có ở EEA, Vương quốc Anh hay Thụy Sĩ, nơi cần khóa trả phí.</string>
     <string name="scout_web_steps_groq">1. Mở console.groq.com/keys và đăng nhập.\n2. Chọn Create API Key và sao chép khóa.\n3. Dán vào đây.\nGói miễn phí có giới hạn hằng ngày.</string>
     <string name="scout_web_steps_chatgpt">1. Mở platform.openai.com/api-keys và đăng nhập.\n2. Nạp thêm tín dụng trong Billing.\n3. Chọn Create new secret key, sao chép rồi dán vào đây.\nGói đăng ký ChatGPT không gồm việc dùng API, nhưng gói Pro và Business có thể nhận tín dụng API hằng tháng. Khoảng %1$s cho một trăm câu hỏi.</string>

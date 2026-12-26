@@ -108,6 +108,112 @@ class ServerRepositoryTest {
         assertTrue(repository.connection(connection.id)?.tlsPins.orEmpty().isEmpty())
     }
 
+    private class ProfileProvider(private val base: FakeServerProvider = FakeServerProvider()) : ServerProvider by base {
+        val seen = mapOf(
+            "main" to listOf(ServerLibrary("1", "Films", ServerMediaKind.MOVIE), ServerLibrary("2", "Series", ServerMediaKind.SERIES)),
+            "kids" to listOf(ServerLibrary("1", "Films", ServerMediaKind.MOVIE), ServerLibrary("3", "Kids", ServerMediaKind.MOVIE))
+        )
+        var librariesFail = false
+
+        override suspend fun libraries(session: ServerSession): List<ServerLibrary> {
+            if (librariesFail) throw ServerException(ServerFailure.UNREACHABLE)
+            return seen.getValue(session.token)
+        }
+
+        override suspend fun homeRows(session: ServerSession): List<ServerHomeRow>? = listOf(ServerHomeRow(session.token, session.token, ServerMediaKind.MOVIE))
+    }
+
+    private suspend fun signedInAsMain(provider: ProfileProvider): Pair<ServerRepository, String> {
+        val repository = ServerRepository(MemoryServerPersistence(), listOf(provider), CoroutineScope(Dispatchers.Unconfined))
+        repository.store(connection("c1", "k1").copy(providerId = provider.id), "main")
+        repository.refreshLibraries("c1")
+        return repository to "c1"
+    }
+
+    @Test
+    fun anotherProfileBringsItsOwnLibrariesAndHomeRows() = runTest {
+        val (repository, id) = signedInAsMain(ProfileProvider())
+        assertEquals(listOf("1", "2"), repository.connection(id)!!.libraries.map { it.id })
+        repository.setLibrarySelected(id, "1", false)
+
+        assertTrue(repository.switchUser(id) { _, _ -> "kids" })
+        repository.refreshHomeRows(id)
+
+        val now = repository.connection(id)!!
+        assertEquals("kids", repository.session(id)?.token)
+        assertEquals(listOf("1" to false, "3" to true), now.libraries.map { it.id to it.selected })
+        assertEquals(listOf("kids"), now.homeRows.map { it.id })
+
+        assertTrue(repository.switchUser(id) { _, _ -> "main" })
+        assertEquals(listOf("1" to false, "2" to true), repository.connection(id)!!.libraries.map { it.id to it.selected })
+    }
+
+    @Test
+    fun aLibraryKeepsItsSwitchPastAProfileThatCannotSeeIt() = runTest {
+        val (repository, id) = signedInAsMain(ProfileProvider())
+        val ticks = { repository.connection(id)!!.libraries.map { it.id to it.selected } }
+        repository.setLibrarySelected(id, "2", false)
+
+        repository.switchUser(id) { _, _ -> "kids" }
+        assertEquals(listOf("1" to true, "3" to true), ticks())
+        repository.refreshLibraries(id)
+        repository.setLibrarySelected(id, "3", false)
+        repository.switchUser(id) { _, _ -> "main" }
+        assertEquals(listOf("1" to true, "2" to false), ticks())
+
+        repository.setLibrarySelected(id, "2", true)
+        repository.switchUser(id) { _, _ -> "kids" }
+        assertEquals(listOf("1" to true, "3" to false), ticks())
+        repository.switchUser(id) { _, _ -> "main" }
+        assertEquals(listOf("1" to true, "2" to true), ticks())
+    }
+
+    @Test
+    fun theSwitchOfAnUnseenLibraryIsStillKnownAfterARestart() = runTest {
+        val provider = ProfileProvider()
+        val saved = MemoryServerPersistence()
+        val open = { ServerRepository(saved, listOf(provider), CoroutineScope(Dispatchers.Unconfined)) }
+        val first = open()
+        first.store(connection("c1", "k1").copy(providerId = provider.id), "main")
+        first.refreshLibraries("c1")
+        first.setLibrarySelected("c1", "2", false)
+        first.switchUser("c1") { _, _ -> "kids" }
+
+        val second = open()
+        second.ensureLoaded()
+        second.switchUser("c1") { _, _ -> "main" }
+
+        assertEquals(listOf("1" to true, "2" to false), second.connection("c1")!!.libraries.map { it.id to it.selected })
+    }
+
+    @Test
+    fun aWrongPinChangesNothing() = runTest {
+        val (repository, id) = signedInAsMain(ProfileProvider())
+
+        assertFalse(repository.switchUser(id) { _, _ -> null })
+
+        assertEquals("main", repository.session(id)?.token)
+        assertEquals(listOf("1", "2"), repository.connection(id)!!.libraries.map { it.id })
+    }
+
+    @Test
+    fun theProfileStaysWhenTheLibrariesOfAnotherCannotBeRead() = runTest {
+        val provider = ProfileProvider()
+        val (repository, id) = signedInAsMain(provider)
+        provider.librariesFail = true
+
+        val failure = try {
+            repository.switchUser(id) { _, _ -> "kids" }
+            null
+        } catch (error: ServerException) {
+            error.failure
+        }
+
+        assertEquals(ServerFailure.UNREACHABLE, failure)
+        assertEquals("main", repository.session(id)?.token)
+        assertEquals(listOf("1", "2"), repository.connection(id)!!.libraries.map { it.id })
+    }
+
     @Test
     fun theHomeRowsSwitchStaysOffThroughAccountSync() = runTest {
         val (repository, connection) = fakeServerRepository(FakeServerProvider())
