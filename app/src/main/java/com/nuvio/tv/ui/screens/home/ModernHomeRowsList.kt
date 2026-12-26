@@ -189,6 +189,9 @@ internal fun ModernHomeRowsList(
 
     val rowFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val isV2 = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
+    // AsafNuvio: with the menu along the top, Up from the first row must reach it, an expanded card included.
+    val menuAbove = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current?.navigationStyle ==
+        com.nuvio.tv.domain.model.NavigationStyle.TOP_NAVIGATION
     val navigationScope = rememberCoroutineScope()
     var verticalFocusJob by remember { mutableStateOf<Job?>(null) }
     val stableItemFocusRequestersByRow = remember { mutableMapOf<String, StableRef<MutableMap<Int, FocusRequester>>>() }
@@ -611,6 +614,7 @@ internal fun ModernHomeRowsList(
                     val lastRowKey = carouselRows.list.lastOrNull()?.key
                     if (event.type == KeyEventType.KeyDown &&
                         event.key == Key.DirectionUp &&
+                        !menuAbove &&
                         effectiveExpandEnabled &&
                         expandedCatalogFocusKey.value != null &&
                         activeRowKey.value == firstRowKey

@@ -11,6 +11,7 @@ import com.nuvio.tv.data.local.StreamListSort
 import com.nuvio.tv.domain.model.DebridStreamPreferences
 import com.nuvio.tv.domain.model.DebridStreamQuality
 import com.nuvio.tv.domain.model.DebridStreamVisualTag
+import com.nuvio.tv.core.streamrules.StreamFlag
 import com.nuvio.tv.domain.model.Stream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -368,8 +369,11 @@ class SourceView(private val prefs: SharedPreferences) {
             )
             Triple(item, kept, score)
         }
-        return scored.sortedWith(compareByDescending<Triple<T, Boolean, Double>> { it.second }.thenByDescending { it.third })
-            .map { it.first }
+        return scored.sortedWith(
+            compareByDescending<Triple<T, Boolean, Double>> { it.second }
+                .thenBy { runCatching { foreignDub(stream(it.first)) }.getOrDefault(false) }
+                .thenByDescending { it.third }
+        ).map { it.first }
     }
 
     /** The best link for this box and screen among [shown]: the top of the best match, the same link that order puts first. */
@@ -441,6 +445,18 @@ class SourceView(private val prefs: SharedPreferences) {
         private const val KEY_ENABLED = "bar_enabled"
 
         /** The bar's switch of the profile in use (Settings ← Playback). */
+        /**
+         * A link that says it is dubbed, with neither English nor Hebrew sound named and no second track: usually a dub into
+         * some other language, so any other link goes before it (2026-12-26: "Avengers: Doomsday" was offered dubbed).
+         */
+        internal fun foreignDub(stream: Stream): Boolean {
+            val traits = com.nuvio.tv.core.streamrules.StreamReader.read(stream)
+            return StreamFlag.DUBBED in traits.flags && StreamFlag.MULTI !in traits.flags &&
+                "en" !in traits.languages && !HEBREW_SOUND.containsMatchIn(DirectDebridStreamFilter.streamSearchText(stream))
+        }
+
+        private val HEBREW_SOUND = Regex("(^|[^a-z])(heb|hebrew|hebdub)([^a-z]|$)|עברית|מדובב|\uD83C\uDDEE\uD83C\uDDF1")
+
         fun isEnabled(context: Context): Boolean = prefs(context, activeProfile(context)).getBoolean(KEY_ENABLED, true)
 
         fun setEnabled(context: Context, on: Boolean) {
