@@ -988,7 +988,7 @@ internal fun ScoutPageTitle(
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
     ) {
         Icon(rememberRawSvgPainter(R.raw.sidebar_scout), null, Modifier.size(28.dp), tint = NuvioTheme.colors.Secondary)
-        Text(stringResource(R.string.scout_title), style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.alignByBaseline())
+        Text(stringResource(R.string.asafnuvio_for_you), style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.alignByBaseline())
         Text(
             text = subtitle,
             style = MaterialTheme.typography.titleMedium.copy(textDirection = subtitle.contentTextDirection()),
