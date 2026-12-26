@@ -110,7 +110,7 @@
     <string name="trusted_see_dialog_sub">Izberite skupino, da jo želite ali je nikoli ne vidite. Vaša izbira vedno prevlada nad seznami.</string>
     <string name="trusted_low_group">Znana po nizki kakovosti</string>
     <string name="trusted_group_back">Nazaj na izbiro seznamov</string>
-    <string name="trusted_footer">Seznami iz TRaSH Guides in Arcov lasten seznam dobrih majhnih datotek. Posodabljajo se z Arcom.</string>
+    <string name="trusted_footer">Seznami iz TRaSH Guides in AsafNuvio-ov lasten seznam dobrih majhnih datotek. Posodabljajo se z AsafNuvio-om.</string>
     <string name="formats_unknown_groups">Neznane skupine</string>
     <string name="formats_unknown_groups_sub">V datoteki ni imena skupine</string>
     <string name="formats_add_group">Dodaj skupino</string>
@@ -178,7 +178,7 @@
     <string name="addon_mode_addon">Naj odloča moj dodatek</string>
     <string name="addon_mode_addon_sub">Ohrani njegov vrstni red. AsafNuvio skrije, česar ta televizor ne predvaja in kar nastavite na »Nikoli«.</string>
     <string name="addon_mode_blend">Mešano</string>
-    <string name="addon_mode_blend_sub">Ohrani njegov vrstni red znotraj Arcovih skupin: Najboljše ujemanje, Tudi dobro in tako naprej.</string>
+    <string name="addon_mode_blend_sub">Ohrani njegov vrstni red znotraj AsafNuvio-ovih skupin: Najboljše ujemanje, Tudi dobro in tako naprej.</string>
     <string name="addon_mode_arc">Odloča AsafNuvio</string>
     <string name="addon_mode_arc_sub">Razvrsti njegove streame po vašem slogu gledanja, kot vsak drug vir.</string>
     <string name="source_priority_row">Prednost virov</string>

@@ -75,7 +75,7 @@
     <string name="scout_web_testing">已儲存。正在測試金鑰…</string>
     <string name="scout_web_error_invalid">請檢查金鑰後重試。</string>
     <string name="scout_web_error_connection">與機上盒的連線已中斷。請重新掃描 QR 碼。</string>
-    <string name="scout_web_steps_openrouter">1. 開啟 openrouter.ai/settings/keys 並登入。\n2. 在 Credits 下儲值。\n3. 選擇 Create API Key，複製後貼到這裡。\nArc 會為每項任務選用經過測試的 AI，且只使用不保留資料的服務供應商。翻譯一部電影的字幕約需 %1$s。</string>
+    <string name="scout_web_steps_openrouter">1. 開啟 openrouter.ai/settings/keys 並登入。\n2. 在 Credits 下儲值。\n3. 選擇 Create API Key，複製後貼到這裡。\nAsafNuvio 會為每項任務選用經過測試的 AI，且只使用不保留資料的服務供應商。翻譯一部電影的字幕約需 %1$s。</string>
     <string name="scout_web_steps_gemini">1. 開啟 aistudio.google.com/apikey，並用 Google 帳號登入。\n2. 選擇 Create API key 並複製。\n3. 貼到這裡。\n免費額度：有時可能忙碌，Google 可能會用你的問題改進其產品，且在歐洲經濟區、英國和瑞士不提供，那裡需要付費金鑰。</string>
     <string name="scout_web_steps_groq">1. 開啟 console.groq.com/keys 並登入。\n2. 選擇 Create API Key 並複製。\n3. 貼到這裡。\n免費額度，有每日限制。</string>
     <string name="scout_web_steps_chatgpt">1. 開啟 platform.openai.com/api-keys 並登入。\n2. 在 Billing 下儲值一些額度。\n3. 選擇 Create new secret key，複製後貼到這裡。\nChatGPT 訂閱不含 API 使用，但 Pro 和 Business 方案可領取每月 API 額度。一百個問題約 %1$s。</string>

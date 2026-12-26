@@ -75,7 +75,7 @@
     <string name="scout_web_testing">נשמר. בודק את המפתח…</string>
     <string name="scout_web_error_invalid">בדקו את המפתח ונסו שוב.</string>
     <string name="scout_web_error_connection">החיבור למכשיר אבד. סרקו את הקוד שוב.</string>
-    <string name="scout_web_steps_openrouter">1. פתחו את openrouter.ai/settings/keys והתחברו.\n2. הוסיפו קרדיט תחת Credits.\n3. בחרו Create API Key, העתיקו והדביקו כאן.\nArc בוחר AI שנבדק לכל משימה ומשתמש רק בספקים שאינם שומרים נתונים. תרגום כתוביות של סרט עולה בערך %1$s.</string>
+    <string name="scout_web_steps_openrouter">1. פתחו את openrouter.ai/settings/keys והתחברו.\n2. הוסיפו קרדיט תחת Credits.\n3. בחרו Create API Key, העתיקו והדביקו כאן.\nAsafNuvio בוחר AI שנבדק לכל משימה ומשתמש רק בספקים שאינם שומרים נתונים. תרגום כתוביות של סרט עולה בערך %1$s.</string>
     <string name="scout_web_steps_gemini">1. פתחו את aistudio.google.com/apikey והתחברו עם Google.\n2. בחרו Create API key והעתיקו אותו.\n3. הדביקו אותו כאן.\nשכבה חינמית: לעיתים היא עמוסה, Google עשויה להשתמש בשאלות שלכם לשיפור המוצרים שלה, והיא אינה מוצעת באזור הכלכלי האירופי, בבריטניה ובשווייץ, שם נדרש מפתח בתשלום.</string>
     <string name="scout_web_steps_groq">1. פתחו את console.groq.com/keys והתחברו.\n2. בחרו Create API Key והעתיקו אותו.\n3. הדביקו אותו כאן.\nשכבה חינמית עם מגבלה יומית.</string>
     <string name="scout_web_steps_chatgpt">1. פתחו את platform.openai.com/api-keys והתחברו.\n2. הוסיפו קרדיט תחת Billing.\n3. בחרו Create new secret key, העתיקו והדביקו כאן.\nמנוי ChatGPT אינו כולל שימוש ב-API, אבל תוכניות Pro ו-Business יכולות לקבל קרדיט API חודשי. בערך %1$s למאה שאלות.</string>

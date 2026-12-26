@@ -110,7 +110,7 @@
     <string name="trusted_see_dialog_sub">Kies een groep om hem te verkiezen of nooit te zien. Je keuze gaat altijd voor op de lijsten.</string>
     <string name="trusted_low_group">Bekend om lage kwaliteit</string>
     <string name="trusted_group_back">Terug naar de keuze van de lijsten</string>
-    <string name="trusted_footer">Lijsten van TRaSH Guides, met Arcs eigen lijst van goede kleine bestanden. Ze worden bijgewerkt met AsafNuvio.</string>
+    <string name="trusted_footer">Lijsten van TRaSH Guides, met AsafNuvios eigen lijst van goede kleine bestanden. Ze worden bijgewerkt met AsafNuvio.</string>
     <string name="formats_unknown_groups">Onbekende groepen</string>
     <string name="formats_unknown_groups_sub">Geen groepsnaam in het bestand</string>
     <string name="formats_add_group">Groep toevoegen</string>

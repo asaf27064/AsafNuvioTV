@@ -55,6 +55,8 @@ import com.nuvio.tv.core.tracking.TrackingRefreshIntent
 import com.nuvio.tv.core.tracking.buildTrackingMediaReference
 import com.nuvio.tv.data.simkl.rewatchedCatalogueEpisodesOf
 import com.nuvio.tv.data.simkl.simklHistoryRewatchWasRecorded
+import com.nuvio.tv.core.tracking.changedTrackingMembership
+import com.nuvio.tv.core.tracking.mergeTrackingMembershipWithTabs
 import com.nuvio.tv.core.tracking.toggleTrackingMembershipSelection
 import com.nuvio.tv.core.tracking.TrackingProgressRefreshCoordinator
 import com.nuvio.tv.domain.model.MDBListRatings
@@ -94,6 +96,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -246,6 +249,9 @@ class MetaDetailsViewModel @Inject constructor(
     private val secondaryContentReady = MutableStateFlow(false)
     val secondaryReady = secondaryContentReady.asStateFlow()
     private val detailsResumed = MutableStateFlow(true)
+    /** A show's page made from TMDB is up before its episodes are; until then there is nothing to search sources for. */
+    @Volatile
+    private var tmdbEpisodesLoading = false
     private var playbackStopsWhenLeft: Int? = null
     private var lastStreamPrefetchKey: String? = null
     private var lastStreamPrefetchLength: Long? = null
@@ -284,8 +290,12 @@ class MetaDetailsViewModel @Inject constructor(
     }
 
     /** What Home showed for this title, so the page opens with the same words. */
-    private val homeDescription: String? =
+    internal val homeDescription: String? =
         com.nuvio.tv.ui.screens.home.HeroBackdropState.takeOpeningText(itemId, itemType)
+
+    /** What a list showed for this title, to give the placeholder the page's height. Not a text to show. */
+    internal val heightDescription: String? =
+        com.nuvio.tv.ui.screens.home.HeroBackdropState.takeHeightText(itemId, itemType)
 
     /**
      * Kick the stream prefetch as early as the play target is knowable -
@@ -346,7 +356,14 @@ class MetaDetailsViewModel @Inject constructor(
         if (lengthArrived && runtimeMs == lastStreamPrefetchLength) return
         lastStreamPrefetchKey = key
         lastStreamPrefetchLength = runtimeMs
-        if (source != "episode_focus") heroSourceKey.value = key
+        val focused = source == "episode_focus"
+        val forHero = answersHeroLine(focused, key, heroSourceKey.value)
+        // The focused episode can be the one the line is about: a pick it already shows stays up.
+        val keepLine = lengthArrived || focused
+        if (forHero) {
+            if (!lengthArrived) prefetchSelectionSupplier.searchStarting(key)
+            heroSourceKey.value = key
+        }
         streamPrefetchJob?.cancel()
         streamPrefetchJob = viewModelScope.launch {
             presentationGate.awaitPresentation()
@@ -363,23 +380,23 @@ class MetaDetailsViewModel @Inject constructor(
                     _uiState.value.meta?.genres, _uiState.value.meta?.resolveContentLanguage())
             )
             val rankHero: suspend (List<com.nuvio.tv.domain.model.AddonStreams>, Boolean) -> com.nuvio.tv.core.player.PrefetchedSelection? =
-                { groups, keepLine ->
+                { groups, keep ->
                     prefetchSelectionSupplier.rankForPrefetch(
                         groups = groups,
                         contentId = contentId,
                         season = season,
                         episode = episode,
                         runtimeMs = TitleKind.lengthMs(TitleKind.lengthMinutes(_uiState.value.meta, season, episode)) ?: runtimeMs,
-                        uiKey = if (source != "episode_focus") key else null,
+                        uiKey = if (forHero) key else null,
                         type = type,
                         videoId = videoId,
                         originalLanguage = _uiState.value.meta?.resolveContentLanguage(),
                         genres = _uiState.value.meta?.genres,
                         episodes = _uiState.value.meta?.videos,
-                        keepLine = keepLine
+                        keepLine = keep
                     )
                 }
-            var rankedWithoutPlugins = lengthArrived
+            var rankedWithoutPlugins = keepLine
             // Covers BOTH shapes: a movie's own id, and a series' hero
             // target (resume/next episode). Both rank locally
             // through the same supplier the Continue Watching path uses.
@@ -391,15 +408,19 @@ class MetaDetailsViewModel @Inject constructor(
                 episode = episode,
                 source = source,
                 capMs = capMs,
-                republishOnDedup = source != "episode_focus",
-                onAddonsAnswered = if (source != "episode_focus" && prefetchSelectionSupplier.leavesPluginsOut()) {
+                republishOnDedup = forHero,
+                onAddonsAnswered = if (forHero && prefetchSelectionSupplier.leavesPluginsOut()) {
                     { groups ->
+                        rankHero(groups, keepLine)
+                        // Only once it is through: cut off by the time limit, the last ranking starts on searching again.
                         rankedWithoutPlugins = true
-                        rankHero(groups, lengthArrived)
                     }
                 } else null,
                 rank = { groups -> rankHero(groups, rankedWithoutPlugins) }
             )
+            if (!forHero) heroSourceKey.value
+                ?.takeIf { !com.nuvio.tv.core.stream.StreamPrefetchCache.isRunning(it) }
+                ?.let(prefetchSelectionSupplier::searchDropped)
         }
     }
 
@@ -470,7 +491,7 @@ class MetaDetailsViewModel @Inject constructor(
                     // Series: the hero button plays this exact video id.
                     nextId != null -> StreamPrefetchTarget(meta.apiType, nextId, ntw?.nextSeason, ntw?.nextEpisode, meta.id)
                     // Movie: the hero button plays the meta id itself.
-                    state.seasons.isEmpty() -> StreamPrefetchTarget(meta.apiType, meta.id, null, null, meta.id)
+                    state.seasons.isEmpty() && !tmdbEpisodesLoading -> StreamPrefetchTarget(meta.apiType, meta.id, null, null, meta.id)
                     else -> null
                 }
                 target to meta
@@ -518,6 +539,8 @@ class MetaDetailsViewModel @Inject constructor(
         .distinctUntilChanged()
 
     private var idleTimerJob: Job? = null
+    private var listPickerLoadJob: Job? = null
+    private var loadedPickerMembership: Map<String, Boolean> = emptyMap()
     private var trailerFetchJob: Job? = null
     private var moreLikeThisJob: Job? = null
     private var collectionJob: Job? = null
@@ -1295,8 +1318,6 @@ class MetaDetailsViewModel @Inject constructor(
                     isEpisodeRatingsLoading = false,
                     episodeRatingsError = null,
                     mdbListRatings = null,
-                    isMdbListRatingsActive = isMdbListActive,
-                    heroRatingsExpected = isMdbListActive,
                     tmdbRating = null,
                     moreLikeThis = emptyList(),
                     moreLikeThisSource = null,
@@ -1318,9 +1339,10 @@ class MetaDetailsViewModel @Inject constructor(
                     sharedTrailerAudioUrl = null,
                     sharedTrailerErrorMessage = null,
                     selectedSharedTrailer = null
-                )
+                ).withRatingSettings(isMdbListActive, mdbListSettings)
             }
 
+            tmdbEpisodesLoading = false
             val metaLookupId = resolveMetaLookupId(itemId = itemId, itemType = itemType)
             // Update effective content ID as early as possible so watch-progress
             // observers use the canonical (usually IMDB) ID, not the navigation ID.
@@ -1349,7 +1371,7 @@ class MetaDetailsViewModel @Inject constructor(
 
                             if (preferredMeta != null) {
                                 applyMetaWithEnrichment(preferredMeta)
-                            } else if (tryApplyTmdbFallbackMeta()) {
+                            } else if (tryApplyTmdbFallbackMeta(metaLookupId)) {
                                 Unit
                             } else {
                                 val errorMsg = buildMetaLoadErrorMessage(result.message, metaLookupId)
@@ -1406,7 +1428,7 @@ class MetaDetailsViewModel @Inject constructor(
                         when (result) {
                             is NetworkResult.Success -> applyMetaWithEnrichment(result.data)
                             is NetworkResult.Error -> {
-                                if (!tryApplyTmdbFallbackMeta()) {
+                                if (!tryApplyTmdbFallbackMeta(metaLookupId)) {
                                     val errorMsg = buildMetaLoadErrorMessage(result.message, metaLookupId)
                                     _uiState.update { it.copy(isLoading = false, error = errorMsg) }
                                     retryWhenAddonsChange()
@@ -1422,12 +1444,15 @@ class MetaDetailsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun tryApplyTmdbFallbackMeta(): Boolean {
+    /** [contentId] is the IMDb id when one is known: most sources know a title only by that. */
+    private suspend fun tryApplyTmdbFallbackMeta(contentId: String): Boolean {
         val target = tmdbFallbackTarget(itemId, itemType, currentAddonUrls().isNotEmpty(), tmdbService) ?: return false
         val tmdbId = target.tmdbId
         val apiType = target.apiType
         val type = ContentType.fromString(apiType)
         val settings = tmdbSettingsDataStore.settings.first()
+        val isShow = type == ContentType.SERIES || type == ContentType.TV
+        tmdbEpisodesLoading = isShow
         val enrichment = tmdbMetadataService.fetchEnrichment(
             tmdbId = tmdbId.toString(),
             contentType = type,
@@ -1435,7 +1460,7 @@ class MetaDetailsViewModel @Inject constructor(
             onHeroReady = { hero ->
                 withContext(Dispatchers.Main.immediate) {
                     publishMetaToUi(Meta(
-                        id = itemId, type = type, rawType = apiType,
+                        id = contentId, type = type, rawType = apiType,
                         name = hero.title ?: context.getString(R.string.detail_tmdb_fallback_title, tmdbId),
                         poster = hero.poster, posterShape = com.nuvio.tv.domain.model.PosterShape.POSTER,
                         background = hero.backdrop, logo = hero.logo, description = hero.description,
@@ -1448,9 +1473,21 @@ class MetaDetailsViewModel @Inject constructor(
                     secondaryContentReady.value = true
                 }
             }
-        ) ?: return false
+        )
+        if (enrichment == null) {
+            tmdbEpisodesLoading = false
+            return false
+        }
+        val videos = if (isShow) {
+            tmdbFallbackEpisodes(
+                contentId = contentId,
+                episodes = tmdbMetadataService.fetchEpisodeEnrichment(tmdbId.toString(), enrichment.seasonNumbers, settings.language),
+                episodeLabel = localizedContext.getString(R.string.episodes_episode)
+            )
+        } else emptyList()
+        if (videos.isEmpty()) tmdbEpisodesLoading = false
         val meta = Meta(
-            id = itemId,
+            id = contentId,
             type = type,
             rawType = apiType,
             name = enrichment.localizedTitle ?: enrichment.originalTitle
@@ -1469,7 +1506,7 @@ class MetaDetailsViewModel @Inject constructor(
             writer = enrichment.writer,
             cast = enrichment.castMembers.map { it.name },
             castMembers = enrichment.castMembers,
-            videos = emptyList(),
+            videos = videos,
             productionCompanies = enrichment.productionCompanies,
             networks = enrichment.networks,
             ageRating = enrichment.ageRating,
@@ -1954,7 +1991,7 @@ class MetaDetailsViewModel @Inject constructor(
             val source = when {
                 shouldLoadSimklMoreLikeThis() -> MoreLikeThisSource.SIMKL
                 moreLikeThisSourcePreference == com.nuvio.tv.data.local.MoreLikeThisSourcePreference.WETRAKR &&
-                    weTrakrRelatedService.isAvailable -> MoreLikeThisSource.WETRAKR
+                    weTrakrRelatedService.isAvailable() -> MoreLikeThisSource.WETRAKR
                 shouldLoadTraktMoreLikeThis(meta) -> MoreLikeThisSource.TRAKT
                 else -> {
                     val settings = tmdbSettingsDataStore.settings.first()
@@ -2150,9 +2187,8 @@ class MetaDetailsViewModel @Inject constructor(
         _uiState.update { state ->
             state.copy(
                 mdbListRatings = ratingsResult?.ratings,
-                mdbListRatingOrder = settings.enabledRatingOrder(),
-                isMdbListRatingsActive = isMdbListActive
-            )
+                mdbListRatingOrder = settings.enabledRatingOrder()
+            ).withRatingSettings(isMdbListActive, settings)
         }
     }
 
@@ -2983,6 +3019,11 @@ class MetaDetailsViewModel @Inject constructor(
             }
         }
 
+        val resumable = resumableEntries(
+            entries = fallbackProgressMap.values,
+            isResumable = ::shouldResumeProgress,
+            nextUpFromFurthestEpisode = !isRewatchMode
+        )
         var resumeEpisode: Video? = null
         var resumeProgress: WatchProgress? = null
         var nextUnwatchedEpisode: Video? = null
@@ -2993,7 +3034,7 @@ class MetaDetailsViewModel @Inject constructor(
             val progress = fallbackProgressMap[season to ep]
 
             if (progress != null) {
-                if (shouldResumeProgress(progress)) {
+                if (progress in resumable) {
                     resumeEpisode = episode
                     resumeProgress = progress
                     break
@@ -3133,20 +3174,31 @@ class MetaDetailsViewModel @Inject constructor(
         }
 
     private fun openListPicker() {
-        val meta = _uiState.value.meta ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(pickerPending = true, pickerError = null) }
+        val state = _uiState.value
+        val meta = state.meta ?: return
+        if (state.showListPicker || state.pickerPending) return
+        loadedPickerMembership = emptyMap()
+        _uiState.update {
+            it.copy(
+                showListPicker = true,
+                pickerMembership = mergeTrackingMembershipWithTabs(it.libraryListTabs, emptyMap()),
+                pickerPending = true,
+                pickerError = null
+            )
+        }
+        listPickerLoadJob = viewModelScope.launch {
             runCatching {
                 val snapshot = libraryRepository.getMembershipSnapshot(meta.toLibraryEntryInput())
                 _uiState.update {
                     it.copy(
-                        showListPicker = true,
-                        pickerMembership = snapshot.listMembership,
+                        pickerMembership = mergeTrackingMembershipWithTabs(it.libraryListTabs, snapshot.listMembership),
                         pickerPending = false,
                         pickerError = null
                     )
                 }
+                loadedPickerMembership = _uiState.value.pickerMembership
             }.onFailure { error ->
+                ensureActive()
                 _uiState.update {
                     it.copy(
                         pickerPending = false,
@@ -3174,6 +3226,10 @@ class MetaDetailsViewModel @Inject constructor(
         }
     }
 
+    private fun changedPickerMembership() = ListMembershipChanges(
+        desiredMembership = changedTrackingMembership(loadedPickerMembership, _uiState.value.pickerMembership)
+    )
+
     private fun savePickerMembership() {
         if (_uiState.value.pickerPending) return
         val meta = _uiState.value.meta ?: return
@@ -3183,9 +3239,7 @@ class MetaDetailsViewModel @Inject constructor(
             runCatching {
                 libraryRepository.applyMembershipChanges(
                     item = meta.toLibraryEntryInput(),
-                    changes = ListMembershipChanges(
-                        desiredMembership = _uiState.value.pickerMembership
-                    )
+                    changes = changedPickerMembership()
                 )
             }.onSuccess { result ->
                 if (result.requiresRemovalConfirmation) {
@@ -3212,6 +3266,7 @@ class MetaDetailsViewModel @Inject constructor(
     }
 
     private fun dismissListPicker() {
+        listPickerLoadJob?.cancel()
         pendingDefaultLibraryToggle = null
         _uiState.update {
             it.copy(
@@ -3239,7 +3294,7 @@ class MetaDetailsViewModel @Inject constructor(
             runCatching {
                 libraryRepository.applyMembershipChanges(
                     item = meta.toLibraryEntryInput(),
-                    changes = ListMembershipChanges(_uiState.value.pickerMembership),
+                    changes = changedPickerMembership(),
                     confirmedRemovalProviders = confirmations.mapTo(linkedSetOf(), TrackingMembershipRemovalConfirmation::providerId)
                 )
             }.onSuccess { result ->
@@ -4481,6 +4536,9 @@ internal fun withTmdbSeasonPosters(meta: Meta, posters: Map<Int, String>): Meta 
     }
     return meta.copy(seasonPosters = meta.seasonPosters + posters, videos = videos)
 }
+
+/** A search answers the details page's line when it is the page's own, or for the focused episode the line is about. */
+internal fun answersHeroLine(focusedEpisode: Boolean, key: String, heroKey: String?): Boolean = !focusedEpisode || key == heroKey
 
 internal fun heroSourceRowFor(
     preSearch: Boolean,

@@ -2815,7 +2815,7 @@
     <string name="player_error_mpv_surface_failed">初始化 libmpv 表面失敗</string>
     <string name="player_error_mpv_playback_failed">初始化 libmpv 播放失敗</string>
     <string name="player_error_torrent">Torrent 錯誤：%1$s</string>
-    <string name="player_error_torrent_no_space">此裝置上的可用空間不足，無法啟動此 torrent。請釋出一些空間，或使用「Clear torrent cache」。</string>
+    <string name="player_error_torrent_no_space">此裝置上的可用空間不足，無法啟動此 torrent。請釋出一些空間，或使用「清除 torrent 快取」。</string>
     <string name="player_error_playback_fallback">播放錯誤</string>
     <!-- 字幕時間同步復原 -->
     <string name="subtitle_timing_file_no_lines">在此檔案中找不到字幕行。</string>
@@ -2952,14 +2952,12 @@
     <string name="supporters_error_load">無法載入支持者。</string>
     <string name="contributors_error_load">無法載入貢獻者。</string>
     <string name="sponsors_error_load">無法載入贊助商。</string>
-    <string name="contributors_error_api_not_configured">貢獻者 API 未配置。</string>
     <string name="contributors_error_api_http">貢獻者 API 錯誤：%1$d</string>
     <string name="supporters_error_api_http">捐贈 API 錯誤：%1$d</string>
     <string name="sponsors_error_api_http">贊助商 API 錯誤：%1$d</string>
 
     <!-- 貢獻者角色標章 -->
     <string name="contributor_role_translator">翻譯者</string>
-    <string name="contributor_role_maintainer">維護者</string>
 
     <!-- 網路 / 安全 API 錯誤 -->
     <string name="network_error_empty_response_body">空回應主體</string>
@@ -3367,7 +3365,7 @@
     <string name="audio_surround_mode_manual">手動</string>
     <string name="audio_surround_mode_manual_desc">逐一選擇音響系統能否解碼各格式。自動回報有誤時使用。</string>
     <string name="audio_surround_tv_arc_soundbar">聲音經電視傳到 Soundbar (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Soundbar 不支援的格式以 Dolby Digital 5.1 傳送，其他解碼後的聲音以立體聲傳送。Dolby Digital 和 Dolby Digital Plus 直接穿透，不做更動。</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">如果 Soundbar 使用 eARC，請保持關閉。Soundbar 不支援的格式以 Dolby Digital 5.1 傳送，其他解碼後的聲音以立體聲傳送。Dolby Digital 和 Dolby Digital Plus 直接穿透，不做更動。</string>
     <string name="audio_surround_allow_ac3">接收器支援 Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">關閉後由應用程式將 AC-3 解碼為 PCM。僅當接收器或電視無法解碼 AC-3 時才關閉。</string>
     <string name="audio_surround_allow_eac3">接收器支援 Dolby Digital Plus (E-AC-3)</string>
@@ -3377,7 +3375,7 @@
     <string name="audio_surround_allow_dts">接收器支援 DTS</string>
     <string name="audio_surround_allow_dts_sub">關閉後將 DTS 解碼為 PCM。如果接收器或電視無法解碼 DTS，請關閉 - 部分電視已不再提供 DTS 授權。</string>
     <string name="audio_surround_allow_dtshd">接收器支援 DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">涵蓋 DTS-HD MA、HRA 和 DTS:X。關閉後解碼為 PCM 並失去 DTS:X。如果接收器支援 DTS 但不支援 DTS-HD，請關閉。</string>
+    <string name="audio_surround_allow_dtshd_sub">涵蓋 DTS-HD MA、HRA 和 DTS:X。關閉後盡可能傳送一般 DTS，否則傳送 PCM，並失去 DTS:X。如果接收器支援 DTS 但不支援 DTS-HD，請關閉。</string>
     <string name="audio_surround_transcode_denied">將已拒絕的格式轉碼為 AC-3</string>
     <string name="audio_surround_transcode_denied_sub">將上方已關閉的格式重新編碼為 Dolby Digital 5.1 而非 PCM。適用於僅支援雙聲道 PCM 的接收器；如果您的接收器支援多聲道 PCM，請保持關閉。</string>
     <string name="audio_surround_channel_target">解碼聲道目標</string>
@@ -3971,7 +3969,7 @@
     <string name="seek_thumbnails_time_left_minutes">剩餘約 %1$d 分 %2$d 秒</string>
     <string name="seek_thumbnails_count">%1$d / %2$d</string>
     <string name="seek_thumbnails_start_now">立即觀看</string>
-    <string name="seek_thumbnails_settings_hint">可在 設定 › 播放 › Player Interface 中開啟或關閉</string>
+    <string name="seek_thumbnails_settings_hint">可在 設定 › 播放 › 播放器介面 中開啟或關閉</string>
     <string name="seek_thumbnails_progress_chip">縮圖 %1$d%%</string>
     <string name="party_title">觀影派對</string>
     <string name="party_settings_subtitle">與其他家庭的人在同一時刻觀看同一內容</string>

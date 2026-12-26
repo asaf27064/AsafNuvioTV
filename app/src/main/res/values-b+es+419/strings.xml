@@ -771,7 +771,7 @@
     <string name="playback_default_player">Reproductor predeterminado</string>
     <string name="playback_external_player_label">Reproductor externo</string>
     <string name="playback_afr_mode">Ajuste de frecuencia de cuadros</string>
-    <string name="playback_dv_hdr_label">Dolby Vision &amp; HDR</string>
+    <string name="playback_dv_hdr_label">Dolby Vision y HDR</string>
     <string name="playback_mpv_decoding_label">Decodificación MPV</string>
     <string name="playback_network_label">Red</string>
     <string name="sub_languages_label">Idiomas</string>
@@ -2753,7 +2753,7 @@
     <string name="collections_valid_summary">%1$d colección(es), %2$d carpeta(s)</string>
     <string name="collections_confirm_import">Confirmar importación</string>
     <string name="collections_folder_count">%1$d carpeta(s)</string>
-    <string name="collections_pinned">Pinned</string>
+    <string name="collections_pinned">Fijada</string>
 
     <!-- Collection Editor -->
     <string name="collections_editor_row_title">Título de la fila</string>
@@ -3210,14 +3210,12 @@
     <string name="supporters_error_load">No se pudieron cargar los patrocinadores.</string>
     <string name="contributors_error_load">No se pudieron cargar los contribuidores.</string>
     <string name="sponsors_error_load">No se pudieron cargar los sponsors.</string>
-    <string name="contributors_error_api_not_configured">La API de contribuidores no está configurada.</string>
     <string name="contributors_error_api_http">Error de API de contribuidores: %1$d</string>
     <string name="supporters_error_api_http">Error de API de donaciones: %1$d</string>
     <string name="sponsors_error_api_http">Error de API de sponsors: %1$d</string>
 
     <!-- Contributor role badges -->
     <string name="contributor_role_translator">Traductor</string>
-    <string name="contributor_role_maintainer">Mantenedor</string>
 
     <!-- Network / safe API errors -->
     <string name="network_error_empty_response_body">Cuerpo de respuesta vacío</string>
@@ -3710,7 +3708,7 @@
     <string name="audio_surround_mode_manual">Manual</string>
     <string name="audio_surround_mode_manual_desc">Elige por formato si tu sistema de audio puede decodificarlo. Úsalo cuando el informe automático sea incorrecto.</string>
     <string name="audio_surround_tv_arc_soundbar">El sonido pasa por la TV a una barra de sonido (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Envía en Dolby Digital 5.1 los formatos que la barra de sonido no admite, y el resto del audio decodificado en estéreo. Dolby Digital y Dolby Digital Plus se envían por passthrough sin cambios.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">Déjalo desactivado si la barra de sonido usa eARC. Envía en Dolby Digital 5.1 los formatos que la barra de sonido no admite, y el resto del audio decodificado en estéreo. Dolby Digital y Dolby Digital Plus se envían por passthrough sin cambios.</string>
     <string name="audio_surround_allow_ac3">Receptor compatible con Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">Desactivado decodifica AC-3 a PCM en la app. Desactívalo solo si tu receptor o TV no puede decodificar AC-3.</string>
     <string name="audio_surround_allow_eac3">Receptor compatible con Dolby Digital Plus (E-AC-3)</string>
@@ -3720,7 +3718,7 @@
     <string name="audio_surround_allow_dts">Receptor compatible con DTS</string>
     <string name="audio_surround_allow_dts_sub">Desactivado decodifica DTS a PCM. Desactívalo si tu receptor o TV no puede decodificar DTS - algunos televisores ya no tienen la licencia.</string>
     <string name="audio_surround_allow_dtshd">Receptor compatible con DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">Incluye DTS-HD MA, HRA y DTS:X. Desactivado decodifica a PCM y pierde DTS:X. Desactívalo si tu receptor admite DTS pero no DTS-HD.</string>
+    <string name="audio_surround_allow_dtshd_sub">Incluye DTS-HD MA, HRA y DTS:X. Desactivado envía DTS normal si es posible; si no, PCM, y pierde DTS:X. Desactívalo si tu receptor admite DTS pero no DTS-HD.</string>
     <string name="audio_surround_transcode_denied">Transcodificar formatos denegados a AC-3</string>
     <string name="audio_surround_transcode_denied_sub">Recodifica los formatos desactivados arriba a Dolby Digital 5.1 en lugar de PCM. Para receptores limitados a PCM de 2 canales; déjalo desactivado si el tuyo acepta PCM multicanal.</string>
     <string name="audio_surround_channel_target">Canales de destino al decodificar</string>

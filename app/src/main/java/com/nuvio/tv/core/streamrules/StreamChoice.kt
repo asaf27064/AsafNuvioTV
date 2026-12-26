@@ -60,7 +60,9 @@ data class PickContext(
     val bingeGroup: String? = null,
     val bingeGroupOnly: Boolean = false,
     val tried: Set<Stream> = emptySet(),
-    val answered: Set<SourceKey>? = null
+    val answered: Set<SourceKey>? = null,
+    /** On a host that is turning requests away: taken only when nothing as good is left. */
+    val busy: Set<Stream> = emptySet()
 )
 
 data class Pick(val stream: Stream, val reasons: List<Reason>, val decidedEarly: Boolean = false)
@@ -96,13 +98,56 @@ object StreamChoice {
     ): Stream? {
         if (streams.isEmpty()) return null
         if (rules.isCustom && purpose != Purpose.PLAY_BEST && purpose != Purpose.LIST) {
-            val pool = if (context.tried.isEmpty()) streams else streams.filter { it !in context.tried }
-            return selectLegacy(pool, rules, rules.autoPlay.mode, rules.autoPlay.listSort, context)
+            fun select(left: Set<Stream>): Stream? = selectLegacy(
+                if (left.isEmpty()) streams else streams.filter { it !in left }, rules, rules.autoPlay.mode, rules.autoPlay.listSort, context
+            )
+            val first = select(context.tried)
+            if (first == null || first !in context.busy) return first
+            val other = select(context.tried + context.busy) ?: return first
+            return if (needsDownload(other) && !needsDownload(first)) first else other
         }
         return pick(rank(streams, rules, runtimeMs = runtimeMs, originalLanguage = originalLanguage, anime = anime, airingSeason = airingSeason), rules, purpose, context)?.stream
     }
 
+    internal fun needsDownload(stream: Stream): Boolean = StreamReader.readinessOf(stream) == Readiness.NEEDS_DOWNLOAD
+
     fun pick(list: RankedList, rules: StreamRules, purpose: Purpose, context: PickContext = PickContext()): Pick? {
+        val first = pickFrom(list, rules, purpose, context)
+        if (first == null || first.stream !in context.busy) return first
+        val free = withFreeCopies(list, context)
+        val other = pickFrom(free, rules, purpose, context.copy(tried = context.tried + context.busy)) ?: return first
+        return if (isWorseKind(free, other.stream, list, first.stream)) first else other
+    }
+
+    /** One row stands for the same release from several sources: a row on a busy host moves to a copy that is not. */
+    private fun withFreeCopies(list: RankedList, context: PickContext): RankedList {
+        if (list.shown.none { it.stream in context.busy && it.alsoOn.isNotEmpty() }) return list
+        return list.copy(shown = list.shown.map { row ->
+            if (row.stream !in context.busy) return@map row
+            for (copy in row.alsoOn) {
+                if (copy in context.busy || copy in context.tried || !StreamAutoPlaySelector.isPlayable(copy)) continue
+                val read = StreamReader.read(copy, null)
+                if (row.traits.readiness == Readiness.READY && read.readiness != Readiness.READY) continue
+                if (row.traits.readiness != Readiness.NEEDS_DOWNLOAD && read.readiness == Readiness.NEEDS_DOWNLOAD) continue
+                return@map row.copy(
+                    stream = copy,
+                    traits = row.traits.copy(readiness = read.readiness, origin = read.origin, legacy = read.legacy),
+                    alsoOn = row.alsoOn.filter { it !== copy } + row.stream
+                )
+            }
+            row
+        })
+    }
+
+    /** Going round a busy host must not start a download, or a file too big for the connection. */
+    private fun isWorseKind(free: RankedList, other: Stream, list: RankedList, first: Stream): Boolean {
+        val second = free.shown.firstOrNull { it.stream === other } ?: return false
+        val best = list.shown.firstOrNull { it.stream === first } ?: return false
+        return second.traits.readiness == Readiness.NEEDS_DOWNLOAD && best.traits.readiness != Readiness.NEEDS_DOWNLOAD ||
+            second.tier == Tier.MAY_BUFFER && best.tier != Tier.MAY_BUFFER
+    }
+
+    private fun pickFrom(list: RankedList, rules: StreamRules, purpose: Purpose, context: PickContext): Pick? {
         val top = if (rules.isCustom) null else pickTopGroup(list, rules, purpose, context)
         val stream = top?.stream ?: (if (rules.isCustom) pickCustom(list, rules, purpose, context) else pickStyled(list, rules, purpose, context))
         stream ?: return null
@@ -118,19 +163,21 @@ object StreamChoice {
             fromSource -> listOf(Reason(ReasonKind.SOURCE_PRIORITY, stream.addonName)) + ownReasons
             else -> ownReasons
         }
-        val early = context.answered?.let { canStartNow(list, rules, it) } ?: false
+        val early = context.answered?.let { canStartNow(list, rules, it, context.busy) } ?: false
         return Pick(stream, reasons, early)
     }
 
     /**
      * True once the pick can no longer change: the source holding the best ready stream has answered,
-     * and so has every source ranked above it. Without a source priority the list waits as today.
+     * and so has every source ranked above it. Without a source priority the list waits as today. A stream on a
+     * [busy] host holds no place: the sources after it may still bring the pick.
      */
-    fun canStartNow(list: RankedList, rules: StreamRules, answered: Set<SourceKey>): Boolean {
+    fun canStartNow(list: RankedList, rules: StreamRules, answered: Set<SourceKey>, busy: Set<Stream> = emptySet()): Boolean {
         val priority = rules.sourcePriority ?: return false
         if (rules.isCustom || rules.topGroupsFirst) return false
         if (list.nothingMatched) return false
-        val rank = list.shown.filter { matchesForPriority(it) }.minOfOrNull { priority.rankOf(it.traits.origin) } ?: return false
+        val shown = if (busy.isEmpty()) list.shown else withFreeCopies(list, PickContext(busy = busy)).shown.filter { it.stream !in busy }
+        val rank = shown.filter { matchesForPriority(it) }.minOfOrNull { priority.rankOf(it.traits.origin) } ?: return false
         return priority.order.filterIndexed { index, _ -> index <= rank }.all { key ->
             if (priority.byKind) answered.any { it.kind == key.kind } else key in answered
         }
@@ -141,7 +188,11 @@ object StreamChoice {
      * (not in May buffer) and ready to play. A lower source never wins only because it scores a little higher.
      */
     private fun matchesForPriority(item: RankedStream): Boolean =
-        item.tier != Tier.MAY_BUFFER && item.traits.readiness == Readiness.READY
+        item.tier != Tier.MAY_BUFFER && mayStartNow(item.stream, item.traits)
+
+    /** Ready, or a link whose add-on doesn't say: only a known download counts against it. */
+    private fun mayStartNow(stream: Stream, traits: StreamTraits): Boolean = traits.readiness == Readiness.READY ||
+        traits.readiness == Readiness.UNKNOWN && !stream.url.isNullOrBlank() && stream.builtInUsenetRank == null
 
     private fun legacySort(rules: StreamRules, sortOverride: ListSort?): StreamListSort = when (sortOverride ?: rules.listSort) {
         ListSort.SOURCE_ORDER -> StreamListSort.SOURCE_ORDER
@@ -235,8 +286,12 @@ object StreamChoice {
         val staysListed: Boolean,
         val best: BestMatch? = null,
         val trustedScore: Double = 0.0,
-        val topTier: Int? = null
-    )
+        val topTier: Int? = null,
+        /** So small that the label can't be true, not only a lean encode. */
+        val farTooSmall: Boolean = false
+    ) {
+        fun isJunk(reason: Reason): Boolean = reason.kind in QualityChecks.JUNK && (reason.kind != ReasonKind.SMALL_FOR_LABEL || farTooSmall)
+    }
 
     private fun rankStyled(
         streams: List<Stream>,
@@ -292,7 +347,7 @@ object StreamChoice {
     /** The checks borrowed from experienced AIOStreams set-ups, done the engine's way: push down, hide only when there is plenty. */
     private object QualityChecks {
         private const val ENOUGH_GOOD = 10
-        private val JUNK = setOf(ReasonKind.LOW_QUALITY_GROUP, ReasonKind.SMALL_FOR_LABEL, ReasonKind.DEBRID_MAY_REFUSE, ReasonKind.UNTRUSTED_4K_ENCODE)
+        val JUNK = setOf(ReasonKind.LOW_QUALITY_GROUP, ReasonKind.SMALL_FOR_LABEL, ReasonKind.DEBRID_MAY_REFUSE, ReasonKind.UNTRUSTED_4K_ENCODE)
 
         /** Minimum believable bitrate (Mbps) for a resolution and source; anime only gets the overall floor. */
         fun floorMbps(traits: StreamTraits, anime: Boolean): Double {
@@ -313,6 +368,16 @@ object StreamChoice {
                 else -> 0.67
             }
         }
+
+        private const val SMALL_PENALTY = 20.0
+        private const val FAR_TOO_SMALL = 0.6
+        const val SMALL_WORTH_SAYING = SMALL_PENALTY / 2
+
+        /** Grows with the distance below the floor, and is full at [FAR_TOO_SMALL] of it. */
+        fun smallPenalty(mbps: Double, floor: Double): Double =
+            if (mbps >= floor) 0.0 else SMALL_PENALTY * minOf(1.0, (1.0 - mbps / floor) / (1.0 - FAR_TOO_SMALL))
+
+        fun farTooSmall(mbps: Double, floor: Double): Boolean = mbps < floor * FAR_TOO_SMALL
 
         private val RD_BLOCKED = listOf("web-dl", "webrip", "bdrip", "hdrip", "dvdrip", "bluray.x264", "hdtv.x264", "hdtv.xvid", "web.x264", "web.h264")
 
@@ -351,10 +416,10 @@ object StreamChoice {
         fun hideJunkWhenPlenty(items: List<Judged>, rules: StreamRules) {
             if (rules.trusted.lowQuality == Choice.DONT_MIND) return
             val shown = items.filter { it.styleHidden == null && !it.addonDecides }
-            val (junk, good) = shown.partition { j -> j.best == null && j.reasons.any { it.kind in JUNK } }
+            val (junk, good) = shown.partition { j -> j.best == null && j.reasons.any(j::isJunk) }
             if (junk.isEmpty()) return
-            if (good.count { !it.mayBuffer && it.traits.readiness == Readiness.READY } < ENOUGH_GOOD) return
-            junk.forEach { j -> j.styleHidden = j.reasons.first { it.kind in JUNK } }
+            if (good.count { !it.mayBuffer && mayStartNow(it.stream, it.traits) } < ENOUGH_GOOD) return
+            junk.forEach { j -> j.styleHidden = j.reasons.first(j::isJunk) }
         }
     }
 
@@ -410,7 +475,7 @@ object StreamChoice {
             val points = when (item.best ?: continue) { BestMatch.RELEASE -> BEST_RELEASE; BestMatch.GROUP -> BEST_GROUP }
             val slow = rules.device.verdict(item.traits.videoCodec) == CodecVerdict.SLOW ||
                 item.traits.hi10p && rules.device.hi10p == CodecVerdict.SLOW
-            val waits = anyReady && item.traits.readiness != Readiness.READY
+            val waits = anyReady && !mayStartNow(item.stream, item.traits)
             if (slow || waits || wanted.any { !matches(it, item.traits, item.stream, title) }) continue
             item.score += maxOf(0.0, points - item.trustedScore)
         }
@@ -458,8 +523,13 @@ object StreamChoice {
         val trustedReason = if (overruled || best != null && !lowGroup) null else groupReason
         score += trustedScore
         val extra = ArrayList<Reason>(2)
+        var farTooSmall = false
         traits.bitrateMbps?.let { mbps ->
-            if (mbps < QualityChecks.floorMbps(traits, title.anime)) { score -= 20.0; extra += Reason(ReasonKind.SMALL_FOR_LABEL, "%.1f".format(java.util.Locale.ROOT, mbps)) }
+            val floor = QualityChecks.floorMbps(traits, title.anime)
+            val penalty = QualityChecks.smallPenalty(mbps, floor)
+            score -= penalty
+            farTooSmall = QualityChecks.farTooSmall(mbps, floor)
+            if (penalty >= QualityChecks.SMALL_WORTH_SAYING) extra += Reason(ReasonKind.SMALL_FOR_LABEL, "%.1f".format(java.util.Locale.ROOT, mbps))
         }
         if (QualityChecks.realDebridMayRefuse(stream, traits)) { score -= 25.0; extra += Reason(ReasonKind.DEBRID_MAY_REFUSE) }
         val packHidden = if (QualityChecks.incompletePack(stream, title.airingSeason)) Reason(ReasonKind.INCOMPLETE_PACK) else null
@@ -473,7 +543,7 @@ object StreamChoice {
         val bestReason = best?.let { Reason(ReasonKind.SEADEX_BEST, it.name) }
         val topTier = if (rules.topGroupsFirst) topTier(stream, traits, rules, title) else null
         return Judged(index, stream, traits, score, tvHidden, ownHidden ?: styleHidden ?: lowHidden ?: packHidden, over, mayBuffer,
-            listOfNotNull(bestReason) + reasonsFor(traits, rules) + listOfNotNull(trustedReason) + extra, addonDecides, addonDecides && ownHidden == null, best, trustedScore, topTier)
+            listOfNotNull(bestReason) + reasonsFor(traits, rules) + listOfNotNull(trustedReason) + extra, addonDecides, addonDecides && ownHidden == null, best, trustedScore, topTier, farTooSmall)
     }
 
     /** The tier Top release groups first gives a stream, lowest first; null when it is not a trusted release. */
@@ -595,6 +665,7 @@ object StreamChoice {
                     } else if (matches(trait, traits, stream, title)) return Reason(ReasonKind.NEVER_CHOICE, label(trait))
                 }
                 Choice.MUST -> if (trait == Trait.OriginalLanguage && title.originalLanguage == null) Unit
+                    else if (trait == Trait.ReadyToPlay && mayStartNow(stream, traits)) Unit
                     else if (!matches(trait, traits, stream, title)) return Reason(ReasonKind.MISSING_MUST, label(trait))
                 else -> Unit
             }
@@ -661,7 +732,7 @@ object StreamChoice {
         val heads = IdentityHashMap<Judged, List<Stream>>()
         for (members in groups.values) {
             val head = members.minWith(
-                compareBy<Judged> { if (it.traits.readiness == Readiness.READY) 0 else 1 }
+                compareBy<Judged> { copyOrder(it.traits.readiness) }
                     .thenBy { priority?.rankOf(it.traits.origin) ?: 0 }
                     .thenBy { items.indexOf(it) }
             )
@@ -674,6 +745,12 @@ object StreamChoice {
                 else -> null
             }
         }
+    }
+
+    private fun copyOrder(readiness: Readiness): Int = when (readiness) {
+        Readiness.READY -> 0
+        Readiness.CHECKING, Readiness.UNKNOWN -> 1
+        Readiness.NEEDS_DOWNLOAD -> 2
     }
 
     private fun releaseKey(traits: StreamTraits): String? {

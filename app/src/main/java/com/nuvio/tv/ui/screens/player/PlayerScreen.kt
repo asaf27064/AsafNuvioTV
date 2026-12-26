@@ -5,6 +5,17 @@
 
 package com.nuvio.tv.ui.screens.player
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import com.nuvio.tv.ui.components.PageDialog
+import com.nuvio.tv.ui.v2.appearance.PureBlackLook
+import com.nuvio.tv.ui.light.movingWidth
+import com.nuvio.tv.ui.light.movingHeight
 import com.nuvio.tv.ui.v2.components.arcControl
 import com.nuvio.tv.core.player.thumbnail.handsPlayerBackOnRestart
 import com.nuvio.tv.core.player.thumbnail.isThumbnailSource
@@ -131,6 +142,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.annotation.RawRes
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -165,7 +177,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -175,14 +186,14 @@ import androidx.media3.common.Tracks
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
+import com.nuvio.tv.ui.light.Button
+import com.nuvio.tv.ui.light.ButtonDefaults
+import com.nuvio.tv.ui.light.Card
+import com.nuvio.tv.ui.light.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
-import androidx.tv.material3.IconButton
-import androidx.tv.material3.IconButtonDefaults
+import com.nuvio.tv.ui.light.IconButton
+import com.nuvio.tv.ui.light.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.rememberAsyncImagePainter
@@ -1650,29 +1661,29 @@ fun PlayerScreen(
         }
         val dimHdr = uiState.dimHdrOverlays && (if (uiState.internalPlayerEngine == InternalPlayerEngine.MVP_PLAYER) mpvHdr else uiState.isHdrVideo)
         // Video Player
-        val postPlayRecommendationPlayerWidth by animateFloatAsState(
+        val postPlayRecommendationPlayerWidth = animateFloatAsState(
             targetValue = if (postPlayRecommendationState.isVisible) 0.32f else 1f,
             animationSpec = tween(durationMillis = POST_PLAY_RECOMMENDATION_TRANSITION_MS),
             label = "postPlayRecommendationPlayerWidth"
         )
-        val postPlayRecommendationPlayerPadding by animateDpAsState(
+        val postPlayRecommendationPlayerPadding = animateDpAsState(
             targetValue = if (postPlayRecommendationState.isVisible) NuvioTheme.spacing.xxl else 0.dp,
             animationSpec = tween(durationMillis = POST_PLAY_RECOMMENDATION_TRANSITION_MS),
             label = "postPlayRecommendationPlayerPadding"
         )
-        val postPlayRecommendationPlayerCornerRadius by animateDpAsState(
+        val postPlayRecommendationPlayerCornerRadius = animateDpAsState(
             targetValue = if (postPlayRecommendationState.isVisible) 12.dp else 0.dp,
             animationSpec = tween(durationMillis = POST_PLAY_RECOMMENDATION_TRANSITION_MS),
             label = "postPlayRecommendationPlayerCornerRadius"
         )
-        val postPlayRecommendationPlayerBorderAlpha by animateFloatAsState(
+        val postPlayRecommendationPlayerBorderAlpha = animateFloatAsState(
             targetValue = if (postPlayRecommendationState.isVisible) 0.2f else 0f,
             animationSpec = tween(durationMillis = POST_PLAY_RECOMMENDATION_TRANSITION_MS),
             label = "postPlayRecommendationPlayerBorderAlpha"
         )
-        val playerSurfaceShape = RoundedCornerShape(postPlayRecommendationPlayerCornerRadius)
-        val playerSurfaceIsFullscreen = !postPlayRecommendationState.isVisible &&
-            postPlayRecommendationPlayerWidth >= 0.999f
+        val postPlayRecommendationPlayerAtFullWidth by remember { derivedStateOf { postPlayRecommendationPlayerWidth.value >= 0.999f } }
+        val playerSurfaceIsFullscreen = !postPlayRecommendationState.isVisible && postPlayRecommendationPlayerAtFullWidth
+        val playerSurfaceLook = com.nuvio.tv.ui.v2.components.arcLook()
         var subtitleControlsClearancePx by remember { mutableFloatStateOf(0f) }
         var progressBarSubtitleClearancePx by remember { mutableFloatStateOf(0f) }
         var controlsTitleLeftPx by remember { mutableFloatStateOf(0f) }
@@ -1755,22 +1766,30 @@ fun PlayerScreen(
         val fallbackSubtitleLiftPx = with(LocalDensity.current) { SUBTITLE_CONTROLS_LIFT.toPx() }
         val playerSurfaceModifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(end = postPlayRecommendationPlayerPadding, top = postPlayRecommendationPlayerPadding)
-            .fillMaxWidth(postPlayRecommendationPlayerWidth)
-            .aspectRatio(16f / 9f)
-            .clip(playerSurfaceShape)
-            .border(
-                BorderStroke(
-                    1.dp,
-                    if (postPlayRecommendationPlayerBorderAlpha == 0f) Color.Transparent
-                    else com.nuvio.tv.ui.v2.components.arcControlLine(Color.White.copy(alpha = postPlayRecommendationPlayerBorderAlpha))
-                ),
-                playerSurfaceShape
-            )
+            .postPlayPlace({ postPlayRecommendationPlayerWidth.value }, { postPlayRecommendationPlayerPadding.value })
+            .graphicsLayer {
+                shape = RoundedCornerShape(postPlayRecommendationPlayerCornerRadius.value)
+                clip = true
+            }
+            .drawWithContent {
+                drawContent()
+                val alpha = postPlayRecommendationPlayerBorderAlpha.value
+                if (alpha > 0f) {
+                    val line = 1.dp.toPx()
+                    val corner = (postPlayRecommendationPlayerCornerRadius.value.toPx() - line / 2).coerceAtLeast(0f)
+                    drawRoundRect(
+                        color = if (playerSurfaceLook == com.nuvio.tv.ui.v2.components.ArcLook.PURE_BLACK) PureBlackLook.Line else Color.White.copy(alpha = alpha),
+                        topLeft = Offset(line / 2, line / 2),
+                        size = Size(size.width - line, size.height - line),
+                        cornerRadius = CornerRadius(corner),
+                        style = Stroke(line)
+                    )
+                }
+            }
             // Full screen, the player's own black (or the transparent letterbox) is already under the video.
             .then(if (playerSurfaceIsFullscreen) Modifier else Modifier.background(Color.Black))
             .zIndex(
-                if (postPlayRecommendationState.isVisible || postPlayRecommendationPlayerWidth < 0.999f) {
+                if (postPlayRecommendationState.isVisible || !postPlayRecommendationPlayerAtFullWidth) {
                     2.2f
                 } else {
                     0f
@@ -1828,7 +1847,8 @@ fun PlayerScreen(
                         subtitleStyle = uiState.effectiveSubtitleStyle,
                         subtitleLiftPx = subtitleLiftPx,
                         subtitleTrackKey = subtitleTrackKey,
-                        onSubtitleTextMetricsChanged = { subtitleTextMetrics = it },
+                        fillsScreen = playerSurfaceIsFullscreen,
+                        onSubtitleTextMetricsChanged = { if (playerSurfaceIsFullscreen) subtitleTextMetrics = it },
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -1851,8 +1871,9 @@ fun PlayerScreen(
                                 subtitleStyle = uiState.effectiveSubtitleStyle,
                                 dimAssOnHdr = uiState.isEditingHdrSubtitleStyle,
                                 subtitleLiftPx = subtitleLiftPx,
+                                fillsScreen = playerSurfaceIsFullscreen,
                                 onBindSubtitleView = viewModel::bindExoSubtitleView,
-                                onSubtitleTextMetricsChanged = { subtitleTextMetrics = it },
+                                onSubtitleTextMetricsChanged = { if (playerSurfaceIsFullscreen) subtitleTextMetrics = it },
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -2322,7 +2343,10 @@ fun PlayerScreen(
                 onSkip = { viewModel.onEvent(PlayerEvent.OnSkipIntro) },
                 onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissSkipIntro) },
                 onVisibilityChanged = { skipButtonActuallyVisible = it },
-                onFocused = { viewModel.scheduleHideControls() },
+                onFocused = {
+                    viewModel.dropPausedThumbnail()
+                    viewModel.scheduleHideControls()
+                },
                 focusRequester = skipIntroFocusRequester,
                 downFocusRequester = if (uiState.showControls) progressBarFocusRequester else null,
                 upFocusRequester = if (uiState.showSubtitleDelayOverlay || uiState.showSubtitleTimingDialog) {
@@ -2350,6 +2374,7 @@ fun PlayerScreen(
                     .startAndBottomPadding(NuvioTheme.spacing.xxl, skipButtonBottomPadding)
                     .zIndex(2.1f)
                     .reportSubtitleClearance(subtitleClearanceGapPx) { skipClearancePx.floatValue = it }
+                    .hideUnderSeekThumbnails()
             )
             PostPlayOverlay(
                 mode = postPlayOverlayMode,
@@ -2968,6 +2993,7 @@ private fun MpvPlayerSurface(
     subtitleStyle: SubtitleStyleSettings,
     subtitleLiftPx: Float,
     subtitleTrackKey: Any?,
+    fillsScreen: Boolean,
     onSubtitleTextMetricsChanged: (SubtitleTextMetrics?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -3027,7 +3053,8 @@ private fun MpvPlayerSurface(
         mpvView.applySubtitleStyle(subtitleStyle)
     }
 
-    LaunchedEffect(mpvView, subtitleStyle, subtitleTrackKey) {
+    LaunchedEffect(mpvView, subtitleStyle, subtitleTrackKey, fillsScreen) {
+        if (!fillsScreen) return@LaunchedEffect
         latestMetricsCallback(mpvView.refreshSubtitleTextMetrics(subtitleStyle))
         delay(MPV_TRACK_SWITCH_RESTYLE_MS)
         latestMetricsCallback(mpvView.refreshSubtitleTextMetrics(subtitleStyle))
@@ -3050,6 +3077,7 @@ private fun ExoPlayerSurface(
     subtitleStyle: SubtitleStyleSettings,
     dimAssOnHdr: Boolean,
     subtitleLiftPx: Float,
+    fillsScreen: Boolean,
     onBindSubtitleView: (androidx.media3.ui.SubtitleView?) -> Unit = {},
     onSubtitleTextMetricsChanged: (SubtitleTextMetrics?) -> Unit = {},
     modifier: Modifier = Modifier
@@ -3250,6 +3278,10 @@ private fun ExoPlayerSurface(
         onDispose {
             playerView.setTag(R.id.player_view_subtitle_metrics_callback_tag, null)
         }
+    }
+
+    LaunchedEffect(playerView, fillsScreen) {
+        if (fillsScreen) playerView.reportSubtitleTextMetrics()
     }
 
     LaunchedEffect(playerView, subtitleStyle, subtitleLiftPx, dimAssOnHdr) {
@@ -4399,13 +4431,15 @@ internal fun PlayerControlsProgressBarHost(
 }
 
 @Composable
-internal fun PlayerControlsTimeTextHost(viewModel: PlayerViewModel) {
+internal fun PlayerControlsTimeTextHost(viewModel: PlayerViewModel, underMenu: Boolean = false) {
     val playbackTimeline by viewModel.playbackTimeline.collectAsState()
     val shownPosition = if (ScrubGlide.active) ScrubGlide.positionMs else playbackTimeline.currentPosition
     val remainingMs = (playbackTimeline.duration - shownPosition).coerceAtLeast(0L)
+    // The smoked menu lies over this row and would let the times show through its text.
+    val shown = animateFloatAsState(if (underMenu) 0f else 1f, tween(150), label = "timesUnderMenu")
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = shown.value },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -4611,6 +4645,16 @@ internal fun ControlButton(
     }
 }
 
+/** The film's place while it makes room for what to watch next: 16:9, against the top end corner, measured without rebuilding. */
+private fun Modifier.postPlayPlace(width: () -> Float, gap: () -> Dp): Modifier = layout { measurable, constraints ->
+    val edge = gap().roundToPx()
+    val wide = ((constraints.maxWidth - edge) * width()).roundToInt()
+    val high = (wide / (16f / 9f)).roundToInt()
+    val room = high.coerceAtMost(constraints.maxHeight - edge)
+    val film = measurable.measure(Constraints.fixed(wide, high))
+    layout(wide + edge, room + edge) { film.placeRelative(0, edge + (room - high) / 2) }
+}
+
 @Composable
 private fun ProgressBar(
     currentPosition: Long,
@@ -4646,20 +4690,20 @@ private fun ProgressBar(
     val progress = geometry.played
     val bufferedProgress = geometry.buffered
     // A glide moves every frame on its own; a tap or the landing after a glide eases in.
-    val animatedPreview by animateFloatAsState(
+    val easedPreview = animateFloatAsState(
         targetValue = geometry.preview,
         animationSpec = if (gliding) snap() else tween(150, easing = FastOutSlowInEasing),
         label = "seekPreview"
     )
-    val previewFraction = if (gliding) geometry.preview else animatedPreview
+    val previewFraction = { if (gliding) geometry.preview else easedPreview.value }
     val seekBarLabel = stringResource(R.string.cd_seek_bar)
 
-    val animatedProgress by animateFloatAsState(
+    val animatedProgress = animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(100),
         label = "progress"
     )
-    val animatedBufferedProgress by animateFloatAsState(
+    val animatedBufferedProgress = animateFloatAsState(
         targetValue = bufferedProgress,
         animationSpec = tween(100),
         label = "bufferedProgress"
@@ -4769,7 +4813,7 @@ private fun ProgressBar(
             }
     ) {
         val trackWidth = maxWidth
-        val trackHeight by animateDpAsState(
+        val trackHeight = animateDpAsState(
             targetValue = if (isFocused) 8.dp else 4.dp,
             animationSpec = tween(160),
             label = "trackHeight"
@@ -4778,13 +4822,13 @@ private fun ProgressBar(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxWidth()
-                .height(trackHeight)
+                .movingHeight { trackHeight.value }
                 .clip(RoundedCornerShape(50))
                 .background(Color.White.copy(alpha = if (isFocused) 0.24f else 0.18f))
                 // Neutral buffer tint remains distinct from both the dim track and themed played fill.
                 .playerProgressFill(
-                    progress = { animatedProgress },
-                    bufferedProgress = { animatedBufferedProgress },
+                    progress = { animatedProgress.value },
+                    bufferedProgress = { animatedBufferedProgress.value },
                     bufferedColor = Color.White,
                     playedBrush = v2ProgressBrush
                 )
@@ -4792,12 +4836,12 @@ private fun ProgressBar(
         ) {
         // A lighter fill between playback and the seek cursor shows how far the seek goes.
         if (geometry.isPreviewing) {
-            val rewinding = previewFraction < animatedProgress
+            val rewinding by remember(gliding, geometry.preview) { derivedStateOf { previewFraction() < animatedProgress.value } }
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .offset(x = trackWidth * minOf(animatedProgress, previewFraction))
-                    .width(trackWidth * abs(previewFraction - animatedProgress))
+                    .offset { IntOffset((trackWidth * minOf(animatedProgress.value, previewFraction())).roundToPx(), 0) }
+                    .movingWidth { trackWidth * abs(previewFraction() - animatedProgress.value) }
                     .then(
                         if (rewinding) Modifier.background(Color.Black.copy(alpha = 0.45f))
                         else Modifier.background(v2ProgressBrush, alpha = 0.45f)
@@ -4814,7 +4858,7 @@ private fun ProgressBar(
                         val track = trackWidth.toPx()
                         val marker = markerSize.toPx()
                         IntOffset(
-                            (track * animatedProgress - marker / 2).coerceIn(0f, (track - marker).coerceAtLeast(0f)).roundToInt(),
+                            (track * animatedProgress.value - marker / 2).coerceIn(0f, (track - marker).coerceAtLeast(0f)).roundToInt(),
                             0
                         )
                     }
@@ -4828,7 +4872,7 @@ private fun ProgressBar(
                             val track = trackWidth.toPx()
                             val cursor = 12.dp.toPx()
                             IntOffset(
-                                (track * previewFraction - cursor / 2).coerceIn(0f, (track - cursor).coerceAtLeast(0f)).roundToInt(),
+                                (track * previewFraction() - cursor / 2).coerceIn(0f, (track - cursor).coerceAtLeast(0f)).roundToInt(),
                                 0
                             )
                         }
@@ -5700,7 +5744,7 @@ private fun SpeedSelectionDialog(
         }
         return
     }
-    Dialog(onDismissRequest = onDismiss) {
+    PageDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .playerControlsBrightness(brightness)

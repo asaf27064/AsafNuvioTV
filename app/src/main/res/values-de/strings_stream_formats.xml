@@ -110,7 +110,7 @@
     <string name="trusted_see_dialog_sub">Wählen Sie eine Gruppe, um sie zu bevorzugen oder nie zu sehen. Ihre Auswahl gilt immer vor den Listen.</string>
     <string name="trusted_low_group">Bekannt für niedrige Qualität</string>
     <string name="trusted_group_back">Zurück zur Auswahl der Listen</string>
-    <string name="trusted_footer">Listen von TRaSH Guides, dazu Arcs eigene Liste guter kleiner Dateien. Sie werden mit AsafNuvio aktualisiert.</string>
+    <string name="trusted_footer">Listen von TRaSH Guides, dazu AsafNuvios eigene Liste guter kleiner Dateien. Sie werden mit AsafNuvio aktualisiert.</string>
     <string name="formats_unknown_groups">Unbekannte Gruppen</string>
     <string name="formats_unknown_groups_sub">Kein Gruppenname in der Datei</string>
     <string name="formats_add_group">Gruppe hinzufügen</string>
@@ -176,7 +176,7 @@
     <string name="addon_mode_addon">Mein Add-on entscheidet</string>
     <string name="addon_mode_addon_sub">Behält seine Reihenfolge. AsafNuvio blendet aus, was dieser Fernseher nicht abspielt und was auf „Nie“ steht.</string>
     <string name="addon_mode_blend">Mischen</string>
-    <string name="addon_mode_blend_sub">Behält seine Reihenfolge innerhalb von Arcs Gruppen: Beste Wahl, Ebenfalls gut und so weiter.</string>
+    <string name="addon_mode_blend_sub">Behält seine Reihenfolge innerhalb von AsafNuvios Gruppen: Beste Wahl, Ebenfalls gut und so weiter.</string>
     <string name="addon_mode_arc">AsafNuvio entscheidet</string>
     <string name="addon_mode_arc_sub">Reiht seine Streams nach Ihrem Sehstil ein, wie jede andere Quelle.</string>
     <string name="source_priority_row">Quellenpriorität</string>

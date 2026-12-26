@@ -1812,7 +1812,7 @@
   <string name="subtitle_timing_press_sync">Πατήστε Συγχρονισμός όταν ακούσετε μια γραμμή διαλόγου.</string>
   <string name="subtitle_timing_sync_button">Συγχρονισμός</string>
   <string name="subtitle_timing_select_addon_first">Επιλέξτε πρώτα κομμάτι υποτίτλων από πρόσθετο.</string>
-  <string name="subtitle_auto_sync_select_addon_track">Επιλέξτε κομμάτι υποτίτλων από πρόσθετο για χρήση Auto Sync.</string>
+  <string name="subtitle_auto_sync_select_addon_track">Επιλέξτε κομμάτι υποτίτλων από πρόσθετο για χρήση του αυτόματου συγχρονισμού.</string>
   <string name="subtitle_auto_sync_applied">Εφαρμόστηκε συγχρονισμός: %1$s</string>
   <string name="subtitle_timing_loading">Φόρτωση γραμμών υποτίτλων…</string>
   <string name="subtitle_timing_no_lines_found">Δεν βρέθηκαν γραμμές υποτίτλων γύρω από αυτή τη στιγμή.</string>
@@ -2964,13 +2964,11 @@
   <string name="supporters_error_load">Δεν ήταν δυνατή η φόρτωση των υποστηρικτών.</string>
   <string name="contributors_error_load">Δεν ήταν δυνατή η φόρτωση των συντελεστών.</string>
   <string name="sponsors_error_load">Δεν ήταν δυνατή η φόρτωση των χορηγών.</string>
-  <string name="contributors_error_api_not_configured">Το API συντελεστών δεν είναι ρυθμισμένο.</string>
   <string name="contributors_error_api_http">Σφάλμα API συντελεστών: %1$d</string>
   <string name="supporters_error_api_http">Σφάλμα API δωρητών: %1$d</string>
   <string name="sponsors_error_api_http">Σφάλμα API χορηγών: %1$d</string>
   <!-- Contributor role badges -->
   <string name="contributor_role_translator">Μεταφραστής</string>
-  <string name="contributor_role_maintainer">Συντηρητής</string>
   <!-- Network / safe API errors -->
   <string name="network_error_empty_response_body">Κενό σώμα απάντησης</string>
   <string name="network_error_unknown">Προέκυψε άγνωστο σφάλμα</string>
@@ -3650,7 +3648,7 @@
     <string name="audio_surround_mode_manual">Χειροκίνητο</string>
     <string name="audio_surround_mode_manual_desc">Επιλέξτε ανά φορμά αν το ηχοσύστημά σας μπορεί να το αποκωδικοποιήσει. Χρησιμοποιήστε το όταν η αυτόματη αναφορά είναι λάθος.</string>
     <string name="audio_surround_tv_arc_soundbar">Ο ήχος περνά μέσω της τηλεόρασης σε soundbar (ARC)</string>
-    <string name="audio_surround_tv_arc_soundbar_sub">Στέλνει ως Dolby Digital 5.1 τα φορμά που το soundbar δεν υποστηρίζει και τον υπόλοιπο αποκωδικοποιημένο ήχο ως στερεοφωνικό. Τα Dolby Digital και Dolby Digital Plus περνούν με passthrough αμετάβλητα.</string>
+    <string name="audio_surround_tv_arc_soundbar_sub">Αφήστε το απενεργοποιημένο αν το soundbar χρησιμοποιεί eARC. Στέλνει ως Dolby Digital 5.1 τα φορμά που το soundbar δεν υποστηρίζει και τον υπόλοιπο αποκωδικοποιημένο ήχο ως στερεοφωνικό. Τα Dolby Digital και Dolby Digital Plus περνούν με passthrough αμετάβλητα.</string>
     <string name="audio_surround_allow_ac3">Receiver με Dolby Digital (AC-3)</string>
     <string name="audio_surround_allow_ac3_sub">Στο Απενεργοποιημένο, το AC-3 αποκωδικοποιείται σε PCM στην εφαρμογή. Απενεργοποιήστε μόνο αν ο receiver ή η τηλεόρασή σας δεν αποκωδικοποιεί AC-3.</string>
     <string name="audio_surround_allow_eac3">Receiver με Dolby Digital Plus (E-AC-3)</string>
@@ -3660,7 +3658,7 @@
     <string name="audio_surround_allow_dts">Receiver με DTS</string>
     <string name="audio_surround_allow_dts_sub">Στο Απενεργοποιημένο, το DTS αποκωδικοποιείται σε PCM. Απενεργοποιήστε αν ο receiver ή η τηλεόρασή σας δεν αποκωδικοποιεί DTS - ορισμένες τηλεοράσεις δεν έχουν πλέον άδεια.</string>
     <string name="audio_surround_allow_dtshd">Receiver με DTS-HD</string>
-    <string name="audio_surround_allow_dtshd_sub">Καλύπτει DTS-HD MA, HRA και DTS:X. Στο Απενεργοποιημένο αποκωδικοποιείται σε PCM και χάνεται το DTS:X. Απενεργοποιήστε αν ο receiver σας δέχεται DTS αλλά όχι DTS-HD.</string>
+    <string name="audio_surround_allow_dtshd_sub">Καλύπτει DTS-HD MA, HRA και DTS:X. Στο Απενεργοποιημένο στέλνεται απλό DTS όπου γίνεται, αλλιώς PCM, και χάνεται το DTS:X. Απενεργοποιήστε αν ο receiver σας δέχεται DTS αλλά όχι DTS-HD.</string>
     <string name="audio_surround_transcode_denied">Μετατροπή απορριφθέντων φορμά σε AC-3</string>
     <string name="audio_surround_transcode_denied_sub">Κωδικοποιεί ξανά τα φορμά που απενεργοποιήθηκαν παραπάνω σε Dolby Digital 5.1 αντί για PCM. Για receiver που δέχονται μόνο PCM 2 καναλιών· αφήστε το κλειστό αν ο δικός σας δέχεται πολυκάναλο PCM.</string>
     <string name="audio_surround_channel_target">Στόχος καναλιών αποκωδικοποίησης</string>
@@ -3689,7 +3687,7 @@
     <string name="diag_value_el_all_layers_fmt">%1$s · RPU + BL + EL, χρήση και των τριών στρώσεων</string>
     <string name="diag_value_el_converted_fmt">%1$s · BL + RPU, μετατροπή σε 8.1 (χωρίς χρήση EL)</string>
     <string name="diag_value_el_base_only_fmt">%1$s · μόνο BL (χωρίς χρήση RPU και EL)</string>
-    <string name="diag_label_dv_hdr_mastering">DV HDR mastering</string>
+    <string name="diag_label_dv_hdr_mastering">Mastering HDR DV</string>
     <string name="diag_label_dv_rpu_drops">Απώλειες DV RPU</string>
     <string name="sub_tertiary_lang">Τρίτη προτιμώμενη γλώσσα</string>
     <string name="sub_addon_subtitles">Υπότιτλοι πρόσθετων</string>

@@ -5,8 +5,6 @@ import com.nuvio.tv.ui.theme.NuvioMotion
 import com.nuvio.tv.ui.components.PlaybackAvailabilityProvider
 import com.nuvio.tv.ui.components.LocalPlaybackAvailability
 import com.nuvio.tv.ui.components.canStream
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import com.nuvio.tv.R
 import com.nuvio.tv.LocalRootContentInset
 import com.nuvio.tv.LocalRootRoutes
@@ -74,13 +72,23 @@ import com.nuvio.tv.ui.screens.profile.ProfileSelectionScreen
 import com.nuvio.tv.ui.screens.tmdb.TmdbEntityBrowseScreen
 import com.nuvio.tv.ui.screens.home.HeroBackdropState
 
+/** On a Settings entry: the [com.nuvio.tv.ui.screens.settings.SettingsCategory] it opens on. */
+private const val SETTINGS_START_PAGE = "start_page"
+
 @Composable
 fun NuvioNavHost(
     navController: NavHostController,
     startDestination: String = Screen.Home.route,
     hideBuiltInHeaders: Boolean = false
 ) {
-    PlaybackAvailabilityProvider {
+    PlaybackAvailabilityProvider(
+        onOpenAddons = { navController.navigate(Screen.AddonManager.route) },
+        onOpenServers = {
+            navController.navigate(Screen.Settings.route)
+            navController.currentBackStackEntry?.takeIf { it.destination.route == Screen.Settings.route }
+                ?.savedStateHandle?.set(SETTINGS_START_PAGE, com.nuvio.tv.ui.screens.settings.SettingsCategory.CONTENT_DISCOVERY.name)
+        }
+    ) {
         // The NavController keeps its back stack ViewModels in the store of the owner it is
         // composed under, so use the session store when MainActivity provides one.
         val navViewModelStoreOwner = LocalNavViewModelStoreOwner.current
@@ -119,9 +127,13 @@ private fun PlaybackNavHost(
     hideBuiltInHeaders: Boolean
 ) {
     val playbackAvailability = LocalPlaybackAvailability.current
-    val context = LocalContext.current
+    val playbackUnavailable = com.nuvio.tv.ui.components.LocalPlaybackUnavailable.current
     val scoutNav: com.nuvio.tv.ui.screens.scout.ScoutNavViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val scoutMixNav: com.nuvio.tv.ui.screens.scout.ScoutMixNavViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+
+    // The details page is opaque, so the page under it stays fully drawn while details fades over it.
+    fun coversPreviousScreen(route: String): Boolean = route.startsWith("detail/")
+
     fun isStreamToPlayer(from: String, to: String): Boolean {
         return from.startsWith("stream/") && to.startsWith("player/")
     }
@@ -130,6 +142,7 @@ private fun PlaybackNavHost(
         return from.startsWith("player/") && to.startsWith("stream/")
     }
 
+    SourcePinLock(navController)
     val v2 = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
     // Keep destination overlap short: both populated screens otherwise draw through the whole transition.
     val transitionMs = if (v2) 180 else NuvioMotion.tokens.durations.fast // AsafNuvio TV (from Lite d4e31662d): snappier
@@ -158,6 +171,8 @@ private fun PlaybackNavHost(
             if ((isStreamToPlayer(from, to) && isAutoPlayNav) ||
                 (v2 && (from.startsWith("detail/") || to.startsWith("detail/")))) {
                 ExitTransition.None
+            } else if (coversPreviousScreen(to)) {
+                fadeOut(animationSpec = tween(transitionMs), targetAlpha = 1f)
             } else {
                 fadeOut(animationSpec = tween(transitionMs))
             }
@@ -171,6 +186,8 @@ private fun PlaybackNavHost(
             if ((isPlayerToStream(from, to) && isAutoPlayNav) ||
                 (v2 && (from.startsWith("detail/") || to.startsWith("detail/")))) {
                 EnterTransition.None
+            } else if (coversPreviousScreen(from)) {
+                fadeIn(animationSpec = tween(transitionMs), initialAlpha = 1f)
             } else {
                 fadeIn(animationSpec = tween(transitionMs))
             }
@@ -293,14 +310,14 @@ private fun PlaybackNavHost(
                 },
                 onContinueWatchingClick = onContinueWatchingClick@{ item ->
                     if (!playbackAvailability.canStream(item)) {
-                        com.nuvio.tv.ui.components.ArcNotice.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
+                        playbackUnavailable()
                         return@onContinueWatchingClick
                     }
                     navController.navigate(createContinueWatchingRoute(item))
                 },
                 onContinueWatchingStartFromBeginning = onContinueWatchingStartFromBeginning@{ item ->
                     if (!playbackAvailability.canStream(item)) {
-                        com.nuvio.tv.ui.components.ArcNotice.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
+                        playbackUnavailable()
                         return@onContinueWatchingStartFromBeginning
                     }
                     navController.navigate(
@@ -309,7 +326,7 @@ private fun PlaybackNavHost(
                 },
                 onContinueWatchingPlayManually = onContinueWatchingPlayManually@{ item ->
                     if (!playbackAvailability.canStream(item)) {
-                        com.nuvio.tv.ui.components.ArcNotice.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
+                        playbackUnavailable()
                         return@onContinueWatchingPlayManually
                     }
                     navController.navigate(
@@ -1527,8 +1544,9 @@ private fun PlaybackNavHost(
             )
         }
 
-        rootComposable(Screen.Settings.route) {
+        rootComposable(Screen.Settings.route) { backStackEntry ->
             SettingsScreen(
+                startPage = backStackEntry.savedStateHandle.get<String>(SETTINGS_START_PAGE),
                 showBuiltInHeader = !hideBuiltInHeaders,
                 onNavigateToAddons = { navController.navigate(Screen.AddonManager.route) },
                 onNavigateToPlugins = { navController.navigate(Screen.Plugins.route) },
@@ -1625,10 +1643,12 @@ private fun PlaybackNavHost(
         }
 
         composable(Screen.AddonManager.route) {
-            AddonManagerScreen(
-                showBuiltInHeader = !hideBuiltInHeaders,
-                onBackPress = { navController.popBackStack() }
-            )
+            SourcePage(R.string.addon_title, onCancel = { navController.popBackStack() }) {
+                AddonManagerScreen(
+                    showBuiltInHeader = !hideBuiltInHeaders,
+                    onBackPress = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(Screen.CatalogOrder.route) {
@@ -1708,8 +1728,8 @@ private fun PlaybackNavHost(
         ) {
             com.nuvio.tv.ui.screens.collection.FolderDetailScreen(
                 onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
-                    val heroBackdrop = HeroBackdropState.consumeAndClear()
-                    navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl, heroBackdropUrl = heroBackdrop))
+                    val art = HeroBackdropState.consumeArtworkForTitle(itemId, itemType)
+                    navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl, heroBackdropUrl = art?.backdropUrl, heroLogoUrl = art?.logoUrl))
                 },
                 onBack = { navController.popBackStack() }
             )
@@ -1717,9 +1737,11 @@ private fun PlaybackNavHost(
 
         if (AppFeaturePolicy.pluginsEnabled) {
             composable(Screen.Plugins.route) {
-                PluginScreen(
-                    onBackPress = { navController.popBackStack() }
-                )
+                SourcePage(R.string.plugin_title, onCancel = { navController.popBackStack() }) {
+                    PluginScreen(
+                        onBackPress = { navController.popBackStack() }
+                    )
+                }
             }
         }
 
@@ -1796,7 +1818,8 @@ private fun PlaybackNavHost(
                 searchViewModel = searchViewModel,
                 viewModel = homeViewModel,
                 onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
-                    navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl))
+                    val art = HeroBackdropState.consumeArtworkForTitle(itemId, itemType)
+                    navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl, heroBackdropUrl = art?.backdropUrl, heroLogoUrl = art?.logoUrl))
                 },
                 onBackPress = { navController.popBackStack() }
             )
