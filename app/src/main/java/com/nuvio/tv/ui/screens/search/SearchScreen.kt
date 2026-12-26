@@ -591,6 +591,14 @@ fun SearchScreen(
     }
 
     val initialFocusRequester = topInputFocusRequester
+    // AsafNuvio: coming from the menu along the top, focus passes through the text field on its way to
+    // the voice button, and the keyboard it opened stayed over half the page.
+    val closePassingKeyboard: suspend () -> Unit = {
+        if (isVoiceSearchAvailable) {
+            repeat(2) { withFrameNanos { } }
+            if (!isSearchFieldFocused) keyboardController?.hide()
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (viewModel.hasSavedSearchFocus) return@LaunchedEffect
@@ -598,6 +606,7 @@ fun SearchScreen(
         if (SearchLaunchQuery.pending.value != null) return@LaunchedEffect
         repeat(2) { withFrameNanos { } }
         runCatching { initialFocusRequester.requestFocus() }
+        closePassingKeyboard()
     }
 
     LaunchedEffect(Unit) {
@@ -658,6 +667,7 @@ fun SearchScreen(
                     coroutineScope.launch {
                         repeat(2) { withFrameNanos { } }
                         runCatching { latestInitialFocusRequester.requestFocus() }
+                        closePassingKeyboard()
                     }
                 }
             } else if (event == Lifecycle.Event.ON_PAUSE) {
