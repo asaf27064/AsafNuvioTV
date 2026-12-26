@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.v2.navigation
 
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.activity.compose.BackHandler
@@ -65,6 +68,7 @@ val LocalV2TopChrome = staticCompositionLocalOf { false }
 private val TopItemShape = RoundedCornerShape(7.dp)
 
 private const val PAGE_TAKES_FOCUS_MS = 1200L
+private const val FALLEN_FOCUS_RETRY_MS = 60L
 
 /** The bar's fill in the artwork's colour, read while drawing so the fade redraws this item only. */
 private fun Modifier.topBarArtworkFill(artwork: ArtworkAccentState?, theme: Color, alpha: Float): Modifier =
@@ -97,6 +101,7 @@ fun V2TopNavigation(
     var returnToContent by remember { mutableStateOf(false) }
     // AsafNuvio: the page just chosen, while it is still on its way in.
     var openingRoute by remember { mutableStateOf<String?>(null) }
+    var onProfile by remember { mutableStateOf(false) }
     val entryFocus = routeFocus[lastRoute] ?: routeFocus[selectedRoute] ?: routeFocus.values.first()
 
     // Destination BackHandlers are composed later and retain priority for sheets/settings.
@@ -112,11 +117,18 @@ fun V2TopNavigation(
     }
     // AsafNuvio: a page takes the focus itself. Asked for at once, it landed on a card of the page that
     // was still leaving, and when that card went the focus fell on the profile picture (or passed through
-    // the search box and opened its keyboard). Only a page that never took it is helped, once settled.
+    // the search box and opened its keyboard). So: hand it back whenever it falls there while the page
+    // opens, and help a page that never took it once things have settled. A key press ends all of it.
     LaunchedEffect(openingRoute) {
-        val route = openingRoute ?: return@LaunchedEffect
-        val left = kotlinx.coroutines.withTimeoutOrNull(PAGE_TAKES_FOCUS_MS) { snapshotFlow { navFocused }.first { !it } }
-        if (left == null && lastRoute == route) contentFocus.requestFocus()
+        if (openingRoute == null) return@LaunchedEffect
+        kotlinx.coroutines.withTimeoutOrNull(PAGE_TAKES_FOCUS_MS) {
+            while (true) {
+                snapshotFlow { onProfile }.first { it }
+                kotlinx.coroutines.delay(FALLEN_FOCUS_RETRY_MS)
+                if (onProfile) contentFocus.requestFocus()
+            }
+        }
+        if (navFocused) contentFocus.requestFocus()
         openingRoute = null
     }
     Box(Modifier.fillMaxSize()) {
@@ -139,6 +151,10 @@ fun V2TopNavigation(
                 shape = RoundedCornerShape(12.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
                     .onFocusChanged { navFocused = it.hasFocus }
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown && openingRoute != null) openingRoute = null
+                        false
+                    }
                     // AsafNuvio: Up from a page lands on that page's own button. The redirect on the
                     // content above is overridden by its focusRestorer, so the nearest button won.
                     .focusProperties {
@@ -185,7 +201,7 @@ fun V2TopNavigation(
                         Spacer(Modifier.width(12.dp))
                         var profileFocused by remember { mutableStateOf(false) }
                         Button(onSwitchProfile, Modifier.focusProperties { down = contentFocus }
-                            .onFocusChanged { profileFocused = it.isFocused }
+                            .onFocusChanged { profileFocused = it.isFocused; onProfile = it.isFocused }
                             .nuvioV2Focus(profileFocused, TopItemShape)
                             .topBarArtworkFill(artwork, accent, if (profileFocused) .3f else 0f),
                             shape = ButtonDefaults.shape(TopItemShape),
