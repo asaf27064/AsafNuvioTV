@@ -16,13 +16,16 @@ import com.nuvio.tv.ui.components.DIM_OUT_MS
 val LocalAmbientIdleController = staticCompositionLocalOf<AmbientIdleController?> { null }
 
 @Composable
+fun AmbientDialogEffect(onDismiss: () -> Unit) = AmbientDialogEffect(onDismiss, dims = false)
+
+@Composable
 fun AmbientDialogEffect(
     onDismiss: () -> Unit,
     /**
      * AsafNuvio (Asaf, 2026-12-13): the dimmer runs over a plain choice list only. A window with a code or a QR for
      * another device, a sign-in or a confirmation holds it off for as long as it is open.
      */
-    dims: Boolean = false
+    dims: Boolean
 ) {
     val controller = LocalAmbientIdleController.current ?: return
     val dismiss by rememberUpdatedState(onDismiss)
