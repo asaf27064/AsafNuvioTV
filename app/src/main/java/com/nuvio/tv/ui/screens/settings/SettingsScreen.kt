@@ -244,6 +244,7 @@ private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec
 
 @Composable
 fun SettingsScreen(
+    startPage: String? = null,
     showBuiltInHeader: Boolean = true,
     onNavigateToAddons: () -> Unit = {},
     onNavigateToPlugins: () -> Unit = {},
@@ -292,7 +293,8 @@ fun SettingsScreen(
     val isHorizonStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.HORIZON
     var selectedCategory by rememberSaveable {
         mutableStateOf(
-            visibleSections.firstOrNull { it.category != SettingsCategory.SEARCH }?.category ?: SettingsCategory.APPEARANCE
+            visibleCategories.firstOrNull { it.name == startPage }
+                ?: visibleSections.firstOrNull { it.category != SettingsCategory.SEARCH }?.category ?: SettingsCategory.APPEARANCE
         )
     }
     val settingsJump = remember { SettingsJumpState() }
@@ -1635,13 +1637,17 @@ private fun IntegrationSettingsContent(
         }
 
         IntegrationSettingsSection.Debrid -> {
-            DebridSettingsContent(
-                initialFocusRequester = debridFocusRequester
-            )
+            PinnedAccounts(stringResource(R.string.debrid_title), onBackFromSection, debridFocusRequester) {
+                DebridSettingsContent(
+                    initialFocusRequester = debridFocusRequester
+                )
+            }
         }
 
         IntegrationSettingsSection.Usenet -> {
-            UsenetSettingsContent(initialFocusRequester = usenetFocusRequester)
+            PinnedAccounts(stringResource(R.string.usenet_title), onBackFromSection, usenetFocusRequester) {
+                UsenetSettingsContent(initialFocusRequester = usenetFocusRequester)
+            }
         }
 
         IntegrationSettingsSection.Tmdb -> {
@@ -1661,6 +1667,11 @@ private fun IntegrationSettingsContent(
             )
         }
     }
+}
+
+@Composable
+private fun PinnedAccounts(page: String, onCancel: () -> Unit, focus: FocusRequester, content: @Composable () -> Unit) {
+    com.nuvio.tv.ui.components.SourcePinGuard(page = page, onCancel = onCancel, paneFocus = focus, content = content)
 }
 
 /**

@@ -344,6 +344,9 @@ open class MainActivity : ComponentActivity() {
     lateinit var pinAskStore: com.nuvio.tv.core.profile.PinAskStore
 
     @Inject
+    lateinit var sourcePinGate: com.nuvio.tv.core.ratinglimit.SourcePinGate
+
+    @Inject
     lateinit var profileLockStateDataStore: com.nuvio.tv.data.local.ProfileLockStateDataStore
 
     @Inject
@@ -552,6 +555,7 @@ open class MainActivity : ComponentActivity() {
             var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(false) }
             var startProfileChecked by rememberSaveable { mutableStateOf(false) }
             var v2ProfilePickerRequested by rememberSaveable { mutableStateOf(false) }
+            var pickerOpenedFromProfile by rememberSaveable { mutableStateOf<Int?>(null) }
             var onboardingCompletedThisSession by remember { mutableStateOf(false) }
             var onboardingProfileSyncInProgress by remember { mutableStateOf(false) }
             val hasSeenAuthQrFlow = remember(appOnboardingDataStore) {
@@ -597,6 +601,13 @@ open class MainActivity : ComponentActivity() {
             val activeProfileId by profileManager.activeProfileId.collectAsState()
             val profiles by profileManager.profiles.collectAsState()
             val hasEverSelectedProfile by profileManager.hasEverSelectedProfile.collectAsState()
+            val activeProfileUnpicked by profileManager.activeProfileUnpicked.collectAsState()
+            LaunchedEffect(activeProfileUnpicked) {
+                if (activeProfileUnpicked) {
+                    hasSelectedProfileThisSession = false
+                    pickerOpenedFromProfile = null
+                }
+            }
             val rememberLastProfileEnabled by profileManager.rememberLastProfileEnabled.collectAsState()
             val activeProfile = remember(activeProfileId, profiles) {
                 profiles.firstOrNull { it.id == activeProfileId }
@@ -634,7 +645,8 @@ open class MainActivity : ComponentActivity() {
                         com.nuvio.tv.core.profile.ProfileStartGate.asksAtStart(
                             com.nuvio.tv.core.profile.ProfileStartGate.hasPin(signedOut, profilePinStates, savedId),
                             pinAskStore.asks.value[savedId]
-                        )
+                        ),
+                        unpicked = profileManager.savedActiveProfileUnpicked()
                     )
                 ) {
                     hasSelectedProfileThisSession = true
@@ -1057,8 +1069,32 @@ open class MainActivity : ComponentActivity() {
                         return@Surface
                     }
 
+                    val confirmExitEnabled by profileManager.confirmExitEnabled.collectAsState()
+                    var backPressedOnce by remember { mutableStateOf(false) }
+                    LaunchedEffect(backPressedOnce) {
+                        if (backPressedOnce) {
+                            delay(2000L)
+                            backPressedOnce = false
+                        }
+                    }
+                    val handleExitApp: () -> Unit = {
+                        if (!confirmExitEnabled || backPressedOnce) {
+                            finishAffinity()
+                            finishAndRemoveTask()
+                            if (confirmExitEnabled) {
+                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.scheduleImmediate(this@MainActivity)
+                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.schedulePeriodic(this@MainActivity)
+                                // Kill the process to free RAM on low-memory devices.
+                                android.os.Process.killProcess(android.os.Process.myPid())
+                            }
+                        } else {
+                            backPressedOnce = true
+                            com.nuvio.tv.ui.components.ArcNotice.makeText(this@MainActivity, getString(R.string.confirm_exit_toast), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+
                     val shouldShowProfileSelection = com.nuvio.tv.core.profile.ProfileStartGate.showPicker(
-                        hasSelectedProfileThisSession, profiles.size, activeProfileHasPin, v2ProfilePickerRequested
+                        hasSelectedProfileThisSession, profiles.size, activeProfileHasPin, v2ProfilePickerRequested, activeProfileUnpicked
                     )
 
                     if (shouldShowProfileSelection) {
@@ -1085,8 +1121,21 @@ open class MainActivity : ComponentActivity() {
                         }
                         ProfileSelectionScreen(
                             onProfileFocusSettled = { pickerFocusId = it },
+                            onBackPress = {
+                                if (com.nuvio.tv.core.profile.ProfileStartGate.backReturnsHome(
+                                        pickerOpenedFromProfile, activeProfileId, activeProfileHasPin, pinAsks[activeProfileId]
+                                    )
+                                ) {
+                                    v2ProfilePickerRequested = false
+                                    pickerOpenedFromProfile = null
+                                    hasSelectedProfileThisSession = true
+                                } else {
+                                    handleExitApp()
+                                }
+                            },
                             onProfileSelected = {
                                 v2ProfilePickerRequested = false
+                                pickerOpenedFromProfile = null
                                 profileEntry.start(appearance.introAnimationEnabled)
                                 hasSelectedProfileThisSession = true
                                 if (authManager.authState.value is AuthState.FullAccount) {
@@ -1094,6 +1143,7 @@ open class MainActivity : ComponentActivity() {
                                 }
                             }
                         )
+                        com.nuvio.tv.ui.components.ArcNoticeHost()
                         return@Surface
                     }
 
@@ -1158,31 +1208,43 @@ open class MainActivity : ComponentActivity() {
                                 ).show()
                             }
                         }
-                        if (pending.tracking) {
-                            TrackingAddonConsentDialog(
-                                addonName = addonName,
-                                onInstall = onInstall,
-                                onDismiss = trackingAddonConsentController::dismiss
-                            )
-                        } else {
-                            com.nuvio.tv.ui.components.AddonLinkInstallDialog(
-                                addonName = addonName,
-                                address = pending.installUrl,
-                                onInstall = onInstall,
-                                onDismiss = trackingAddonConsentController::dismiss
-                            )
+                        key(pending) {
+                            com.nuvio.tv.ui.components.SourcePinGuard(
+                                page = stringResource(R.string.addon_title),
+                                onCancel = trackingAddonConsentController::dismiss,
+                                once = true
+                            ) {
+                                if (pending.tracking) {
+                                    TrackingAddonConsentDialog(
+                                        addonName = addonName,
+                                        onInstall = onInstall,
+                                        onDismiss = trackingAddonConsentController::dismiss
+                                    )
+                                } else {
+                                    com.nuvio.tv.ui.components.AddonLinkInstallDialog(
+                                        addonName = addonName,
+                                        address = pending.installUrl,
+                                        onInstall = onInstall,
+                                        onDismiss = trackingAddonConsentController::dismiss
+                                    )
+                                }
+                            }
                         }
                     }
 
                     if (needsEssentialAddonSetup) {
                         SideEffect { startPicture.end() }
-                        EssentialAddonSetupScreen(
-                            onSkip = {
-                                lifecycleScope.launch {
-                                    experienceModeDataStore.setAddonSetupSkipped(true)
-                                }
+                        val skipAddonSetup: () -> Unit = {
+                            lifecycleScope.launch {
+                                experienceModeDataStore.setAddonSetupSkipped(true)
                             }
-                        )
+                        }
+                        com.nuvio.tv.ui.components.SourcePinGuard(
+                            page = stringResource(R.string.addon_title),
+                            onCancel = skipAddonSetup
+                        ) {
+                            EssentialAddonSetupScreen(onSkip = skipAddonSetup)
+                        }
                         return@Surface
                     }
                     // A remembered profile still receives one branded cold-entry handoff.
@@ -1475,8 +1537,11 @@ open class MainActivity : ComponentActivity() {
                                 }
                             }
                             is AppDeepLink.AddonInstall -> {
-                                navController.navigate(Screen.AddonManager.route) {
-                                    launchSingleTop = true
+                                // With the PIN still to come, the question alone is enough: one PIN page, not two.
+                                if (!sourcePinGate.asks()) {
+                                    navController.navigate(Screen.AddonManager.route) {
+                                        launchSingleTop = true
+                                    }
                                 }
                                 com.nuvio.tv.ui.components.ArcNotice.makeText(context, context.getString(R.string.addon_installing), Toast.LENGTH_SHORT).show()
                                 val installResult = deepLinkHandler.installAddon(deepLink.manifestUrl)
@@ -1630,30 +1695,6 @@ open class MainActivity : ComponentActivity() {
                     }?.route
                     val selectedDrawerItem = drawerItems.firstOrNull { it.route == selectedDrawerRoute } ?: drawerItems.first()
 
-                    val confirmExitEnabled by profileManager.confirmExitEnabled.collectAsState()
-                    var backPressedOnce by remember { mutableStateOf(false) }
-                    LaunchedEffect(backPressedOnce) {
-                        if (backPressedOnce) {
-                            delay(2000L)
-                            backPressedOnce = false
-                        }
-                    }
-                    val handleExitApp: () -> Unit = {
-                        if (!confirmExitEnabled || backPressedOnce) {
-                            finishAffinity()
-                            finishAndRemoveTask()
-                            if (confirmExitEnabled) {
-                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.scheduleImmediate(this@MainActivity)
-                                com.nuvio.tv.core.sync.androidtv.TvChannelRefreshJobService.schedulePeriodic(this@MainActivity)
-                                // Kill the process to free RAM on low-memory devices.
-                                android.os.Process.killProcess(android.os.Process.myPid())
-                            }
-                        } else {
-                            backPressedOnce = true
-                            com.nuvio.tv.ui.components.ArcNotice.makeText(this@MainActivity, getString(R.string.confirm_exit_toast), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-
                     val updateViewModel: UpdateViewModel = hiltViewModel(this@MainActivity)
                     val updateState by updateViewModel.uiState.collectAsState()
                     val updateBannerState = updateState.copy(
@@ -1694,6 +1735,7 @@ open class MainActivity : ComponentActivity() {
                                     },
                                     onSwitchProfile = {
                                         v2ProfilePickerRequested = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO
+                                        pickerOpenedFromProfile = activeProfileId
                                         hasSelectedProfileThisSession = false
                                     },
                                     onExit = handleExitApp
@@ -1720,6 +1762,7 @@ open class MainActivity : ComponentActivity() {
                                     showProfileSelector = activeProfile != null,
                                     onSwitchProfile = {
                                         v2ProfilePickerRequested = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO
+                                        pickerOpenedFromProfile = activeProfileId
                                         hasSelectedProfileThisSession = false
                                     },
                                     onNavigate = { optimisticRoute = it },
@@ -1746,6 +1789,7 @@ open class MainActivity : ComponentActivity() {
                                     showProfileSelector = activeProfile != null,
                                     onSwitchProfile = {
                                         v2ProfilePickerRequested = device.interfaceExperience != com.nuvio.tv.domain.model.InterfaceExperience.ORIGINAL_NUVIO
+                                        pickerOpenedFromProfile = activeProfileId
                                         hasSelectedProfileThisSession = false
                                     },
                                     onNavigate = { optimisticRoute = it },
@@ -1822,6 +1866,7 @@ open class MainActivity : ComponentActivity() {
                                     )
                                 ) {
                                     v2ProfilePickerRequested = true
+                                    pickerOpenedFromProfile = activeProfileId
                                     hasSelectedProfileThisSession = false
                                 }
                             } else if (
