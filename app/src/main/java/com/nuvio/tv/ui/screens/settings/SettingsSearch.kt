@@ -135,7 +135,7 @@ internal fun SettingsCategory.searchTitle(): Int = when (this) {
     SettingsCategory.LAYOUT -> R.string.settings_layout
     SettingsCategory.CONTENT_DISCOVERY -> R.string.settings_content_discovery
     SettingsCategory.PLAYBACK -> R.string.settings_playback
-    SettingsCategory.SCOUT -> R.string.asafnuvio_for_you_settings
+    SettingsCategory.SCOUT -> R.string.scout_title
     SettingsCategory.INTEGRATION -> R.string.settings_integration
     SettingsCategory.TRACKING -> R.string.settings_tracking_title
     SettingsCategory.ADVANCED -> R.string.settings_advanced

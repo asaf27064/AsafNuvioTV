@@ -734,10 +734,6 @@ class ServerCatalog internal constructor(
 
         fun isServerAddonId(addonId: String?): Boolean = addonId?.startsWith(ADDON_ID_PREFIX) == true
 
-        /** AsafNuvio: these rows go by their own name alone; the picks row read "Picked for you - Scout". */
-        fun namedAlone(addonId: String?): Boolean =
-            isServerAddonId(addonId) || addonId == com.nuvio.tv.core.scout.ScoutCatalogProvider.ADDON_ID
-
         fun isCollection(id: String?, type: String?): Boolean =
             type == ServerMediaKind.COLLECTION.contentType && ServerItemRef.isServerId(id)
 
