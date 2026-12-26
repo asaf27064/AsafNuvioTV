@@ -101,9 +101,10 @@ fun NuvioNavHost(
 // keeps a constant width while navigating between root and non-root routes.
 private fun NavGraphBuilder.rootComposable(
     route: String,
+    arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
     content: @Composable (NavBackStackEntry) -> Unit
 ) {
-    composable(route) { backStackEntry ->
+    composable(route, arguments = arguments) { backStackEntry ->
         val inset = if (route in LocalRootRoutes.current) LocalRootContentInset.current else 0.dp
         Box(modifier = Modifier.padding(start = inset)) {
             content(backStackEntry)
@@ -1455,6 +1456,31 @@ private fun PlaybackNavHost(
                     )
                 }
             )
+        }
+
+        // AsafNuvio: the Movies and Series pages, folders of their own making (TypePages).
+        for ((route, kind) in listOf(
+            com.nuvio.tv.asafnuvio.TypePages.MOVIES_ROUTE to com.nuvio.tv.asafnuvio.TypePages.Kind.MOVIES,
+            com.nuvio.tv.asafnuvio.TypePages.SERIES_ROUTE to com.nuvio.tv.asafnuvio.TypePages.Kind.SERIES
+        )) {
+            rootComposable(
+                route,
+                arguments = listOf(
+                    navArgument("collectionId") { type = NavType.StringType; defaultValue = com.nuvio.tv.asafnuvio.TypePages.pageId(kind) },
+                    navArgument("folderId") { type = NavType.StringType; defaultValue = com.nuvio.tv.asafnuvio.TypePages.FOLDER_ID }
+                )
+            ) {
+                com.nuvio.tv.ui.screens.collection.FolderDetailScreen(
+                    onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
+                        val heroBackdrop = HeroBackdropState.consumeAndClear()
+                        navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl, heroBackdropUrl = heroBackdrop))
+                    },
+                    onBack = { navController.popBackStack() },
+                    onNavigateToFolderDetail = { collectionId, folderId ->
+                        navController.navigate(Screen.FolderDetail.createRoute(collectionId, folderId))
+                    }
+                )
+            }
         }
 
         rootComposable(Screen.Library.route) {

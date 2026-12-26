@@ -341,7 +341,7 @@ class ScoutEngine @Inject constructor(
                 if (picks.isEmpty()) null else ScoutBecause(seed.name, picks)
             }
         val gems = (gemFilms + gemSeries).filterNot(full::blocks).filter(::fits).take(GEM_ITEMS)
-        val suitable = (improved?.picked?.takeIf { it.isNotEmpty() } ?: picked).filter(::fits)
+        val suitable = withoutVeryOld((improved?.picked?.takeIf { it.isNotEmpty() } ?: picked).filter(::fits))
         val rows = improved?.rows.orEmpty().map { row ->
             val kept = row.picks.filter(::fits)
             row.copy(picks = if (ceiling == null) kept else scoutTopUpRow(kept, suitable, row.genre, TASTE_ROW_ITEMS))
@@ -502,3 +502,9 @@ internal fun TmdbDiscoverResult.toPick(tv: Boolean): ScoutPick? = ScoutPick(
     language = originalLanguage,
     origin = originCountry.orEmpty()
 )
+
+/** AsafNuvio: films of the 1940s led the first picks (2026-12-25). Titles over 45 years old leave, while enough others stay. */
+internal fun withoutVeryOld(picks: List<ScoutPick>, thisYear: Int = java.time.LocalDate.now().year): List<ScoutPick> {
+    val newer = picks.filter { pick -> pick.released?.take(4)?.toIntOrNull()?.let { it >= thisYear - 45 } ?: true }
+    return if (newer.size >= 15) newer else picks
+}

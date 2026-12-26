@@ -67,6 +67,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.movableContentOf
@@ -1527,11 +1529,14 @@ open class MainActivity : ComponentActivity() {
                             .distinctUntilChanged()
                     }
                     val scoutInMenu by scoutInMenuFlow.collectAsState(initial = com.nuvio.tv.domain.model.ScoutFeature.available)
-                    val rootRoutes = remember(discoverLocation, calendarInMenu, scoutInMenu) {
+                    val typePagesFlow = remember { com.nuvio.tv.asafnuvio.TypePages.inMenu(this@MainActivity) }
+                    val typePages by typePagesFlow.collectAsState(initial = false)
+                    val rootRoutes = remember(discoverLocation, calendarInMenu, scoutInMenu, typePages) {
                         appRootRoutes(
                             discoverInSidebar = discoverLocation == DiscoverLocation.IN_SIDEBAR,
                             calendarInMenu = calendarInMenu,
-                            scoutInMenu = scoutInMenu
+                            scoutInMenu = scoutInMenu,
+                            typePages = typePages
                         )
                     }
 
@@ -1562,6 +1567,8 @@ open class MainActivity : ComponentActivity() {
                     val strNavSettings = stringResource(R.string.nav_settings)
                     val strNavCalendar = stringResource(R.string.nav_calendar)
                     val strNavScout = stringResource(R.string.scout_title)
+                    val strNavMovies = stringResource(R.string.type_movies)
+                    val strNavSeries = stringResource(R.string.type_series_plural)
                     val drawerItems = remember(
                         strNavHome,
                         strNavDiscover,
@@ -1571,7 +1578,10 @@ open class MainActivity : ComponentActivity() {
                         strNavCalendar,
                         discoverLocation,
                         calendarInMenu,
-                        scoutInMenu
+                        scoutInMenu,
+                        typePages,
+                        strNavMovies,
+                        strNavSeries
                     ) {
                         buildList {
                             add(
@@ -1581,6 +1591,10 @@ open class MainActivity : ComponentActivity() {
                                     icon = Icons.Default.Home
                                 )
                             )
+                            if (typePages) {
+                                add(DrawerItem(route = com.nuvio.tv.asafnuvio.TypePages.MOVIES_ROUTE, label = strNavMovies, icon = Icons.Default.Movie))
+                                add(DrawerItem(route = com.nuvio.tv.asafnuvio.TypePages.SERIES_ROUTE, label = strNavSeries, icon = Icons.Default.Tv))
+                            }
                             if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(
                                     DrawerItem(
@@ -3415,8 +3429,17 @@ internal fun launchTargetsReady(storedMode: ExperienceMode?, hasChosenLayout: Bo
     resolveStartExperienceMode(storedMode, hasChosenLayout) != null
 
 /** Pages with a menu entry; a page without one, such as a hidden Calendar opened from a reminder, goes Back to Home. */
-internal fun appRootRoutes(discoverInSidebar: Boolean, calendarInMenu: Boolean, scoutInMenu: Boolean): Set<String> = buildSet {
+internal fun appRootRoutes(
+    discoverInSidebar: Boolean,
+    calendarInMenu: Boolean,
+    scoutInMenu: Boolean,
+    typePages: Boolean = false
+): Set<String> = buildSet {
     add(Screen.Home.route)
+    if (typePages) {
+        add(com.nuvio.tv.asafnuvio.TypePages.MOVIES_ROUTE)
+        add(com.nuvio.tv.asafnuvio.TypePages.SERIES_ROUTE)
+    }
     add(Screen.Search.route)
     if (scoutInMenu) add(Screen.Scout.route)
     add(Screen.Library.route)

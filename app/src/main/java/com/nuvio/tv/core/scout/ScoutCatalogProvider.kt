@@ -128,7 +128,7 @@ class ScoutCatalogProvider @Inject constructor(
 
     override fun anchorFor(key: String, saved: List<String>): String? {
         val slot = slotKeys.indexOf(key)
-        if (slot < 0) return null
+        if (slot < 0) return afterFirstCollection(key, saved)
         slotKeys.take(slot).lastOrNull { it in saved }?.let { return it }
         val legacyPrefix = catalogRowLegacyKey(ADDON_ID, ROW_TYPE, CATALOG_TASTE)
         saved.firstOrNull { it.startsWith(legacyPrefix) && it !in slotKeys }?.let { return it }
@@ -136,6 +136,12 @@ class ScoutCatalogProvider @Inject constructor(
             .map { catalogRowLegacyKey(ADDON_ID, ROW_TYPE, it) }
             .filter { it in saved }
             .maxByOrNull(saved::indexOf)
+    }
+
+    /** AsafNuvio: on a Home with collections the picks come right after the first one, never above it, in their own order. */
+    private fun afterFirstCollection(key: String, saved: List<String>): String? {
+        val first = saved.firstOrNull { it.startsWith("collection_") && it != "collection_$TILES_COLLECTION_ID" } ?: return null
+        return defaultFirstKeys.takeWhile { it != key }.lastOrNull { it in saved } ?: first
     }
 
     private fun startOnce() {
@@ -200,10 +206,10 @@ class ScoutCatalogProvider @Inject constructor(
         val leftOut = ScoutLeaveOut.of(settings).also { leaveOut = it }
         val catalogs = buildList {
             if (settings.pickedRow && !pool?.picked.isNullOrEmpty()) add(descriptor(CATALOG_PICKED, context.getString(R.string.scout_row_picked)))
-            if (settings.pickedRow && !pool?.newForYou.isNullOrEmpty()) add(descriptor(CATALOG_NEW, context.getString(R.string.scout_picks_row_new)))
-            if (settings.pickedRow && !pool?.trendingForYou.isNullOrEmpty()) add(descriptor(CATALOG_TRENDING, context.getString(R.string.scout_picks_row_trending)))
+            if (settings.pickedRow && settings.genreRows && !pool?.newForYou.isNullOrEmpty()) add(descriptor(CATALOG_NEW, context.getString(R.string.scout_picks_row_new)))
+            if (settings.pickedRow && settings.genreRows && !pool?.trendingForYou.isNullOrEmpty()) add(descriptor(CATALOG_TRENDING, context.getString(R.string.scout_picks_row_trending)))
             val popularLanguage = pool?.popularLanguage
-            if (settings.pickedRow && popularLanguage != null && !pool?.popularInLanguage.isNullOrEmpty() && popularLanguage !in leftOut.languages) {
+            if (settings.pickedRow && settings.genreRows && popularLanguage != null && !pool?.popularInLanguage.isNullOrEmpty() && popularLanguage !in leftOut.languages) {
                 val name = scoutLanguageLocale(popularLanguage).getDisplayLanguage(context.resources.configuration.locales[0]).ifBlank { popularLanguage }
                 add(descriptor(CATALOG_LANGUAGE, context.getString(R.string.scout_picks_row_language, name)))
             }

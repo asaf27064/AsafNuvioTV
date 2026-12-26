@@ -15,6 +15,13 @@ import com.nuvio.tv.ui.screens.settings.V2ChoiceRow
 @Composable
 internal fun DesignChoiceRows() {
     val context = LocalContext.current
+    val typePages by com.nuvio.tv.asafnuvio.TypePages.chosen(context).collectAsState()
+    com.nuvio.tv.ui.screens.settings.SettingsToggleRow(
+        title = stringResource(R.string.asafnuvio_type_pages),
+        subtitle = stringResource(R.string.asafnuvio_type_pages_sub),
+        checked = typePages != false,
+        onToggle = { com.nuvio.tv.asafnuvio.TypePages.set(context, typePages == false) }
+    )
     val available by Designs.available.collectAsState()
     if (!available) return
     val app by Designs.chosenAppDesign.collectAsState()

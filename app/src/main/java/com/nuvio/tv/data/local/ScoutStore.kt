@@ -243,22 +243,24 @@ class ScoutStore @Inject constructor(
 
     suspend fun profileOf(profileId: Int): ScoutProfile = readProfile(profileId, factory.get(profileId, FEATURE).data.first())
 
+    // AsafNuvio (Asaf, 2026-12-26): Scout starts small, two or three rows of picks beside the build's own collections. The
+    // genre rows, hidden gems, mixes, its page in the menu and the question after a film are choices in Settings.
     internal fun readSettings(p: Preferences) = ScoutSettings(
         ratingsEnabled = p[ratingsEnabled] ?: true,
-        askAfterFilm = p[askAfterFilm] ?: true,
+        askAfterFilm = p[askAfterFilm] ?: false,
         pickedRow = p[pickedRow] ?: true,
-        genreRows = p[genreRows] ?: p[pickedRow] ?: true,
+        genreRows = p[genreRows] ?: false,
         becauseRow = p[becauseRow] ?: true,
-        gemsRow = p[gemsRow] ?: true,
+        gemsRow = p[gemsRow] ?: false,
         tilesRow = p[tilesRow] ?: false,
-        mixesRow = p[mixesRow] ?: true,
+        mixesRow = p[mixesRow] ?: false,
         leaveOutGenres = p[leaveOutGenres].orEmpty().mapNotNull(String::toIntOrNull).toSet(),
         leaveOutLanguages = p[leaveOutLanguages].orEmpty(),
         savedSlices = p[savedSlices].orEmpty().split(",").filter(String::isNotBlank),
         tasteRow = p[tasteRow] ?: "titles",
         sendToTrackers = p[sendToTrackers] ?: false,
         useTrackerRatings = p[useTrackerRatings] ?: true,
-        menuVisible = p[menuVisible] ?: true,
+        menuVisible = p[menuVisible] ?: false,
         countryShelf = p[countryShelf] ?: true,
         addonArtwork = p[addonArtwork] ?: false
     )
