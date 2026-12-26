@@ -145,5 +145,5 @@
     <string name="asafnuvio_tg_err_step">טלגרם מבקש עוד שלב שאפשר לעשות רק באפליקציה שלו. סיימו אותו שם ונסו שוב.</string>
     <string name="asafnuvio_tg_err_other">טלגרם לא אישר את החיבור (%1$s).</string>
     <string name="asafnuvio_type_pages">דפי סרטים וסדרות</string>
-    <string name="asafnuvio_type_pages_sub">שני דפים בתפריט הצד: באחד רק סרטים ובשני רק סדרות</string>
+    <string name="asafnuvio_type_pages_sub">שני דפים בתפריט: באחד רק סרטים ובשני רק סדרות</string>
 </resources>

@@ -133,7 +133,9 @@ fun V2TopNavigation(
                             var itemFocused by remember { mutableStateOf(false) }
                             Button(onClick = {
                                 onNavigate(item.route)
-                                returnToContent = true
+                                // AsafNuvio: the Movies and Series pages take the focus themselves once their rows load. Asked
+                                // for now, it would land on a card of the Home that is leaving, and Home would keep that card.
+                                returnToContent = item.route == currentRoute || !com.nuvio.tv.asafnuvio.TypePages.isPage(item.route)
                             }, modifier = Modifier.focusRequester(routeFocus.getValue(item.route))
                                 .focusProperties { down = contentFocus }
                                 .onFocusChanged { itemFocused = it.isFocused; if (it.isFocused) lastRoute = item.route }
