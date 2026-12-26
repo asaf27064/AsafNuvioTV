@@ -204,7 +204,7 @@ internal fun ScoutSettingsContent(
     ) {
         item(key = "header") {
             SettingsDetailHeader(
-                title = stringResource(R.string.scout_title),
+                title = stringResource(R.string.asafnuvio_for_you_settings),
                 subtitle = stringResource(R.string.scout_settings_subtitle)
             )
         }

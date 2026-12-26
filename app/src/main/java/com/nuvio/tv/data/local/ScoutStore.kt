@@ -245,14 +245,14 @@ class ScoutStore @Inject constructor(
 
     suspend fun profileOf(profileId: Int): ScoutProfile = readProfile(profileId, factory.get(profileId, FEATURE).data.first())
 
-    // AsafNuvio (Asaf, 2026-12-26): Scout starts small, two or three rows of picks beside the build's own collections. The
-    // genre rows, hidden gems, mixes, its page in the menu and the question after a film are choices in Settings.
+    // AsafNuvio (Asaf, 2026-12-26): Scout starts with one row, "Picked for you", and its own page in the menu. The
+    // "because you watched" and genre rows, hidden gems, mixes and the question after a film are choices in Settings.
     internal fun readSettings(p: Preferences) = ScoutSettings(
         ratingsEnabled = p[ratingsEnabled] ?: true,
         askAfterFilm = p[askAfterFilm] ?: false,
         pickedRow = p[pickedRow] ?: true,
         genreRows = p[genreRows] ?: false,
-        becauseRow = p[becauseRow] ?: true,
+        becauseRow = p[becauseRow] ?: false,
         gemsRow = p[gemsRow] ?: false,
         tilesRow = p[tilesRow] ?: false,
         mixesRow = p[mixesRow] ?: false,
@@ -262,7 +262,7 @@ class ScoutStore @Inject constructor(
         tasteRow = p[tasteRow] ?: "titles",
         sendToTrackers = p[sendToTrackers] ?: false,
         useTrackerRatings = p[useTrackerRatings] ?: true,
-        menuVisible = p[menuVisible] ?: false,
+        menuVisible = p[menuVisible] ?: true,
         countryShelf = p[countryShelf] ?: true,
         addonArtwork = p[addonArtwork] ?: false,
         minRating = p[minRating] ?: com.nuvio.tv.domain.model.SCOUT_MIN_RATING

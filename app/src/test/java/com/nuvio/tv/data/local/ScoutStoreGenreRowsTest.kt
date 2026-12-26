@@ -13,14 +13,14 @@ class ScoutStoreGenreRowsTest {
     private val genre = booleanPreferencesKey("genre_rows")
 
     @Test
-    fun `Scout starts with its picks only`() {
+    fun `Scout starts with one row and its page`() {
         val start = store.readSettings(mutablePreferencesOf())
-        assertTrue(start.pickedRow && start.becauseRow)
-        assertFalse(start.genreRows || start.gemsRow || start.mixesRow || start.tilesRow || start.menuVisible || start.askAfterFilm)
+        assertTrue(start.pickedRow && start.menuVisible)
+        assertFalse(start.becauseRow || start.genreRows || start.gemsRow || start.mixesRow || start.tilesRow || start.askAfterFilm)
     }
 
     @Test
-    fun `Scout is in the menu once the switch is turned on`() {
+    fun `Scout's page follows its switch`() {
         assertTrue(store.readSettings(mutablePreferencesOf(booleanPreferencesKey("menu_visible") to true)).menuVisible)
         assertFalse(store.readSettings(mutablePreferencesOf(booleanPreferencesKey("menu_visible") to false)).menuVisible)
     }

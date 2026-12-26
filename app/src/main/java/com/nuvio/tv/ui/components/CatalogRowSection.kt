@@ -284,7 +284,7 @@ fun CatalogRowSection(
     val catalogTitle = remember(catalogRow.catalogName, catalogRow.addonId, typeLabel, showCatalogTypeSuffix) {
         val formattedName = catalogRow.catalogName.replaceFirstChar { it.uppercase() }
         if (formattedName.isBlank()) ""
-        else if (showCatalogTypeSuffix && typeLabel.isNotEmpty() && !ServerCatalog.isServerAddonId(catalogRow.addonId)) {
+        else if (showCatalogTypeSuffix && typeLabel.isNotEmpty() && !ServerCatalog.namedAlone(catalogRow.addonId)) {
             "$formattedName - $typeLabel"
         } else {
             formattedName
