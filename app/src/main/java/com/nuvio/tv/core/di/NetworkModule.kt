@@ -23,6 +23,7 @@ import com.nuvio.tv.data.remote.api.RealDebridApi
 import com.nuvio.tv.data.remote.api.SeriesGraphApi
 import com.nuvio.tv.data.remote.api.TmdbApi
 import com.nuvio.tv.data.remote.api.TorboxApi
+import com.nuvio.tv.data.remote.dto.AddonBehaviorHintsAdapterFactory
 import com.nuvio.tv.data.simkl.OkHttpSimklEngine
 import com.nuvio.tv.data.simkl.SimklApiClient
 import com.nuvio.tv.data.simkl.SimklApiConfiguration
@@ -106,6 +107,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideMoshi(): Moshi = Moshi.Builder()
+        .add(AddonBehaviorHintsAdapterFactory)
         .add(KotlinJsonAdapterFactory())
         .build()
 
