@@ -90,6 +90,7 @@ import com.nuvio.tv.core.player.TrailerVideoPlane
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import com.nuvio.tv.ui.components.AutoScrollingText
 
 private data class ModernHeroSecondaryMeta(
@@ -470,6 +471,9 @@ internal fun ModernHeroGradientLayer(
     )
 }
 
+/** Where the designs' top menu ends, from the top of the screen. */
+private val DESIGN_TOP_MENU_BOTTOM = 48.dp
+
 @Composable
 internal fun HeroTitleBlock(
     previewProvider: () -> HeroPreview?,
@@ -630,7 +634,16 @@ private fun HeroTitleContent(
             .clearAndSetSemantics { contentDescription = heroDescription },
         verticalArrangement = Arrangement.spacedBy(titleSpacing)
     ) {
-        com.nuvio.tv.ui.v2.atmosphere.AtmosphereGreeting(Modifier.graphicsLayer { alpha = metaAlpha })
+        // AsafNuvio designs have a menu along the top: with a tall logo and a long description there is no room left for
+        // the greeting under it, so it steps aside instead of showing cut in half.
+        val greetingClear = remember { mutableStateOf(true) }
+        val menuBottomPx = if (com.nuvio.tv.asafnuvio.design.LocalDesignLook.current != null)
+            with(density) { DESIGN_TOP_MENU_BOTTOM.toPx() } else 0f
+        com.nuvio.tv.ui.v2.atmosphere.AtmosphereGreeting(
+            Modifier
+                .onPlaced { greetingClear.value = it.positionInRoot().y >= menuBottomPx }
+                .graphicsLayer { alpha = if (greetingClear.value) metaAlpha else 0f }
+        )
         // Text remains readable on logo failure/timeout; both choices occupy the same slot.
         val asText = com.nuvio.tv.ui.components.titlesAsText()
         // AsafNuvio designs: a design shows the title's logo larger.
