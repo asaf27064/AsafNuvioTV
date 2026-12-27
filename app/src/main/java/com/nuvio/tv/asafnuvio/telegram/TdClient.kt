@@ -35,6 +35,7 @@ sealed class TgAuth {
     data object Starting : TgAuth()
     data object NeedLogin : TgAuth()            // signed out: offer the QR
     data class Qr(val link: String) : TgAuth()  // scan this in Telegram on the phone
+    data class Code(val phone: String, val viaApp: Boolean) : TgAuth() // the code Telegram sent (to its app, or by SMS)
     data class Password(val hint: String) : TgAuth()
     data class Ready(val name: String) : TgAuth()
     data class Error(val message: String) : TgAuth()
@@ -115,7 +116,7 @@ object TdClient {
         if (!hasSession(context)) return false
         start(context)
         val settled = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
-            auth.first { it is TgAuth.Ready || it == TgAuth.NeedLogin || it is TgAuth.Qr || it is TgAuth.Password || it is TgAuth.Error }
+            auth.first { it is TgAuth.Ready || it == TgAuth.NeedLogin || it is TgAuth.Qr || it is TgAuth.Code || it is TgAuth.Password || it is TgAuth.Error }
         }
         return settled is TgAuth.Ready
     }
@@ -203,6 +204,11 @@ object TdClient {
             "authorizationStateWaitPhoneNumber" -> setAuth(p, TgAuth.NeedLogin)
             "authorizationStateWaitOtherDeviceConfirmation" ->
                 setAuth(p, TgAuth.Qr(state["link"]?.jsonPrimitive?.contentOrNull.orEmpty()))
+            "authorizationStateWaitCode" -> {
+                val info = state["code_info"]?.jsonObject
+                val viaApp = info?.get("type")?.jsonObject?.type() == "authenticationCodeTypeTelegramMessage"
+                setAuth(p, TgAuth.Code(info?.get("phone_number").str().orEmpty(), viaApp))
+            }
             "authorizationStateWaitPassword" ->
                 setAuth(p, TgAuth.Password(state["password_hint"]?.jsonPrimitive?.contentOrNull.orEmpty()))
             "authorizationStateReady" -> {
@@ -323,6 +329,33 @@ object TdClient {
             put("@type", "requestQrCodeAuthentication")
             put("other_user_ids", kotlinx.serialization.json.JsonArray(emptyList()))
         })
+    }
+
+    /**
+     * Signing in with a phone number, for a box whose owner is somewhere else (a viewer, 2026-12-27): Telegram sends a
+     * code to that number's Telegram, and it is read out over the phone. Only before a QR was asked for; after one,
+     * [restartSignIn] first.
+     */
+    suspend fun submitPhone(phone: String) {
+        request(buildJsonObject { put("@type", "setAuthenticationPhoneNumber"); put("phone_number", normalizePhone(phone)) })
+    }
+
+    suspend fun submitCode(code: String) {
+        request(buildJsonObject { put("@type", "checkAuthenticationCode"); put("code", code.filter { it.isDigit() }) })
+    }
+
+    /** Back from the QR, code or password step to the start: drops the unfinished sign-in; the window starts a new one. */
+    fun restartSignIn() = send(buildJsonObject { put("@type", "logOut") })
+
+    /** A local Israeli number (050...) becomes +97250...; anything already international stays as typed. */
+    internal fun normalizePhone(raw: String): String {
+        val digits = raw.filter { it.isDigit() || it == '+' }
+        return when {
+            digits.startsWith("+") -> digits
+            digits.startsWith("00") -> "+" + digits.drop(2)
+            digits.startsWith("0") && digits.length == 10 -> "+972" + digits.drop(1)
+            else -> digits
+        }
     }
 
     suspend fun submitPassword(password: String) {

@@ -1187,35 +1187,12 @@ fun ModernHomeContent(
                         homeRowsMoving(verticalRowListState.isScrollInProgress, verticalMoveInFlight)
                 }
             }
-            // AsafNuvio Cinema: Play and More info for the title the billboard shows (the focused card's).
-            val cinemaHome = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current == com.nuvio.tv.asafnuvio.design.AppDesign.CINEMA
             val auraHome = com.nuvio.tv.asafnuvio.design.LocalAppDesign.current == com.nuvio.tv.asafnuvio.design.AppDesign.AURA
-            val cinemaHeroButtons: (@Composable () -> Unit)? = if (auraHome) {
+            // Aura's line for the remote. Cinema had Play and More info here, which did what a press (or a long press) on
+            // the card does and took a line from the description (a viewer and Asaf, 2026-12-27).
+            val heroFooter: (@Composable () -> Unit)? = if (auraHome) {
                 { com.nuvio.tv.asafnuvio.design.AuraRemoteHint() }
-            } else if (!cinemaHome) null else {
-                {
-                    // The item the hero shows (the same clamped index the hero uses, so the two never disagree).
-                    val payload = activeRowKey.value?.let { rowByKey.map[it] }?.items?.list
-                        ?.getOrNull(clampedActiveItemIndexState.value)?.payload
-                    // Play plays only where the card itself plays (Continue watching); a catalog title or the Coming up
-                    // row opens its page, so there the billboard offers More info alone rather than a Play that is not.
-                    val comingUpRow = activeRowKey.value == MODERN_COMING_UP_ROW_KEY
-                    com.nuvio.tv.asafnuvio.design.CinemaHeroButtons(
-                        resume = payload is ModernPayload.ContinueWatching,
-                        onPlay = when (payload) {
-                            is ModernPayload.ContinueWatching -> if (comingUpRow) null else { { onContinueWatchingClick(payload.item) } }
-                            else -> null
-                        },
-                        onInfo = when (payload) {
-                            is ModernPayload.ContinueWatching -> { { onContinueWatchingDetails(payload.item) } }
-                            is ModernPayload.Catalog -> if (payload.itemId.startsWith("__placeholder_")) null
-                                else { { onNavigateToDetail(payload.itemId, payload.itemType, payload.addonBaseUrl) } }
-                            is ModernPayload.CollectionFolder -> { { onNavigateToFolderDetail(payload.collectionId, payload.folderId) } }
-                            null -> null
-                        }
-                    )
-                }
-            }
+            } else null
             ModernHomeHero(
                 liveScene = liveHeroSceneState,
                 atmospherePaused = atmospherePaused,
@@ -1236,7 +1213,7 @@ fun ModernHomeContent(
                 logoHeight = modernHeroLogoHeight(modernHeroTextMaxHeight(screenHeight, rowsViewportHeight), portrait = !useLandscapePosters),
                 descriptionAutoScrollEnabled = uiState.heroDescriptionAutoScrollEnabled,
                 titleModifier = heroMetadataModifier,
-                titleFooter = cinemaHeroButtons
+                titleFooter = heroFooter
             )
 
             val latestOnFocusedRowKeyChanged by rememberUpdatedState(onFocusedRowKeyChanged)

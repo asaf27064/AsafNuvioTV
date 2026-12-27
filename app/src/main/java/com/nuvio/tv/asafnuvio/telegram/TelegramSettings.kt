@@ -41,6 +41,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nuvio.tv.ui.components.PageDialog
@@ -98,6 +100,10 @@ internal fun tgErrorText(context: android.content.Context, message: String?): St
         m.isBlank() -> context.getString(R.string.asafnuvio_tg_slow)
         "PASSWORD_HASH_INVALID" in m -> context.getString(R.string.asafnuvio_tg_err_password)
         wait != null -> context.getString(R.string.asafnuvio_tg_err_wait, ((wait + 59) / 60).toInt())
+        "PHONE_NUMBER_INVALID" in m -> context.getString(R.string.asafnuvio_tg_err_phone)
+        "PHONE_NUMBER_BANNED" in m -> context.getString(R.string.asafnuvio_tg_err_banned)
+        "PHONE_CODE_INVALID" in m || "PHONE_CODE_EMPTY" in m -> context.getString(R.string.asafnuvio_tg_err_code)
+        "PHONE_CODE_EXPIRED" in m -> context.getString(R.string.asafnuvio_tg_err_code_expired)
         m == TdClient.STEP_NEEDS_TELEGRAM -> context.getString(R.string.asafnuvio_tg_err_step)
         else -> context.getString(R.string.asafnuvio_tg_err_other, m)
     }
@@ -106,20 +112,43 @@ internal fun tgErrorText(context: android.content.Context, message: String?): St
 @Composable
 private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit = {}, firstRun: Boolean = false) {
     val auth by TdClient.auth.collectAsState()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
     var live by remember { mutableStateOf(false) }
+    // The phone number instead of the QR (a viewer, 2026-12-27: a box in someone else's home, its Telegram owner away).
+    var byPhone by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val send: (String, suspend () -> Unit) -> Unit = { step, request ->
+        if (!busy) {
+            busy = true
+            error = null
+            scope.launch {
+                try {
+                    request()
+                } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+                    error = tgErrorText(context, null)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    error = tgErrorText(context, failure.message)
+                    if (failure is TdException) TgLive.report("signin_error", mapOf("step" to step, "error" to "${failure.code} ${failure.message}"))
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
 
     // Signed out: ask for a QR link straight away, so the code is on screen when the window opens.
     // Closed (after "disconnect", or a new attempt): start again, so the window never waits for nothing.
-    val context = LocalContext.current
-    LaunchedEffect(auth) {
-        if (auth == TgAuth.NeedLogin) TdClient.startQrLogin()
+    LaunchedEffect(auth, byPhone) {
+        if (auth == TgAuth.NeedLogin && !byPhone) TdClient.startQrLogin()
         if (auth == TgAuth.Idle) TdClient.start(context)
     }
     // Waiting for Telegram for long (no internet, a filter or a VPN that blocks it): say so and offer another try.
-    val waiting = auth == TgAuth.Starting || auth == TgAuth.NeedLogin || auth == TgAuth.Idle
+    val waiting = auth == TgAuth.Starting || (auth == TgAuth.NeedLogin && !byPhone) || auth == TgAuth.Idle
     var attempt by remember { mutableStateOf(0) }
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(waiting, attempt) {
@@ -150,51 +179,36 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
                     Text(stringResource(R.string.asafnuvio_tg_scan), color = Color.White)
                     bitmap?.let {
                         Box(Modifier.background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
-                            Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.size(260.dp))
+                            Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.size(if (firstRun) 220.dp else 260.dp))
                         }
                     }
                     Text(stringResource(R.string.asafnuvio_tg_scan_how), color = Color(0xFFB8C0CC), fontSize = 14.sp)
-                }
-                is TgAuth.Password -> {
-                    var pw by remember { mutableStateOf("") }
-                    var busy by remember { mutableStateOf(false) }
-                    val field = remember { FocusRequester() }
-                    val keyboard = LocalSoftwareKeyboardController.current
-                    LaunchedEffect(Unit) {
-                        kotlinx.coroutines.delay(300)
-                        runCatching { field.requestFocus() }
-                        keyboard?.show()
+                    // After a QR Telegram takes a number only in a new sign-in, so this one is dropped first.
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { byPhone = true; error = null; TdClient.restartSignIn() }) { Text(stringResource(R.string.asafnuvio_tg_use_phone)) }
+                        if (firstRun) Button(onClick = onDismiss) { Text(stringResource(R.string.asafnuvio_tg_later)) }
                     }
-                    val submit = {
-                        if (pw.isNotEmpty() && !busy) {
-                            busy = true
-                            error = null
-                            scope.launch {
-                                error = runCatching { TdClient.submitPassword(pw) }.exceptionOrNull()
-                                    ?.let { tgErrorText(context, (it as? TdException)?.message) }
-                                busy = false
-                            }
-                        }
-                    }
-                    Text(stringResource(R.string.asafnuvio_tg_password), color = Color.White)
-                    if (a.hint.isNotBlank()) Text(stringResource(R.string.asafnuvio_tg_password_hint, a.hint), color = Color(0xFFB8C0CC), fontSize = 14.sp)
-                    BasicTextField(
-                        value = pw,
-                        onValueChange = { pw = it },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
-                        textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
-                        cursorBrush = SolidColor(Color.White),
-                        modifier = Modifier
-                            .width(360.dp)
-                            .focusRequester(field)
-                            .background(Color(0xFF232836), RoundedCornerShape(8.dp))
-                            .padding(12.dp)
-                    )
-                    Button(onClick = { submit() }) { Text(stringResource(R.string.asafnuvio_tg_continue)) }
                 }
+                is TgAuth.Code -> TgField(
+                    title = stringResource(if (a.viaApp) R.string.asafnuvio_tg_code_in_app else R.string.asafnuvio_tg_code_by_sms, "\u2066+${a.phone.trimStart('+')}\u2069"),
+                    note = stringResource(R.string.asafnuvio_tg_code_note),
+                    keyboardType = KeyboardType.Number,
+                    busy = busy,
+                    ready = { v -> v.count { it.isDigit() } >= 4 },
+                    submit = { v -> send("code") { TdClient.submitCode(v) } },
+                    backLabel = stringResource(R.string.asafnuvio_tg_start_over),
+                    onBack = { byPhone = false; error = null; TdClient.restartSignIn() }
+                )
+                is TgAuth.Password -> TgField(
+                    title = stringResource(R.string.asafnuvio_tg_password),
+                    note = a.hint.takeIf { it.isNotBlank() }?.let { stringResource(R.string.asafnuvio_tg_password_hint, it) },
+                    keyboardType = KeyboardType.Password,
+                    busy = busy,
+                    ready = { v -> v.isNotEmpty() },
+                    submit = { v -> send("password") { TdClient.submitPassword(v) } },
+                    backLabel = stringResource(R.string.asafnuvio_tg_start_over),
+                    onBack = { byPhone = false; error = null; TdClient.restartSignIn() }
+                )
                 is TgAuth.Ready -> if (picking) {
                     TelegramRowsPicker(onDone = { picking = false })
                 } else if (live) {
@@ -211,22 +225,93 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
                 }
                 is TgAuth.Error -> {
                     Text(tgErrorText(context, a.message), color = Color(0xFFFF8A8A))
-                    Button(onClick = { TdClient.retry(context) }) { Text(stringResource(R.string.asafnuvio_tg_retry)) }
-                }
-                TgAuth.Unavailable -> Text(stringResource(R.string.asafnuvio_tg_unavailable), color = Color.White)
-                else -> {
-                    Text(stringResource(R.string.asafnuvio_tg_starting), color = Color.White)
-                    if (slow) {
-                        Text(stringResource(R.string.asafnuvio_tg_slow), color = Color(0xFFB8C0CC), fontSize = 14.sp)
-                        Button(onClick = { attempt++; TdClient.retry(context) }) { Text(stringResource(R.string.asafnuvio_tg_retry)) }
+                    // A step only Telegram's app can do is kept with the sign-in: a new try starts from the beginning.
+                    Button(onClick = { if (a.message == TdClient.STEP_NEEDS_TELEGRAM) TdClient.restartSignIn() else TdClient.retry(context) }) {
+                        Text(stringResource(R.string.asafnuvio_tg_retry))
                     }
                 }
+                TgAuth.NeedLogin -> if (!byPhone) TgConnecting(slow) { attempt++; TdClient.retry(context) } else TgField(
+                    title = stringResource(R.string.asafnuvio_tg_phone),
+                    note = stringResource(R.string.asafnuvio_tg_phone_note),
+                    keyboardType = KeyboardType.Phone,
+                    busy = busy,
+                    hint = "050 123 4567",
+                    action = stringResource(R.string.asafnuvio_tg_send_code),
+                    ready = { v -> v.count { it.isDigit() } >= 7 },
+                    submit = { v -> send("phone") { TdClient.submitPhone(v) } },
+                    backLabel = stringResource(R.string.asafnuvio_tg_use_qr),
+                    onBack = { error = null; byPhone = false }
+                )
+                TgAuth.Unavailable -> Text(stringResource(R.string.asafnuvio_tg_unavailable), color = Color.White)
+                else -> TgConnecting(slow) { attempt++; TdClient.retry(context) }
             }
             error?.let { Text(it, color = Color(0xFFFF8A8A), fontSize = 14.sp) }
-            if (firstRun && auth !is TgAuth.Ready) {
+            if (firstRun && auth !is TgAuth.Ready && auth !is TgAuth.Qr) {
                 Button(onClick = onDismiss) { Text(stringResource(R.string.asafnuvio_tg_later)) }
             }
         }
+    }
+}
+
+@Composable
+private fun TgConnecting(slow: Boolean, onRetry: () -> Unit) {
+    Text(stringResource(R.string.asafnuvio_tg_starting), color = Color.White)
+    if (slow) {
+        Text(stringResource(R.string.asafnuvio_tg_slow), color = Color(0xFFB8C0CC), fontSize = 14.sp)
+        Button(onClick = onRetry) { Text(stringResource(R.string.asafnuvio_tg_retry)) }
+    }
+}
+
+/** One line to type (a number, a code, a password) with its button, and the way back. Numbers read left to right. */
+@Composable
+private fun TgField(
+    title: String,
+    note: String?,
+    keyboardType: KeyboardType,
+    busy: Boolean,
+    ready: (String) -> Boolean,
+    submit: (String) -> Unit,
+    backLabel: String,
+    onBack: () -> Unit,
+    hint: String = "",
+    action: String = stringResource(R.string.asafnuvio_tg_continue)
+) {
+    var value by remember { mutableStateOf("") }
+    val field = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val style = TextStyle(color = Color.White, fontSize = 18.sp, textDirection = TextDirection.Ltr)
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(300)
+        runCatching { field.requestFocus() }
+        keyboard?.show()
+    }
+    val go = { if (!busy && ready(value)) submit(value) }
+    Text(title, color = Color.White, fontSize = 17.sp)
+    note?.let { Text(it, color = Color(0xFFB8C0CC), fontSize = 14.sp) }
+    BasicTextField(
+        value = value,
+        onValueChange = { value = it },
+        singleLine = true,
+        visualTransformation = if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); go() }),
+        textStyle = style,
+        cursorBrush = SolidColor(Color.White),
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty() && hint.isNotEmpty()) Text(hint, style = style.copy(color = Color(0xFF7D8696)))
+                inner()
+            }
+        },
+        modifier = Modifier
+            .width(360.dp)
+            .focusRequester(field)
+            .background(Color(0xFF232836), RoundedCornerShape(8.dp))
+            .padding(12.dp)
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = { go() }) { Text(if (busy) stringResource(R.string.asafnuvio_tg_starting) else action) }
+        Button(onClick = onBack) { Text(backLabel) }
     }
 }
 
