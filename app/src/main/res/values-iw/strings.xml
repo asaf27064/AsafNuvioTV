@@ -2085,7 +2085,7 @@
     <string name="subtitle_reset_defaults">איפוס לברירות מחדל</string>
     <string name="subtitle_tab_builtin">מובנות</string>
     <string name="subtitle_tab_addons">תוספים</string>
-    <string name="subtitle_tab_languages">שפות:</string>
+    <string name="subtitle_tab_languages">שפות</string>
     <string name="subtitle_tab_style">סגנון</string>
     <string name="subtitle_tab_delay">עיכוב</string>
     <string name="subtitle_delay_reset">איפוס</string>
@@ -2105,14 +2105,14 @@
     <string name="subtitle_style_color">צבע</string>
     <string name="subtitle_style_reset">איפוס</string>
     <string name="subtitle_style_font_size">גודל גופן</string>
-    <string name="subtitle_style_bold">מודגש:</string>
-    <string name="subtitle_style_text_color">צבע הטקסט:</string>
+    <string name="subtitle_style_bold">מודגש</string>
+    <string name="subtitle_style_text_color">צבע הטקסט</string>
     <string name="subtitle_style_text_opacity">שקיפות טקסט</string>
     <string name="subtitle_style_text_color_hdr">צבע הטקסט (HDR)</string>
     <string name="subtitle_style_text_opacity_hdr">שקיפות טקסט (HDR)</string>
     <string name="subtitle_style_brightness_hdr">בהירות (HDR)</string>
-    <string name="subtitle_style_outline">קו מתאר:</string>
-    <string name="subtitle_style_bottom_offset">מרווח תחתון:</string>
+    <string name="subtitle_style_outline">קו מתאר</string>
+    <string name="subtitle_style_bottom_offset">מרווח תחתון</string>
     <string name="subtitle_style_defaults">ברירות מחדל</string>
     <string name="subtitle_style_on">פועל</string>
     <string name="subtitle_style_off">כבוי</string>
