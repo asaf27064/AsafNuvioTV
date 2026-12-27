@@ -1,6 +1,5 @@
 package com.nuvio.tv.asafnuvio.telegram
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,14 +61,5 @@ class TgEpisodesTest {
     fun aFilmIsNotAnEpisode() {
         for (n in listOf("x s02e01", "x עונה 2 פרק 1", "x season 2 episode 1", "x פרק 1 עונה 2", "x s02 ep01")) assertTrue(n, TgEpisodes.isEpisode(n))
         for (n in listOf("dune part two 2024 1080p", "חולית חלק 2 2024", "ocean s 11", "se7en 1995")) assertFalse(n, TgEpisodes.isEpisode(n))
-    }
-
-    @Test
-    fun theEpisodeIsAskedForByNameAndCode() {
-        assertEquals(
-            listOf("לא קרה כלום פרק 1", "לא קרה כלום S02E01", "Nothing Happened S02E01"),
-            TgEpisodes.queries(listOf("לא קרה כלום", "Nothing Happened"), 2, 1)
-        )
-        assertEquals(listOf("Dark S01E10"), TgEpisodes.queries(listOf("Dark"), 1, 10))
     }
 }

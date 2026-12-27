@@ -71,14 +71,15 @@ class TelegramStreams @Inject constructor(
         }
         val (found, tagged) = withTimeoutOrNull(SEARCH_BUDGET_MS) {
             coroutineScope {
-                val byName = title.queries.flatMap { q -> FILTERS.map { f -> async { bounded { searchAll(q, f, if (series) 2 else 1) } } } }
-                // This episode by itself: Telegram answers newest first, so a season's first episode is behind all that was posted since.
-                val byEpisode = if (!series || s == null || e == null) emptyList() else
-                    TgEpisodes.queries(title.names, s, e).flatMap { q -> FILTERS.map { f -> async { bounded { searchAll(q, f, 1) } } } }
+                val byName = title.queries.flatMapIndexed { i, q -> FILTERS.map { f -> async { bounded { searchAll(q, f, if (series && i < 2) 2 else 1) } } } }
+                // This very episode, or the film with its year: Telegram answers newest first, so a season's first episode is
+                // behind all that was posted since. Few answers fit an episode's words, so it needs no filter (half the requests).
+                val exact = if (series) TgNames.episode(title.names, s ?: 0, e ?: 0).map { q -> async { bounded { searchAll(q, null, 1) } } }
+                else TgNames.withYear(title.names, title.year).flatMap { q -> FILTERS.map { f -> async { bounded { searchAll(q, f, 1) } } } }
                 val byTag = ids.map { id -> async { bounded { taggedVideos(id) } } }
                 // The local index (TgIndex): videos Telegram's search does not find by their words.
                 val byIndex = async { bounded { fromIndex(title, series, s, e) } }
-                (byIndex.await() + byEpisode.awaitAll().flatten() + byName.awaitAll().flatten()) to byTag.awaitAll().flatten()
+                (byIndex.await() + exact.awaitAll().flatten() + byName.awaitAll().flatten()) to byTag.awaitAll().flatten()
             }
         } ?: (emptyList<JsonObject>() to emptyList())
 
@@ -123,7 +124,7 @@ class TelegramStreams @Inject constructor(
 
     /** The index's videos that are this movie or episode, read back as messages (deleted ones drop out). */
     private suspend fun fromIndex(title: TitleNames, series: Boolean, season: Int?, episode: Int?): List<JsonObject> = coroutineScope {
-        TgIndex.find(context, title.normalized, limit = 60) { text -> matches(text, title, series, season, episode) }
+        TgIndex.find(context, title.known.full, limit = 60) { text -> matches(text, title, series, season, episode) }
             .map { entry ->
                 async {
                     runCatching {
@@ -133,7 +134,7 @@ class TelegramStreams @Inject constructor(
             }.awaitAll().filterNotNull()
     }
 
-    private suspend fun searchAll(query: String, filter: String, pages: Int): List<JsonObject> {
+    private suspend fun searchAll(query: String, filter: String?, pages: Int): List<JsonObject> {
         val out = ArrayList<JsonObject>()
         var offset = ""
         repeat(pages) {
@@ -143,7 +144,7 @@ class TelegramStreams @Inject constructor(
                 put("query", query)
                 put("offset", offset)
                 put("limit", 100)
-                put("filter", buildJsonObject { put("@type", filter) })
+                put("filter", if (filter == null) JsonNull else buildJsonObject { put("@type", filter) })
                 put("chat_type_filter", JsonNull)
                 put("min_date", 0)
                 put("max_date", 0)
@@ -241,11 +242,8 @@ class TelegramStreams @Inject constructor(
     // ------------------------------------------------------------------ the title's names
 
     private class TitleNames(val names: List<String>, val year: Int?, val tmdbId: Int? = null, val minutes: Int? = null) {
-        // The full names first, then their short forms ("Name: Subtitle" -> "Name").
-        val queries: List<String> = (names.take(3) + names.mapNotNull { n ->
-            n.split(':', '–', '—').first().trim().takeIf { it.length >= 3 && it != n }
-        }).distinct().take(5)
-        val normalized: List<String> = names.map(::normalize).filter { it.length >= 2 }.distinct()
+        val queries: List<String> = TgNames.queries(names)
+        val known = TgNames.Known(names, year)
     }
 
     private suspend fun titleNames(type: String, videoId: String): TitleNames? {
@@ -259,6 +257,11 @@ class TelegramStreams @Inject constructor(
         val tmdbId = runCatching { tmdbService.ensureTmdbId(videoId, type, meta?.imdbId) }.getOrNull()?.toIntOrNull()
         if (tmdbId != null) {
             val key2 = tmdbService.apiKey()
+            // The name a title got in Israel, when TMDB keeps it only among the other names.
+            val local = runCatching {
+                if (type == "movie") tmdbApi.getMovieAlternativeTitles(tmdbId, key2).body()?.movieTitles
+                else tmdbApi.getTvAlternativeTitles(tmdbId, key2).body()?.tvTitles
+            }.getOrNull().orEmpty().filter { it.countryCode == "IL" }.mapNotNull { it.title }.filter { HEBREW.containsMatchIn(it) }
             for (language in listOf("he-IL", "en-US")) {
                 val details = runCatching {
                     if (type == "movie") tmdbApi.getMovieDetails(tmdbId, key2, language).body()
@@ -269,6 +272,7 @@ class TelegramStreams @Inject constructor(
                 minutes = minutes ?: details.runtime?.takeIf { it > 0 }
                 year = year ?: (details.releaseDate ?: details.firstAirDate)?.take(4)?.toIntOrNull()
             }
+            collected += local.take(2)
         }
         meta?.name?.let(collected::add)
         val usable = collected.map { it.trim() }.filter { it.length >= 2 && (HEBREW.containsMatchIn(it) || LATIN.containsMatchIn(it)) }
@@ -280,7 +284,7 @@ class TelegramStreams @Inject constructor(
 
     private fun matches(rawText: String, title: TitleNames, series: Boolean, season: Int?, episode: Int?): Boolean {
         val text = " ${normalize(rawText)} "
-        if (title.normalized.none { text.contains(" $it ") }) return false
+        if (!title.known.isIn(rawText, series)) return false
         if (series) return TgEpisodes.matches(text, season ?: return false, episode ?: return false)
         if (TgEpisodes.isEpisode(text)) return false
         val year = title.year ?: return true
