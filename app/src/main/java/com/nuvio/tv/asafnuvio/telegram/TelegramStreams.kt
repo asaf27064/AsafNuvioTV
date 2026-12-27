@@ -69,6 +69,8 @@ class TelegramStreams @Inject constructor(
             add(if (series) "$parent:$s:$e" else parent)
             title.tmdbId?.let { add(if (series) "tmdb:$it:$s:$e" else "tmdb:$it") }
         }
+        // A series' own channels ("הבורר עונה 2"), where the files often carry only "פרק 1".
+        val own = mutableMapOf<Long, String>()
         val (found, tagged) = withTimeoutOrNull(SEARCH_BUDGET_MS) {
             coroutineScope {
                 val byName = title.queries.flatMapIndexed { i, q -> FILTERS.map { f -> async { bounded { searchAll(q, f, if (series && i < 2) 2 else 1) } } } }
@@ -79,7 +81,17 @@ class TelegramStreams @Inject constructor(
                 val byTag = ids.map { id -> async { bounded { taggedVideos(id) } } }
                 // The local index (TgIndex): videos Telegram's search does not find by their words.
                 val byIndex = async { bounded { fromIndex(title, series, s, e) } }
-                (byIndex.await() + exact.awaitAll().flatten() + byName.awaitAll().flatten()) to byTag.awaitAll().flatten()
+                val inOwn = async {
+                    if (!series) emptyList() else bounded {
+                        TdClient.allChatIds().map { it to chatTitle(it) }.filter { (_, name) -> title.known.isOwnChannel(name) }.take(3).toMap(own)
+                        // Its own scope: when the time is up these stop too, and nothing holds the other searches back.
+                        coroutineScope {
+                            own.keys.toList().flatMap { chat -> TgNames.inChannel(s ?: 0, e ?: 0).map { q -> async { runCatching { searchChat(chat, q) }.getOrDefault(emptyList()) } } }
+                                .awaitAll().flatten()
+                        }
+                    }
+                }
+                (inOwn.await() + byIndex.await() + exact.awaitAll().flatten() + byName.awaitAll().flatten()) to byTag.awaitAll().flatten()
             }
         } ?: (emptyList<JsonObject>() to emptyList())
 
@@ -88,7 +100,7 @@ class TelegramStreams @Inject constructor(
         val matched = found
             .mapNotNull { message -> candidate(message) }
             .filter { c -> seen.add(c.uniqueId) }
-            .filter { c -> matches(c.text, title, series, s, e) && (series || longEnough(c.seconds, title.minutes)) }
+            .filter { c -> (matches(c.text, title, series, s, e) || own[c.chatId]?.let { TgEpisodes.matchesInChannel(normalize(it), normalize(c.text), s ?: 0, e ?: 0) } == true) && (series || longEnough(c.seconds, title.minutes)) }
             .sortedWith(compareByDescending<Candidate> { it.qualityValue }.thenByDescending { it.size })
         return (pinned + matched).take(MAX_RESULTS).mapIndexed { i, c -> toStream(c, tagged = i < pinned.size) }
     }
@@ -133,6 +145,17 @@ class TelegramStreams @Inject constructor(
                 }
             }.awaitAll().filterNotNull()
     }
+
+    /** One chat's messages for [query]; the first hundred. */
+    private suspend fun searchChat(chatId: Long, query: String): List<JsonObject> = TdClient.request(buildJsonObject {
+        put("@type", "searchChatMessages")
+        put("chat_id", chatId)
+        put("query", query)
+        put("from_message_id", 0)
+        put("offset", 0)
+        put("limit", 100)
+        put("filter", JsonNull)
+    }, timeoutMs = SEARCH_BUDGET_MS)["messages"]?.jsonArray.orEmpty().map { it.jsonObject }
 
     private suspend fun searchAll(query: String, filter: String?, pages: Int): List<JsonObject> {
         val out = ArrayList<JsonObject>()
@@ -241,9 +264,9 @@ class TelegramStreams @Inject constructor(
 
     // ------------------------------------------------------------------ the title's names
 
-    private class TitleNames(val names: List<String>, val year: Int?, val tmdbId: Int? = null, val minutes: Int? = null) {
+    private class TitleNames(val names: List<String>, val year: Int?, val tmdbId: Int? = null, val minutes: Int? = null, others: List<String> = emptyList()) {
         val queries: List<String> = TgNames.queries(names)
-        val known = TgNames.Known(names, year)
+        val known = TgNames.Known(names, year, others)
     }
 
     private suspend fun titleNames(type: String, videoId: String): TitleNames? {
@@ -277,7 +300,16 @@ class TelegramStreams @Inject constructor(
         meta?.name?.let(collected::add)
         val usable = collected.map { it.trim() }.filter { it.length >= 2 && (HEBREW.containsMatchIn(it) || LATIN.containsMatchIn(it)) }
         if (usable.isEmpty()) return null
-        return TitleNames(usable.distinctBy(::normalize), year, tmdbId, minutes).also { synchronized(names) { names[key] = it } }
+        // Other titles whose name holds this one's ("Law & Order: Special Victims Unit"): their videos are not this title's.
+        val others = if (tmdbId == null) emptyList() else withTimeoutOrNull(4_000L) {
+            listOfNotNull(usable.firstOrNull(HEBREW::containsMatchIn)?.to("he-IL"), usable.firstOrNull { !HEBREW.containsMatchIn(it) }?.to("en-US")).flatMap { (name, language) ->
+                runCatching {
+                    val answer = if (type == "movie") tmdbApi.searchMovies(tmdbService.apiKey(), name, language) else tmdbApi.searchTv(tmdbService.apiKey(), name, language)
+                    answer.body()?.results.orEmpty().filter { it.id != tmdbId }.mapNotNull { it.title ?: it.name }
+                }.getOrDefault(emptyList())
+            }
+        }.orEmpty()
+        return TitleNames(usable.distinctBy(::normalize), year, tmdbId, minutes, others).also { synchronized(names) { names[key] = it } }
     }
 
     // ------------------------------------------------------------------ is it this movie / episode?
