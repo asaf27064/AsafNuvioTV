@@ -684,6 +684,8 @@ fun ContentCard(
                         text = item.name,
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White,
+                        // AsafNuvio: an English title keeps to the card's edge on a Hebrew screen, as its logo does
+                        textAlign = if (com.nuvio.tv.ui.util.isRtlLayout()) androidx.compose.ui.text.style.TextAlign.Right else androidx.compose.ui.text.style.TextAlign.Left,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
