@@ -43,7 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.nuvio.tv.ui.components.PageDialog
 import androidx.tv.material3.Button
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
@@ -130,7 +130,8 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
         TgLive.report("signin_slow", mapOf("connection" to TdClient.connection, "at" to if (TdClient.auth.value == TgAuth.NeedLogin) "qr" else "start"))
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    // Text to read from the sofa: the box's own size, not the scaled down page's.
+    PageDialog(onDismissRequest = onDismiss, followsScale = false) {
         Column(
             modifier = Modifier
                 .background(Color(0xFF14171F), RoundedCornerShape(16.dp))

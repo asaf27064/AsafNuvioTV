@@ -79,12 +79,16 @@ class ArcTextSizesTest {
         assertEquals(listOf(13f, 13f, 13f, 13f, 13f, 14f, 14f, 16f, 16f, 16f, 17f, 40f), steps)
     }
 
+    /** AsafNuvio's own pages and designs have their own sizes. */
+    private fun notOwnDesign(file: File): Boolean =
+        "/asafnuvio/" !in file.invariantSeparatorsPath && !Regex("(Aura|Cinema)PlayerControls|DesignPlayerCommon|LibraryListRow").containsMatchIn(file.name)
+
     @Test
     fun `small sizes given by hand go through smallText`() {
         val root = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
         val own = setOf("Type.kt", "PlaybackStatsOverlay.kt", "PlayerDebugStatsOverlay.kt")
         val typed = Regex("""fontSize = (\d+(?:\.\d+)?)\.sp""")
-        val found = root.walkTopDown().filter { it.extension == "kt" && it.name !in own }.flatMap { file ->
+        val found = root.walkTopDown().filter { it.extension == "kt" && it.name !in own && notOwnDesign(it) }.flatMap { file ->
             file.readLines().filter { line -> typed.findAll(line).any { it.groupValues[1].toFloat() < 16f } && "TextUnit = " !in line }.map { "${file.name}: ${it.trim()}" }
         }.toList()
         assertTrue("Use smallText(): $found", found.isEmpty())

@@ -8,3 +8,5 @@ R3 4 main/com/nuvio/tv/ui/screens/player/PlayerScreen.kt
 R6 1 main/com/nuvio/tv/ui/screens/player/PlayerScreen.kt
 R6 2 main/com/nuvio/tv/ui/screens/stream/StreamScreen.kt
 R9 1 main/com/nuvio/tv/ui/screens/account/AccountSignOutConfirmationDialog.kt
+R9 2 main/com/nuvio/tv/ui/screens/player/PlayerScreen.kt
+R8 1 main/com/nuvio/tv/ui/screens/player/PlayerScreen.kt

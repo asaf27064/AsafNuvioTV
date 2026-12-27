@@ -73,7 +73,11 @@ class PlaybackAvailabilityViewModelTest {
                 serverStreams,
                 mockk(),
                 mockk(),
-                io.mockk.mockk<android.content.Context>(relaxed = true) // AsafNuvio TV: only for the Telegram session
+                // AsafNuvio TV: only for the Telegram session
+                io.mockk.mockk<android.content.Context>(relaxed = true) {
+                    every { applicationContext } returns this
+                    every { filesDir } returns java.io.File(System.getProperty("java.io.tmpdir"))
+                }
             )
             viewModelStore.put("availability", viewModel)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
