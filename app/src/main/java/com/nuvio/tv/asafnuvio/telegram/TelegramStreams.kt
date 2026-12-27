@@ -235,7 +235,7 @@ class TelegramStreams @Inject constructor(
         return Stream(
             name = listOfNotNull(if (tagged) "📌 $SOURCE_NAME" else SOURCE_NAME, c.quality).joinToString(" "),
             title = null,
-            description = listOf(name, chat).filter { it.isNotBlank() }.joinToString("\n"),
+            description = listOf(TgMarks.of(c.fileName, c.text.substringAfter('\n', "")), name, chat).filter { it.isNotBlank() }.joinToString("\n"),
             url = TgStreamServer.urlFor(context, c.fileId, c.fileName.ifBlank { "video.mp4" }, c.chatId, c.messageId),
             ytId = null,
             infoHash = null,
