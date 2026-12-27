@@ -60,7 +60,8 @@ internal enum class SettingsFold(
         R.string.subtitle_font_family, R.string.subtitle_style_ass_size, R.string.sub_vertical_offset, R.string.sub_bold,
         R.string.sub_text_color, R.string.sub_bg_color, R.string.subtitle_style_outline, R.string.sub_outline_color,
         R.string.subtitle_shadow, R.string.subtitle_shadow_opacity, R.string.sub_shadow_size, R.string.sub_hdr_style,
-        R.string.sub_hdr_text_color, R.string.sub_hdr_brightness
+        R.string.sub_hdr_text_color, R.string.sub_hdr_brightness,
+        R.string.asafnuvio_sub_bg_per_line, R.string.asafnuvio_sub_bg_roundness, R.string.asafnuvio_sub_outline_blur
     )),
     SUBTITLE_TIMING(R.string.settings_fold_timing, R.string.settings_fold_timing_sub, PlaybackSection.SUBTITLES, setOf(
         R.string.autosync_setting_title, R.string.autosync_tolerance_title, R.string.audio_sync_setting_title,
@@ -139,7 +140,8 @@ internal enum class SettingsFold(
     )),
     WHEN_IDLE(R.string.settings_fold_idle, R.string.settings_fold_idle_sub, null, setOf(
         R.string.ambient_mode_title, R.string.ambient_mode_timeout, R.string.ambient_mode_catalogs,
-        R.string.appearance_screensaver_enabled, R.string.appearance_screensaver_timeout, R.string.appearance_screensaver_dim
+        R.string.appearance_screensaver_enabled, R.string.appearance_screensaver_timeout, R.string.appearance_screensaver_dim,
+        R.string.asafnuvio_screensaver_clock
     )),
     FINE_TUNE_LOOK(R.string.settings_fold_fine_tune, R.string.settings_fold_fine_tune_sub, null, setOf(
         R.string.v2_frost_title, R.string.v2_glass_colour_title, R.string.v2_glass_match_accent_title, R.string.v2_glint_ring_title

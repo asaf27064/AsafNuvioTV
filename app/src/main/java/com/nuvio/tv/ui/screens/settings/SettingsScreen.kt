@@ -1541,7 +1541,8 @@ private fun SettingsDetailPane(
                     link(SettingsCategory.SOURCE_CHOICE, R.string.stream_choice_title, R.string.stream_choice_subtitle, Icons.AutoMirrored.Filled.PlaylistPlay),
                     link(SettingsCategory.SOURCE_CARDS, R.string.settings_source_cards, R.string.layout_section_streams_desc, Icons.AutoMirrored.Filled.ViewList)
                 ),
-                returnTo = returnTo
+                returnTo = returnTo,
+                telegram = { com.nuvio.tv.asafnuvio.telegram.TelegramHubEntry(onOpenRoute = onNavigateToScoutRoute) }
             ),
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.CONTENT_DISCOVERY]

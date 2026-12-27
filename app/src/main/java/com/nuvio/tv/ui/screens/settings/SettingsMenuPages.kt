@@ -47,7 +47,7 @@ internal fun SettingsSearchEntry.page(isEssentialMode: Boolean): SettingsCategor
     title == R.string.party_title -> SettingsCategory.PLAYBACK
     title == R.string.mdblist_title -> SettingsCategory.INTEGRATION
     category == SettingsCategory.INTEGRATION && integration == null -> when {
-        title == R.string.debrid_title || title == R.string.usenet_title -> SettingsCategory.CONTENT_DISCOVERY
+        title == R.string.debrid_title || title == R.string.usenet_title || title == R.string.asafnuvio_tg_title -> SettingsCategory.CONTENT_DISCOVERY
         literalTitle == "Anime-Skip" -> SettingsCategory.PLAYBACK
         else -> SettingsCategory.TRACKING
     }

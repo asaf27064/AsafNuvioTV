@@ -54,6 +54,7 @@ class SettingsMenuPagesTest {
         assertEquals(SettingsCategory.LAYOUT, pageOf(R.string.addon_reorder_title))
         assertEquals(SettingsCategory.PLAYBACK, pageOf(R.string.party_title))
         assertEquals(SettingsCategory.CONTENT_DISCOVERY, pageOf(R.string.debrid_title))
+        assertEquals(SettingsCategory.CONTENT_DISCOVERY, pageOf(R.string.asafnuvio_tg_title))
         val ratings = SETTINGS_SEARCH_ENTRIES.first { it.title == R.string.mdblist_title }
         assertEquals(SettingsCategory.INTEGRATION to IntegrationSettingsSection.MdbList, ratings.page(false) to ratings.pageSection(false))
         assertEquals(null, ratings.pageSection(isEssentialMode = true))

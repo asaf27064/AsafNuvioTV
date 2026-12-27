@@ -196,6 +196,8 @@ private fun ContentDiscoveryHub(
                         modifier = Modifier.initialFocus(ContentDiscoveryRow.PLUGINS)
                     )
                 }
+                // AsafNuvio TV: Telegram, among the places films come from.
+                sources?.telegram?.invoke()
                 sources?.let { SettingsLinkRows(it.where, initialFocusRequester, returnLink) }
             }
             sources?.let {
@@ -261,4 +263,9 @@ private const val SERVERS_PAGE = "servers"
 private const val FOCUS_ATTEMPTS = 10
 
 /** The rows the Sources page has besides add-ons, media servers and plugins. */
-internal data class SourcesLinks(val where: List<SettingsLink>, val picks: List<SettingsLink>, val returnTo: OpenedPage?)
+internal data class SourcesLinks(
+    val where: List<SettingsLink>,
+    val picks: List<SettingsLink>,
+    val returnTo: OpenedPage?,
+    val telegram: (@Composable () -> Unit)? = null
+)
