@@ -97,7 +97,8 @@ internal fun SourceCardBody(
     formatWarning: Boolean,
     largeFile: LargeFileKind?,
     /** The heading above says "may buffer" already: the sign is enough, and the file name stays. */
-    speedInHeading: Boolean
+    speedInHeading: Boolean,
+    bestMark: Boolean = false // AsafNuvio: the link the "Play the best for this TV" row plays
 ) {
     val res = LocalContext.current.resources
     val card = info?.card
@@ -130,7 +131,7 @@ internal fun SourceCardBody(
                     val kind = remember(text, partyLabel, stream) {
                         listOfNotNull(partyLabel, text.kind.ifEmpty { null }, plugin).joinToString(" · ")
                     }
-                    CardLine(text.facts.ifEmpty { name }, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary)
+                    FirstLine(text.facts.ifEmpty { name }, bestMark, focused)
                     // A source that says little has fewer lines, in the middle of the card, and no gap between them.
                     if (kind.isNotEmpty()) CardLine(kind, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary)
                     val more = name.takeIf { it != text.facts }
@@ -145,7 +146,7 @@ internal fun SourceCardBody(
                         listOfNotNull(partyLabel, plugin, said?.let(::oneLine)?.ifEmpty { null }).joinToString(" · ")
                     }
                     val last = warning != null || why != null
-                    CardLine(name, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary)
+                    FirstLine(name, bestMark, focused)
                     EmojiHeavyText(
                         text = words,
                         style = NuvioTheme.textStyles.metadata.copy(textDirection = words.contentTextDirection(), textAlign = startAlign(), lineHeightStyle = WHOLE_LINES),
@@ -160,6 +161,16 @@ internal fun SourceCardBody(
             if (badgeRow && badgePlacement == StreamBadgePlacement.BOTTOM) badges()
         }
         SourceCardEnd(stream, card, showSize, showAddon, addonLogo)
+    }
+}
+
+/** AsafNuvio: the first line, with our "best for this screen" mark at its end. */
+@Composable
+private fun FirstLine(text: String, bestMark: Boolean, focused: Boolean) {
+    if (!bestMark) return CardLine(text, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
+        CardLine(text, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary, Modifier.weight(1f, fill = false))
+        com.nuvio.tv.asafnuvio.BestMark(focused = focused)
     }
 }
 

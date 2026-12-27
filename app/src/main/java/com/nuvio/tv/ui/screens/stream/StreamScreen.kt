@@ -1889,7 +1889,8 @@ private fun StreamCard(
             animateBadges = shouldAnimateBadges,
             formatWarning = formatCheckWarning,
             largeFile = largeFile,
-            speedInHeading = speedInHeading
+            speedInHeading = speedInHeading,
+            bestMark = bestMark
         ) else Row(
             modifier = Modifier
                 .fillMaxWidth()
