@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.home
 
+import com.nuvio.tv.domain.model.ScoreSource
 import coil3.imageLoader
 import android.util.Log
 import kotlinx.coroutines.CancellationException
@@ -730,6 +731,7 @@ internal fun HomeViewModel.onItemFocusPipeline(item: MetaPreview) {
         deferredEnrichItem = item
         return
     }
+    detailsAhead.onPosterSettled(DetailsAhead.Title(item.apiType, item.id))
     val stepWaitMs = focusStepPace.onFocus(System.nanoTime() / 1_000_000L)
     val focusSettledAtMs = android.os.SystemClock.elapsedRealtime()
     if (pendingTmdbEnrichItemId != item.id) {
@@ -758,7 +760,8 @@ internal fun HomeViewModel.onItemFocusPipeline(item: MetaPreview) {
                         enriched = enriched.copy(
                             mdbListRatings = existing.mdbListRatings,
                             mdbListRatingOrder = existing.mdbListRatingOrder,
-                            imdbRating = existing.mdbListRatings.imdb?.toFloat() ?: enriched.imdbRating
+                            imdbRating = existing.mdbListRatings.imdb?.toFloat() ?: enriched.imdbRating,
+                            scoreSource = if (existing.mdbListRatings.imdb != null) ScoreSource.IMDB else enriched.scoreSource
                         )
                     }
                 }
@@ -893,7 +896,8 @@ internal fun HomeViewModel.onItemFocusPipeline(item: MetaPreview) {
                         preview = preview.copy(
                             mdbListRatings = existing.mdbListRatings,
                             mdbListRatingOrder = existing.mdbListRatingOrder,
-                            imdbRating = existing.mdbListRatings.imdb?.toFloat() ?: preview.imdbRating
+                            imdbRating = existing.mdbListRatings.imdb?.toFloat() ?: preview.imdbRating,
+                            scoreSource = if (existing.mdbListRatings.imdb != null) ScoreSource.IMDB else preview.scoreSource
                         )
                     }
                 }
@@ -1032,10 +1036,14 @@ private suspend fun HomeViewModel.prefetchFocusedDetails(item: MetaPreview, sett
     catch (e: Exception) { Log.w(HomeViewModel.TAG, "Optional Home age rating unavailable: ${e.javaClass.simpleName}") }
     // The hero's age rating above keeps its timing; only the details page's own fetch waits for the rest.
     delay(DetailsPrefetchRest.remainingMs(settledAtMs, android.os.SystemClock.elapsedRealtime()))
-    prefetchDetailsMeta(item)
+    val title = DetailsAhead.Title(item.apiType, item.id)
+    coroutineScope {
+        if (detailsAhead.restsOn(title)) launch { fetchTmdbDetailsAhead(title) }
+        prefetchDetailsMeta(item)
+    }
 }
 
-internal suspend fun HomeViewModel.prefetchDetailsMeta(item: MetaPreview): Unit = withContext(MetaCaller("home-details")) {
+internal suspend fun HomeViewModel.prefetchDetailsMeta(item: MetaPreview): Unit = withContext(MetaCaller(com.nuvio.tv.data.repository.HOME_DETAILS_META_CALLER)) {
     val lookupId = addonLookupId(item) ?: return@withContext
     val source = item.sourceAddonBaseUrl?.takeIf(String::isNotBlank)
     val preferred = if (!externalMetaPrefetchEnabled && source != null) {
@@ -1183,7 +1191,8 @@ internal fun HomeViewModel.updateCatalogItemsMdbListRatings(
         return currentItem.copy(
             mdbListRatings = ratings,
             mdbListRatingOrder = order,
-            imdbRating = ratings.imdb?.toFloat() ?: currentItem.imdbRating
+            imdbRating = ratings.imdb?.toFloat() ?: currentItem.imdbRating,
+            scoreSource = if (ratings.imdb != null) ScoreSource.IMDB else currentItem.scoreSource
         )
     }
 
@@ -1226,7 +1235,7 @@ internal fun HomeViewModel.updateCatalogItemsMdbListRatings(
 
 internal fun HomeViewModel.updateCatalogItemImdbRating(itemId: String, rating: Float) {
     updateIndexedCatalogItem(itemId) { currentItem ->
-        currentItem.copy(imdbRating = rating)
+        currentItem.copy(imdbRating = rating, scoreSource = ScoreSource.IMDB)
     }
     _uiState.update { state ->
         var changed = false
@@ -1234,7 +1243,7 @@ internal fun HomeViewModel.updateCatalogItemImdbRating(itemId: String, rating: F
             val idx = row.items.indexOfFirst { it.id == itemId }
             if (idx < 0) row
             else {
-                val updated = row.items[idx].copy(imdbRating = rating)
+                val updated = row.items[idx].copy(imdbRating = rating, scoreSource = ScoreSource.IMDB)
                 if (updated == row.items[idx]) row
                 else {
                     changed = true
@@ -1268,6 +1277,7 @@ private fun HomeViewModel.updateCatalogItemWithMeta(itemId: String, meta: Meta) 
         logo = meta.logo ?: currentItem.logo,
         description = meta.description ?: currentItem.description,
         imdbRating = meta.imdbRating ?: currentItem.imdbRating,
+        scoreSource = if (meta.imdbRating != null) meta.scoreSource else currentItem.scoreSource,
         genres = if (meta.genres.isNotEmpty()) meta.genres else currentItem.genres,
         runtime = meta.runtime ?: currentItem.runtime,
         status = meta.status ?: currentItem.status,
@@ -1377,7 +1387,7 @@ internal suspend fun HomeViewModel.enrichHeroItemsPipeline(
                                         poster = item.poster, posterShape = item.posterShape,
                                         background = item.background, logo = item.logo,
                                         description = item.description, releaseInfo = item.releaseInfo,
-                                        imdbRating = item.imdbRating, genres = item.genres,
+                                        imdbRating = item.imdbRating, scoreSource = item.scoreSource, genres = item.genres,
                                         runtime = item.runtime, director = item.director,
                                         cast = emptyList(), videos = emptyList(),
                                         country = item.country, awards = null,
@@ -1399,7 +1409,8 @@ internal suspend fun HomeViewModel.enrichHeroItemsPipeline(
                             enriched = enriched.copy(
                                 mdbListRatings = mdbResult.ratings,
                                 mdbListRatingOrder = mdbSettings.ratingOrder,
-                                imdbRating = mdbResult.ratings.imdb?.toFloat() ?: enriched.imdbRating
+                                imdbRating = mdbResult.ratings.imdb?.toFloat() ?: enriched.imdbRating,
+                                scoreSource = if (mdbResult.ratings.imdb != null) ScoreSource.IMDB else enriched.scoreSource
                             )
                         }
 

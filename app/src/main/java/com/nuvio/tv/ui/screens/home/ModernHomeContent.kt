@@ -48,6 +48,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,6 +174,7 @@ fun ModernHomeContent(
     failedEnrichmentIds: () -> Set<String> = { emptySet() },
     heroSeriesFacts: () -> Map<String, HeroSeriesFacts> = { emptyMap() },
     onSeriesHeroSettled: (HeroSeriesRef) -> Unit = {},
+    onHeroFocusMoved: () -> Unit = {},
     trailerPreviewUrls: Map<String, String> = emptyMap(),
     trailerPreviewAudioUrls: Map<String, String> = emptyMap(),
     onNavigateToDetail: (String, String, String) -> Unit,
@@ -699,13 +701,14 @@ fun ModernHomeContent(
 
     val latestOnHeroItemFocus by rememberUpdatedState(onItemFocus)
     val latestOnSeriesHeroSettled by rememberUpdatedState(onSeriesHeroSettled)
+    val latestOnHeroFocusMoved by rememberUpdatedState(onHeroFocusMoved)
     LaunchedEffect(verticalRowListState) {
         snapshotFlow {
             ModernHeroFocus(
                 activeRowState.value?.heroSelectionAt(clampedActiveItemIndexState.value),
                 heroFocusSettleDelayMs.longValue
             )
-        }.settledModernHeroSelections(snapshotFlow { homeRowsMoving(verticalRowListState.isScrollInProgress, verticalMoveInFlight) })
+        }.onEach { if (it.selection != settledHeroSelection.value) latestOnHeroFocusMoved() }.settledModernHeroSelections(snapshotFlow { homeRowsMoving(verticalRowListState.isScrollInProgress, verticalMoveInFlight) })
             .collect { selection ->
                 // Publish artwork/text and request enrichment from the same settled identity.
                 settledHeroSelection.value = selection
@@ -859,7 +862,8 @@ fun ModernHomeContent(
                                 ?: heroCarouselItem?.heroPreview?.runtimeText,
                             secondaryHighlightText = heroCarouselItem?.metaPreview?.scoutReason ?: enrichedItem.scoutReason,
                             imdbText = enrichedItem.imdbRating
-                                ?.let { String.format(java.util.Locale.US, "%.1f", it) },
+                                ?.let { com.nuvio.tv.domain.model.scoreText(it, enrichedItem.scoreSource) },
+                            scoreSource = enrichedItem.scoreSource,
                             ageRatingText = enrichedItem.ageRating,
                             statusText = enrichedItem.status,
                             countryText = enrichedItem.country,
@@ -1070,7 +1074,7 @@ fun ModernHomeContent(
             val rowsViewportHeight = remember(screenHeight, rowsViewportHeightFraction, tallestRowCardHeight) {
                 modernRowsViewportHeight(screenHeight, rowsViewportHeightFraction, tallestRowCardHeight)
             }
-            val rowTitleLineHeight = MaterialTheme.typography.titleMedium.lineHeight
+            val rowTitleLineHeight = NuvioTheme.textStyles.homeRowTitle.lineHeight
             val rowTitleHeight = remember(rowTitleLineHeight, localDensity) {
                 with(localDensity) {
                     runCatching { rowTitleLineHeight.toDp() }
@@ -1171,9 +1175,8 @@ fun ModernHomeContent(
             val uiScaleFlow = remember(appContext) { com.nuvio.tv.data.local.UiScalePreference.flow(appContext) }
             val heroDescriptionScalePercent by uiScaleFlow.collectAsState(initial = 100)
             val heroDescriptionMaxLines = when {
-                heroDescriptionScalePercent <= 95 -> 4
                 heroDescriptionScalePercent <= 100 -> 4
-                else -> 2
+                else -> 3
             }
             val heroTrailerShowing = remember {
                 { !isRapidHorizontalNav.value && shouldPlayTrailerLambda() && heroTrailerRenderedLambda() }
@@ -1230,6 +1233,7 @@ fun ModernHomeContent(
                 mdbListRatingOrder = uiState.mdbListRatingOrder,
                 trailerShowing = heroTrailerShowing,
                 descriptionMaxLines = heroDescriptionMaxLines,
+                logoHeight = modernHeroLogoHeight(modernHeroTextMaxHeight(screenHeight, rowsViewportHeight), portrait = !useLandscapePosters),
                 descriptionAutoScrollEnabled = uiState.heroDescriptionAutoScrollEnabled,
                 titleModifier = heroMetadataModifier,
                 titleFooter = cinemaHeroButtons
@@ -1482,6 +1486,7 @@ private fun ModernHomeHero(
     mdbListRatingOrder: List<String>,
     trailerShowing: () -> Boolean,
     descriptionMaxLines: Int,
+    logoHeight: androidx.compose.ui.unit.Dp,
     descriptionAutoScrollEnabled: Boolean,
     titleModifier: Modifier,
     titleFooter: (@Composable () -> Unit)? = null
@@ -1527,6 +1532,7 @@ private fun ModernHomeHero(
             trailerShowing() && !state.featheredTrailer && state.fullScreenBackdrop
         },
         descriptionMaxLines = descriptionMaxLines,
+        logoHeight = logoHeight,
         descriptionAutoScrollEnabled = descriptionAutoScrollEnabled,
         modifier = titleModifier,
         footer = titleFooter

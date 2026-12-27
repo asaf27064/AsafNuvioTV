@@ -119,10 +119,12 @@ fun NuvioTheme(
         amoledSurfacesMode = appearance == null && amoledSurfacesMode,
         glassPresentation = appearance != null
     ) }
-    val typography = remember(appFont, design) {
-        buildNuvioTypography(design.fontFamily() ?: getFontFamily(appFont))
+    val arc = appearance != null
+    // AsafNuvio designs: a design's own font, with Arc's text sizes.
+    val typography = remember(appFont, design, arc) {
+        (design.fontFamily() ?: getFontFamily(appFont)).let { if (arc) buildArcTypography(it) else buildNuvioTypography(it) }
     }
-    val textStyles = remember(typography) { buildNuvioTextStyles(typography) }
+    val textStyles = remember(typography, arc) { buildNuvioTextStyles(typography, arc) }
 
     val materialColorScheme = darkColorScheme(
         primary = colorScheme.Primary,

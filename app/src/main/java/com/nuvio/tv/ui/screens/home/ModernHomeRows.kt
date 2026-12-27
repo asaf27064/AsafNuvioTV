@@ -1089,7 +1089,7 @@ internal fun ModernRowSection(
         }
         Text(
             text = rowTitle,
-            style = modernRowTitleStyle(MaterialTheme.typography.titleMedium, rowTitle),
+            style = modernRowTitleStyle(NuvioTheme.textStyles, rowTitle),
             color = NuvioTheme.colors.TextPrimary,
             modifier = railHeaderModifier
         )

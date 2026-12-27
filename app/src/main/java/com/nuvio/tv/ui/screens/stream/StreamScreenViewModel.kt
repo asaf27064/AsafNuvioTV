@@ -54,6 +54,7 @@ import com.nuvio.tv.data.mediaserver.ServerPlayback
 import com.nuvio.tv.data.mediaserver.ServerPlaybackTarget
 import com.nuvio.tv.data.mediaserver.ServerStreams
 import com.nuvio.tv.data.mediaserver.serverPlaybackMessageRes
+import com.nuvio.tv.data.repository.lateGroupsMissingFrom
 import com.nuvio.tv.domain.model.AddonStreams
 import com.nuvio.tv.domain.model.Stream
 import com.nuvio.tv.domain.model.StreamBadge
@@ -81,6 +82,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,6 +102,8 @@ private const val TAG = "StreamScreenViewModel"
 private const val MAX_NOT_CACHED_FALLBACKS = 3
 private const val DIRECT_AUTOPLAY_HARD_TIMEOUT_MS = 60_000L
 private const val STREAM_FILTER_PAGE_SIZE = 100
+private const val FIRST_CARDS = 12
+private const val FIND_WORD_AFTER_MS = 150L
 private const val BADGE_PUBLISH_INTERVAL_NS = 300_000_000L
 
 @HiltViewModel
@@ -138,7 +142,8 @@ class StreamScreenViewModel @Inject constructor(
     private val ratingLimits: com.nuvio.tv.core.ratinglimit.RatingLimitGate,
     private val profileSync: com.nuvio.tv.core.sync.ProfileSyncService,
     private val profileLocks: com.nuvio.tv.data.local.ProfileLockStateDataStore,
-    private val streamRulesSource: com.nuvio.tv.core.streamrules.StreamRulesSource
+    private val streamRulesSource: com.nuvio.tv.core.streamrules.StreamRulesSource,
+    private val filterWords: com.nuvio.tv.data.local.StreamFilterWords
 ) : ViewModel() {
 
     private val _mixHasNoSources = MutableStateFlow(false)
@@ -234,6 +239,7 @@ class StreamScreenViewModel @Inject constructor(
                 if (rules.plainList) {
                     sortOverride = null
                     visitFilters = emptyMap()
+                    visitNames = NameFilter()
                     shownMore = emptySet()
                 }
                 if (_uiState.value.allStreams.isNotEmpty()) recut()
@@ -264,11 +270,12 @@ class StreamScreenViewModel @Inject constructor(
     private var usenetSelectionStarted = false
     private var sourceChipErrorDismissJob: Job? = null
     private var sessionFillJob: Job? = null
+    private var lateServerJob: Job? = null
     private var pendingCacheSaveJob: Job? = null
     private var playedFallbackSource: Stream? = null
     private var streamBadgePresentationJob: Job? = null
     private var streamFilterExpandJob: Job? = null
-    private var streamFilterFullList: List<Stream> = emptyList()
+    @Volatile private var streamFilterFullList: List<Stream> = emptyList()
     @Volatile
     private var listSort = StreamListSort.SOURCE_ORDER
     @Volatile
@@ -281,7 +288,10 @@ class StreamScreenViewModel @Inject constructor(
     private var sortOverride: ListSort? = null
     @Volatile
     private var visitFilters: Map<FilterKey, FilterState> = emptyMap()
-    private var shownMore: Set<Tier> = emptySet()
+    @Volatile
+    private var visitNames = NameFilter()
+    private var wordJob: Job? = null
+    @Volatile private var shownMore: Set<Tier> = emptySet()
     private val listOrderLock = Any()
     private var listOrderJob: Job? = null
     @Volatile private var rankedAiringSeason: Int? = null
@@ -368,7 +378,8 @@ class StreamScreenViewModel @Inject constructor(
             episodeName = episodeName,
             runtime = runtime,
             genres = genres,
-            year = year
+            year = year,
+            listView = StreamListView(plain = streamRulesSource.now().plainList)
         )
     )
     val uiState: StateFlow<StreamScreenUiState> = _uiState.asStateFlow()
@@ -387,6 +398,13 @@ class StreamScreenViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val streamBadgeSettings = streamBadgeSettingsDataStore.settings
+    /** Kept here, like [ownSourceText], so a return from the player finds them read; null only the first time. */
+    internal val savedBadgeSettings = streamBadgeSettings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** AIOStreams by its manifest, for a copy the viewer renamed. */
+    private val aioStreams = MutableStateFlow<Set<String>>(emptySet())
+    internal val ownSourceText = combine(
+        debridSettingsDataStore.settings.map(OwnSourceLayout::of), streamRulesSource.decidingAddons, aioStreams
+    ) { layout, deciding, renamed -> OwnSourceText(layout, deciding + renamed) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val partyState = partyRuntime.state
 
@@ -605,6 +623,7 @@ class StreamScreenViewModel @Inject constructor(
         }
         sourceChipErrorDismissJob?.cancel()
         sessionFillJob?.cancel()
+        lateServerJob?.cancel()
         val newScope = kotlinx.coroutines.CoroutineScope(viewModelScope.coroutineContext + kotlinx.coroutines.SupervisorJob())
         streamLoadScope = newScope
         directDebridResolver.warmUp()
@@ -784,6 +803,7 @@ class StreamScreenViewModel @Inject constructor(
             } else emptySet()
             val addonsSplitT0 = SystemClock.elapsedRealtime()
             val enabledAddons = addonRepository.getInstalledAddons().first().enabledAddons()
+            aioStreams.value = enabledAddons.filter { com.nuvio.tv.core.streamrules.Aggregators.isAioStreams(it.id, it.name) }.mapTo(HashSet()) { it.displayName }
             // A title opened from a server asks the add-ons only when its ids lead to one they know,
             // so no add-on chips wait for it; their results still sort in the usual order.
             val installedAddons = if (isNativeServerRequest) emptyList() else enabledAddons
@@ -915,8 +935,12 @@ class StreamScreenViewModel @Inject constructor(
                 return now >= priorityWaitUntilMs
             }
 
-            suspend fun applySuccess(addonStreamGroups: List<AddonStreams>, isAllLoaded: Boolean) {
+            var lateServers: List<AddonStreams> = emptyList()
+            // [mayPick] is off for server links that came after the search: they join the list, they never start by themselves.
+            suspend fun applySuccess(searchedGroups: List<AddonStreams>, isAllLoaded: Boolean, mayPick: Boolean = true) {
                 val applyT0 = SystemClock.elapsedRealtime()
+                val addonStreamGroups = searchedGroups +
+                    lateGroupsMissingFrom(searchedGroups.mapTo(HashSet()) { it.addonName }, lateServers)
                 val selectionRules = rulesNow()
                 val orderedAddonStreams = StreamAutoPlaySelector.orderAddonStreams(
                     addonStreamGroups,
@@ -960,7 +984,7 @@ class StreamScreenViewModel @Inject constructor(
                 // Early binge group match: if we have a persisted binge group, try to
                 // match it immediately on every emission without waiting for all addons.
                 val earlyBingeGroupMatch = if (
-                    !autoPlayHandledForSession && !resolvedAutoPlayTarget && persistedBingeGroup != null && !waitForServerFirst
+                    mayPick && !autoPlayHandledForSession && !resolvedAutoPlayTarget && persistedBingeGroup != null && !waitForServerFirst
                 ) {
                     val debridPreferences = latestDebridStreamPreferences
                     withContext(Dispatchers.Default) {
@@ -995,7 +1019,7 @@ class StreamScreenViewModel @Inject constructor(
                     allButPlugins = streamRepository.sourcesAnsweredExceptPlugins(contentType, videoId, season, episode),
                     usenetOwed = usenetOwed(allStreams)
                 )
-                val shouldAutoSelect = !autoPlayHandledForSession && !resolvedAutoPlayTarget && (isAllLoaded || onlyPluginsLeft ||
+                val shouldAutoSelect = mayPick && !autoPlayHandledForSession && !resolvedAutoPlayTarget && (isAllLoaded || onlyPluginsLeft ||
                     priorityAllowsStart(allStreams, addonStreamGroups) { applySuccess(it, isAllLoaded = false) })
                 // Ranking here, on Main.immediate, costs about 350-400 ms,
                 // mostly inside DirectDebridStreamFilter.factsFor, so the
@@ -1004,7 +1028,7 @@ class StreamScreenViewModel @Inject constructor(
                 // holds, so a divergent pick is structurally excluded rather
                 // than detected. src=live with a reason is the honest fallback
                 // and must not be read as a win.
-                val partyPick = partyHostMedia?.takeIf { !partyPickDone }?.let { host ->
+                val partyPick = partyHostMedia?.takeIf { mayPick && !partyPickDone }?.let { host ->
                     com.nuvio.tv.core.party.PartyStreamMatcher
                         .pick(host.fingerprint, allStreams) { it.partyFingerprint() }
                         ?.let(allStreams::get)
@@ -1017,7 +1041,7 @@ class StreamScreenViewModel @Inject constructor(
                 }
                 // A server set to go first wins as soon as it answers with the title.
                 val serverFirst = if (
-                    directAutoPlayFlowEnabledForSession && serverFirstNames.isNotEmpty() &&
+                    mayPick && directAutoPlayFlowEnabledForSession && serverFirstNames.isNotEmpty() &&
                     !autoPlayHandledForSession && !resolvedAutoPlayTarget
                 ) {
                     val debridPreferences = latestDebridStreamPreferences
@@ -1118,6 +1142,8 @@ class StreamScreenViewModel @Inject constructor(
                     resolvedAutoPlayTarget = true
                 }
 
+                // Never in the way of auto-play, whose pick goes out with the update below.
+                if (selectedAutoPlayStream == null && !_uiState.value.showDirectAutoPlayOverlay) readFirstCards(allStreams)
                 val currentFilter = _uiState.value.selectedAddonFilter?.takeIf { it in availableAddons }
                 val cut = viewOf(allStreams, currentFilter)
                 val fullFiltered = cut.streams
@@ -1152,7 +1178,9 @@ class StreamScreenViewModel @Inject constructor(
                         error = null,
                         // A Usenet release (a reused one) still opening behind the overlay: the
                         // list must not show, or a press on it would open another source over it.
-                        showDirectAutoPlayOverlay = if (directAutoPlayFlowEnabledForSession || it.autoPlayPlaybackInfo != null ||
+                        showDirectAutoPlayOverlay = if (!mayPick) {
+                            it.showDirectAutoPlayOverlay
+                        } else if (directAutoPlayFlowEnabledForSession || it.autoPlayPlaybackInfo != null ||
                             streamResolutionJob?.isActive == true) {
                             true
                         } else {
@@ -1474,6 +1502,16 @@ class StreamScreenViewModel @Inject constructor(
                     externalPlaybackTracker.releaseAutoNextOverlay(forceRelease = true)
                 }
                 copyListReady()
+                lateServerJob?.cancel()
+                lateServerJob = viewModelScope.launch {
+                    sessionFillJob?.join()
+                    streamRepository.lateServerStreams(contentType, videoId, season, episode).collect { late ->
+                        val shown = _uiState.value.addonStreams
+                        val missing = lateGroupsMissingFrom(shown.mapTo(HashSet()) { it.addonName }, late)
+                        lateServers = late
+                        if (missing.isNotEmpty()) applySuccess(shown, isAllLoaded = false, mayPick = false)
+                    }
+                }
             }
 
             // Timeout semantics:
@@ -1882,14 +1920,16 @@ class StreamScreenViewModel @Inject constructor(
         // Each release is looked up by several digests: worked out off the main thread for the list on screen.
         val shown = _uiState.value.addonStreams
         val prepared = kotlinx.coroutines.withContext(Dispatchers.Default) { arranged(shown) }
+        val before = _uiState.value.allStreams.map { it.badgeMergeKey() }
         updateUiStateIfChanged { state ->
             val groups = if (state.addonStreams === shown) prepared else arranged(state.addonStreams)
             if (groups == state.addonStreams) return@updateUiStateIfChanged state
             val allStreams = groups.flattenInSearchOrder()
-            val fullFiltered = state.selectedAddonFilter?.let { filter -> allStreams.filter { it.addonGroupName == filter } } ?: allStreams
-            state.copy(addonStreams = groups, allStreams = allStreams)
-                .withCut(StreamRanking.Cut(fullFiltered, state.listView.copy(rows = rowsFor(fullFiltered), total = fullFiltered.size)))
+            state.copy(addonStreams = groups, allStreams = allStreams).withCut(viewOf(allStreams, state.selectedAddonFilter))
         }
+        // A release that failed moved down, and the ranking starts from that order.
+        val after = _uiState.value.allStreams
+        if (after.map { it.badgeMergeKey() } != before) scheduleRanking(after)
     }
 
     private fun filterByAddon(addonName: String?) {
@@ -1931,16 +1971,22 @@ class StreamScreenViewModel @Inject constructor(
         return TitleKind.lengthMs(known)
     }
 
-    private fun currentRanking(rules: StreamRules): StreamRanking? =
-        ranking?.takeIf { it.rules.version == rules.version && it.sortOverride == sortOverride }
+    /** Cards of the first links, for the moment before the ranking brings every row its own. */
+    @Volatile private var firstCards: Map<String, SourceCard> = emptyMap()
 
-    private fun rowsFor(streams: List<Stream>): List<StreamRowInfo> {
-        val current = ranking
-        return streams.map { stream ->
-            current?.shown(stream)?.let { StreamRowInfo(it.tier, it.reasons, it.alsoOn.size, it.traits, it) }
-                ?: StreamRowInfo(Tier.OTHER, emptyList())
+    private suspend fun readFirstCards(all: List<Stream>) {
+        val wanted = ranking == null && !streamRulesSource.now().plainList && streamBadgeSettings.first().showsTidyCards
+        firstCards = if (!wanted) emptyMap() else withContext(Dispatchers.Default) {
+            (all.take(FIRST_CARDS) + groupStreamsByProvider(all).take(FIRST_CARDS)).distinct()
+                .mapNotNull { stream -> SourceCard.of(stream, com.nuvio.tv.core.streamrules.StreamReader.read(stream))?.let { stream.badgeMergeKey() to it } }.toMap()
         }
     }
+
+    private fun unrankedRow(stream: Stream) =
+        StreamRowInfo(Tier.OTHER, emptyList(), card = if (firstCards.isEmpty()) null else firstCards[stream.badgeMergeKey()])
+
+    private fun currentRanking(rules: StreamRules): StreamRanking? =
+        ranking?.takeIf { it.rules.version == rules.version && it.sortOverride == sortOverride }
 
     private fun StreamScreenUiState.withCut(cut: StreamRanking.Cut): StreamScreenUiState {
         val full = cut.streams
@@ -1967,13 +2013,14 @@ class StreamScreenViewModel @Inject constructor(
         if (current == null) {
             val ordered = if (sort == ListSort.SOURCE_ORDER) groupStreamsByProvider(chosen) else chosen
             return StreamRanking.Cut(ordered, StreamListView(
-                rows = ordered.map { StreamRowInfo(Tier.OTHER, emptyList()) },
+                rows = ordered.map(::unrankedRow),
                 total = ordered.size, sort = sort, sortChanged = sortOverride != null,
                 addonOrder = sort == ListSort.SOURCE_ORDER,
-                filters = visitFilters.filterValues { it != FilterState.SHOW }, ranked = false, style = rules.style, plain = rules.plainList
+                filters = visitFilters.filterValues { it != FilterState.SHOW }, ranked = false, style = rules.style, plain = rules.plainList,
+                names = visitNames
             ))
         }
-        return current.cut(chosen, visitFilters, sort, ::groupStreamsByProvider, expanded = shownMore, capPairs = true, grouped = true)
+        return current.cut(chosen, visitFilters, sort, ::groupStreamsByProvider, expanded = shownMore, capPairs = true, grouped = true, names = visitNames)
     }
 
     private fun scheduleRanking(all: List<Stream>) {
@@ -2032,9 +2079,38 @@ class StreamScreenViewModel @Inject constructor(
     }
 
     fun clearFilters() {
-        if (visitFilters.isEmpty()) return
+        if (visitFilters.isEmpty() && visitNames == NameFilter()) return
+        wordJob?.cancel()
         visitFilters = emptyMap()
+        visitNames = NameFilter()
         recut()
+    }
+
+    fun cycleReleaseGroup(key: String) {
+        visitNames = visitNames.cycle(key)
+        recut()
+    }
+
+    fun clearReleaseGroups() {
+        visitNames = visitNames.copy(groups = emptyMap())
+        recut()
+    }
+
+    /** The texts are read off the main thread, once the viewer stops typing for a moment. */
+    fun findWord(word: String) {
+        if (word == visitNames.word) return
+        visitNames = visitNames.copy(word = word)
+        wordJob?.cancel()
+        wordJob = viewModelScope.launch(Dispatchers.Default) {
+            delay(FIND_WORD_AFTER_MS)
+            recut()
+        }
+    }
+
+    val wordsUsedBefore: Flow<List<String>> = filterWords.words
+
+    fun rememberWord(word: String) {
+        viewModelScope.launch { runCatching { filterWords.remember(word) } }
     }
 
     fun expandFilteredStreamsIfNeeded() {
@@ -2065,6 +2141,14 @@ class StreamScreenViewModel @Inject constructor(
     }
 
     fun abandonPendingUsenetPlayback() = pendingUsenetPlayback.release()
+
+    /** A media server session opened here that no player has taken over yet. */
+    private var pendingServerUrl: String? = null
+
+    fun abandonPendingServerPlayback() {
+        pendingServerUrl?.let(serverPlayback::stop)
+        pendingServerUrl = null
+    }
 
     suspend fun resolveStreamForPlayback(stream: Stream, progressPercent: Double = 0.0): StreamPlaybackInfo? {
         usenetPlayerLaunchJob?.cancel()
@@ -2346,6 +2430,7 @@ class StreamScreenViewModel @Inject constructor(
             }
             return null
         }
+        pendingServerUrl = session.url
         updateUiStateIfChanged {
             if (it.isDirectAutoPlayFlow) it.copy(directAutoPlayMessage = null)
             else it.copy(showDirectAutoPlayOverlay = false, directAutoPlayMessage = null)
@@ -2388,6 +2473,7 @@ class StreamScreenViewModel @Inject constructor(
 
     fun onInternalPlayerLaunching(playbackInfo: StreamPlaybackInfo) {
         pendingUsenetPlayback.handoff(playbackInfo.url)
+        if (pendingServerUrl == playbackInfo.url) pendingServerUrl = null
         usenetSelectionStarted = true
         com.nuvio.tv.core.usenet.UsenetSidecar.peek()?.cancelPrefetch(usenetPrefetchOwner)
         streamRepository.setLocalPluginSearchPaused(true)
@@ -2737,6 +2823,7 @@ class StreamScreenViewModel @Inject constructor(
     override fun onCleared() {
         usenetPlayerLaunchJob?.cancel()
         abandonPendingUsenetPlayback()
+        abandonPendingServerPlayback()
         pendingUsenetPlayback.externalPlayerReturned()
         streamResolutionJob?.cancel()
         com.nuvio.tv.core.usenet.UsenetSidecar.peek()?.cancelPrefetch(usenetPrefetchOwner)

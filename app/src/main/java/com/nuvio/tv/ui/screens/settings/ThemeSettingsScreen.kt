@@ -137,7 +137,9 @@ fun ThemeSettingsContent(
     initialFocusRequester: FocusRequester? = null,
     onNavigateToSignIn: (() -> Unit)? = null,
     onOpenAtmosphere: () -> Unit = {},
-    returnToAtmosphere: Boolean = false
+    returnToAtmosphere: Boolean = false,
+    title: String = stringResource(R.string.appearance_title),
+    subtitle: String = stringResource(R.string.appearance_subtitle)
 ) {
     val isV2 = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -259,8 +261,8 @@ fun ThemeSettingsContent(
         ) {
             item(key = "header") {
                 SettingsDetailHeader(
-                    title = stringResource(R.string.appearance_title),
-                    subtitle = stringResource(R.string.appearance_subtitle)
+                    title = title,
+                    subtitle = subtitle
                 )
             }
             item(key = "v2_experience") {
@@ -395,48 +397,55 @@ fun ThemeSettingsContent(
             }
             item(key = "screensaver") {
                 SettingsGroupCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(R.string.appearance_screensaver_group_title),
-                    subtitle = stringResource(R.string.appearance_screensaver_group_subtitle)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     val ambientViewModel: AmbientModeSettingsViewModel = hiltViewModel()
                     val ambientEnabled = ambientViewModel.uiState.collectAsStateWithLifecycle().value.settings.enabled
-                    AmbientModeSettingsRows(ambientViewModel)
                     var showScreensaverTimeoutDialog by remember { mutableStateOf(false) }
                     var showScreensaverDimDialog by remember { mutableStateOf(false) }
-                    SettingsToggleRow(
-                        title = stringResource(R.string.appearance_screensaver_enabled),
-                        subtitle = stringResource(
-                            if (ambientEnabled && AMBIENT_BEFORE_OLED_DIM) R.string.appearance_screensaver_with_ambient_subtitle
-                            else R.string.appearance_screensaver_enabled_subtitle
-                        ),
-                        checked = uiState.screensaverEnabled,
-                        onToggle = {
-                            viewModel.onEvent(ThemeSettingsEvent.ToggleScreensaver(!uiState.screensaverEnabled))
-                        }
-                    )
-                    if (uiState.screensaverEnabled) {
-                        SettingsActionRow(
-                            title = stringResource(R.string.appearance_screensaver_timeout),
-                            subtitle = stringResource(R.string.appearance_screensaver_timeout_subtitle),
-                            value = pluralStringResource(R.plurals.ambient_mode_timeout_minutes, uiState.screensaverTimeoutMinutes, uiState.screensaverTimeoutMinutes),
-                            onClick = { showScreensaverTimeoutDialog = true }
-                        )
-                        SettingsActionRow(
-                            title = stringResource(R.string.appearance_screensaver_dim),
-                            subtitle = stringResource(R.string.appearance_screensaver_dim_subtitle),
-                            value = if (uiState.screensaverDimPercent >= 100) stringResource(R.string.asafnuvio_screensaver_black)
-                                else stringResource(R.string.appearance_screensaver_dim_option, uiState.screensaverDimPercent),
-                            onClick = { showScreensaverDimDialog = true }
-                        )
+                    val idle = when {
+                        ambientEnabled -> stringResource(R.string.ambient_mode_title)
+                        // AsafNuvio: "1 minute", not "1 minutes".
+                        uiState.screensaverEnabled -> pluralStringResource(R.plurals.ambient_mode_timeout_minutes, uiState.screensaverTimeoutMinutes, uiState.screensaverTimeoutMinutes)
+                        else -> onOffLabel(false)
+                    }
+                    SettingsFoldRow(SettingsFold.WHEN_IDLE, state = idle) {
+                        AmbientModeSettingsRows(ambientViewModel)
                         SettingsToggleRow(
-                            title = stringResource(R.string.asafnuvio_screensaver_clock),
-                            subtitle = stringResource(R.string.asafnuvio_screensaver_clock_sub),
-                            checked = uiState.screensaverClock,
+                            title = stringResource(R.string.appearance_screensaver_enabled),
+                            subtitle = stringResource(
+                                if (ambientEnabled && AMBIENT_BEFORE_OLED_DIM) R.string.appearance_screensaver_with_ambient_subtitle
+                                else R.string.appearance_screensaver_enabled_subtitle
+                            ),
+                            checked = uiState.screensaverEnabled,
                             onToggle = {
-                                viewModel.onEvent(ThemeSettingsEvent.ToggleScreensaverClock(!uiState.screensaverClock))
+                                viewModel.onEvent(ThemeSettingsEvent.ToggleScreensaver(!uiState.screensaverEnabled))
                             }
                         )
+                        if (uiState.screensaverEnabled) {
+                            SettingsActionRow(
+                                title = stringResource(R.string.appearance_screensaver_timeout),
+                                subtitle = stringResource(R.string.appearance_screensaver_timeout_subtitle),
+                                value = pluralStringResource(R.plurals.ambient_mode_timeout_minutes, uiState.screensaverTimeoutMinutes, uiState.screensaverTimeoutMinutes),
+                                onClick = { showScreensaverTimeoutDialog = true }
+                            )
+                            SettingsActionRow(
+                                title = stringResource(R.string.appearance_screensaver_dim),
+                                subtitle = stringResource(R.string.appearance_screensaver_dim_subtitle),
+                                value = if (uiState.screensaverDimPercent >= 100) stringResource(R.string.asafnuvio_screensaver_black)
+                                    else stringResource(R.string.appearance_screensaver_dim_option, uiState.screensaverDimPercent),
+                                onClick = { showScreensaverDimDialog = true }
+                            )
+                            // AsafNuvio: a clock on the screensaver.
+                            SettingsToggleRow(
+                                title = stringResource(R.string.asafnuvio_screensaver_clock),
+                                subtitle = stringResource(R.string.asafnuvio_screensaver_clock_sub),
+                                checked = uiState.screensaverClock,
+                                onToggle = {
+                                    viewModel.onEvent(ThemeSettingsEvent.ToggleScreensaverClock(!uiState.screensaverClock))
+                                }
+                            )
+                        }
                     }
                     if (showScreensaverTimeoutDialog) {
                         SettingsSingleChoiceDialog(
@@ -508,6 +517,7 @@ fun ThemeSettingsContent(
                         minValue = 85,
                         maxValue = 115,
                         step = 5,
+                        modifier = Modifier.staysInViewWhenScaled(),
                         onValueChange = { percent ->
                             uiScaleScope.launch {
                                 com.nuvio.tv.data.local.UiScalePreference.set(uiScaleContext, percent)
@@ -775,7 +785,7 @@ private fun ThemeSwatchChip(
                 color = if (isFocused || isSelected) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 maxLines = 1,
-                softWrap = false
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             if (locked) {
                 Text(
