@@ -30,7 +30,12 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 @Composable
 internal fun BestMark(focused: Boolean) {
     val accent = NuvioTheme.colors.Secondary
-    val content = if (focused) com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent) else accent
+    // The card keeps its light text under the highlight in Pure Black too: no pale pill there, so no dark words.
+    val content = when {
+        !focused -> accent
+        com.nuvio.tv.ui.v2.components.arcLook() == com.nuvio.tv.ui.v2.components.ArcLook.PURE_BLACK -> NuvioTheme.colors.TextPrimary
+        else -> com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent)
+    }
     Row(
         modifier = Modifier
             .background(accent.copy(alpha = if (focused) 0.28f else 0.16f), RoundedCornerShape(50))
@@ -53,7 +58,12 @@ internal fun BestMark(focused: Boolean) {
 @Composable
 internal fun BestStar(focused: Boolean) {
     val accent = NuvioTheme.colors.Secondary
-    val tint = if (focused) com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent) else accent
+    // As the row's own words: white on the highlight of the Arc looks, dark on the Original look's white row.
+    val tint = when {
+        !focused -> accent
+        com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null -> androidx.compose.ui.graphics.Color.White
+        else -> com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent)
+    }
     Icon(
         Icons.Default.Star,
         contentDescription = stringResource(R.string.asafnuvio_sources_best),
