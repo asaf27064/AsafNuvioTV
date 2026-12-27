@@ -7,8 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -171,8 +172,9 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
     PageDialog(onDismissRequest = onDismiss, followsScale = false) {
         Column(
             modifier = Modifier
+                .padding(vertical = 12.dp)
                 .background(Color(0xFF14171F), RoundedCornerShape(16.dp))
-                .padding(28.dp)
+                .padding(horizontal = 28.dp, vertical = 24.dp)
                 .width(520.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -186,8 +188,10 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
                     val bitmap: Bitmap? = remember(a.link) { runCatching { QrCodeGenerator.generate(a.link, 420, margin = 1) }.getOrNull() }
                     Text(stringResource(R.string.asafnuvio_tg_scan), color = Color.White)
                     bitmap?.let {
-                        Box(Modifier.background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
-                            Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.size(if (firstRun) 220.dp else 260.dp))
+                        // The code takes the height that is left, so the buttons under it are never cut off (the first-time
+                        // window has more text, and the box's text size can be large).
+                        Box(Modifier.weight(1f, fill = false).heightIn(max = 276.dp).aspectRatio(1f).background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
+                            Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
                         }
                     }
                     Text(stringResource(R.string.asafnuvio_tg_scan_how), color = Color(0xFFB8C0CC), fontSize = 14.sp)
