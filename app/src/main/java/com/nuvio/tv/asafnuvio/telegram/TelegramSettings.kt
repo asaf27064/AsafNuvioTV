@@ -180,7 +180,7 @@ private fun TelegramDialog(onDismiss: () -> Unit, onOpenRoute: (String) -> Unit 
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(stringResource(if (firstRun && auth !is TgAuth.Ready) R.string.asafnuvio_tg_first_title else R.string.asafnuvio_tg_title), fontSize = 22.sp, color = Color.White)
-            if (firstRun && auth !is TgAuth.Ready) {
+            if (firstRun && !byPhone && auth !is TgAuth.Password && auth !is TgAuth.Ready) {
                 Text(stringResource(R.string.asafnuvio_tg_first_subtitle), color = Color(0xFFB8C0CC), fontSize = 15.sp)
             }
             when (val a = auth) {
