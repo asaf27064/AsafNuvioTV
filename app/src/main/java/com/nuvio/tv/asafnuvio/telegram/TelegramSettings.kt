@@ -41,6 +41,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -278,6 +286,7 @@ private fun TgField(
 ) {
     var value by remember { mutableStateOf("") }
     val field = remember { FocusRequester() }
+    val button = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val style = TextStyle(color = Color.White, fontSize = 18.sp, textDirection = TextDirection.Ltr)
     LaunchedEffect(Unit) {
@@ -288,29 +297,40 @@ private fun TgField(
     val go = { if (!busy && ready(value)) submit(value) }
     Text(title, color = Color.White, fontSize = 17.sp)
     note?.let { Text(it, color = Color(0xFFB8C0CC), fontSize = 14.sp) }
-    BasicTextField(
-        value = value,
-        onValueChange = { value = it },
-        singleLine = true,
-        visualTransformation = if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); go() }),
-        textStyle = style,
-        cursorBrush = SolidColor(Color.White),
-        decorationBox = { inner ->
-            Box {
-                if (value.isEmpty() && hint.isNotEmpty()) Text(hint, style = style.copy(color = Color(0xFF7D8696)))
-                inner()
-            }
-        },
-        modifier = Modifier
-            .width(360.dp)
-            .focusRequester(field)
-            .background(Color(0xFF232836), RoundedCornerShape(8.dp))
-            .padding(12.dp)
-    )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BasicTextField(
+            value = value,
+            onValueChange = { value = it },
+            singleLine = true,
+            visualTransformation = if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); go() }),
+            textStyle = style,
+            cursorBrush = SolidColor(Color.White),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty() && hint.isNotEmpty()) Text(hint, style = style.copy(color = Color(0xFF7D8696)))
+                    inner()
+                }
+            },
+            modifier = Modifier
+                .width(360.dp)
+                .focusRequester(field)
+                // A text field keeps the remote's arrows to itself: down goes to the button, OK opens the keyboard again.
+                .onPreviewKeyEvent { event ->
+                    when {
+                        event.type != KeyEventType.KeyDown -> false
+                        event.key == Key.DirectionDown -> { keyboard?.hide(); button.requestFocus(); true }
+                        event.key == Key.DirectionCenter -> { keyboard?.show(); true }
+                        else -> false
+                    }
+                }
+                .background(Color(0xFF232836), RoundedCornerShape(8.dp))
+                .padding(12.dp)
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = { go() }) { Text(if (busy) stringResource(R.string.asafnuvio_tg_starting) else action) }
+        Button(onClick = { go() }, modifier = Modifier.focusRequester(button)) { Text(if (busy) stringResource(R.string.asafnuvio_tg_starting) else action) }
         Button(onClick = onBack) { Text(backLabel) }
     }
 }
