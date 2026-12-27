@@ -23,10 +23,10 @@ class SkipIntroRepositoryTest {
     init {
         coEvery { settings.snapshot() } answers { snapshot }
         coEvery { introDb.getSegments(any(), any(), any(), any()) } returns Response.success(IntroDbSegmentsResponse())
-        coEvery { resolver.resolveIds(any(), any()) } returns ids
+        coEvery { resolver.resolveIds(any(), any(), any(), any()) } returns ids
         coEvery { resolver.resolveIdsForImdbEpisode(any(), any(), any()) } returns ids
-        coEvery { resolver.resolveEpisodeTvdb(any(), any(), any()) } returns null
-        coEvery { resolver.getEpisodeMapping(any(), any()) } returns emptyList()
+        coEvery { resolver.resolveEpisodeTvdb(any(), any(), any(), any()) } returns null
+        coEvery { resolver.getEpisodeMapping(any(), any(), any()) } returns emptyList()
         coEvery { aniSkip.getSkipTimes(any(), any(), any(), any()) } returns Response.success(
             AniSkipResponse(true, listOf(AniSkipResult(AniSkipInterval(10.0, 80.0), "op"), AniSkipResult(AniSkipInterval(1200.0, 1290.0), "ed")))
         )

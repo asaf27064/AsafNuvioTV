@@ -131,6 +131,11 @@ class TrackingSourceController @Inject constructor(
     private suspend fun applyLibrarySourceMode(mode: LibrarySourceMode, profileId: Int) {
         settingsDataStore.setLibrarySourceMode(mode, profileId)
         if (profileManager.activeProfileId.value != profileId) return
+        if (mode == LibrarySourceMode.LOCAL) {
+            // Nuvio's own library shows at once, not after the next sync (official 9139fb493).
+            startupSyncService.requestRealtimeSurfacePull(profileId, "library")
+            return
+        }
         val provider = mode.providerId?.let(libraryProviders::provider) ?: return
         refreshAfterSwitch { provider.refresh(TrackingRefreshIntent.USER_INITIATED) }
     }

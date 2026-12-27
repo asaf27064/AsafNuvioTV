@@ -34,6 +34,7 @@ internal fun PlayerRuntimeController.releasePlayer(
     logScrobbleDiagnostic("release_player", "flushPlaybackState=$flushPlaybackState")
 
     keepSubtitleChoiceForRebuild()
+    keepAudioChoiceForRebuild()
 
     isReleasingPlayer = true
     PlaybackByteCounter.reset()
@@ -217,6 +218,14 @@ internal fun PlayerRuntimeController.keepSubtitleChoiceForRebuild() {
             subtitle = PlayerRuntimeController.RememberedSubtitleSelection.Disabled
         )
     }
+}
+
+/** The sound track the viewer chose stays chosen when the player is built again (official 7f76960a1). */
+internal fun PlayerRuntimeController.keepAudioChoiceForRebuild() {
+    if (persistedTrackPreference?.audio != null) return
+    val loaded = loadedTrackPreference?.takeIf { it.first == contentId }?.second
+    val audio = (rememberedTrackPreference ?: loaded)?.audio ?: return
+    persistedTrackPreference = (persistedTrackPreference ?: PlayerRuntimeController.TrackPreference()).copy(audio = audio)
 }
 
 internal fun PlayerRuntimeController.noteTeardownTiming(timing: com.nuvio.tv.core.player.PlayerTeardownTiming) {

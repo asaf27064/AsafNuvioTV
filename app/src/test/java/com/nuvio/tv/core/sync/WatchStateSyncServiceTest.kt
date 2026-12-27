@@ -1,5 +1,7 @@
 package com.nuvio.tv.core.sync
 
+import com.nuvio.tv.core.tracking.TrackingProviderId
+import com.nuvio.tv.core.tracking.TrackingProgressProvider
 import com.nuvio.tv.core.auth.AuthManager
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.core.tracking.TrackingProgressProviderRegistry
@@ -205,12 +207,44 @@ class WatchStateSyncServiceTest {
         return calls
     }
 
+    @Test
+    fun `progress snapshot leaves local entries alone when the source changes during the pull`() = runTest {
+        val postgrest = mockk<Postgrest>()
+        val preferences = mockk<WatchProgressPreferences>(relaxed = true)
+        val settings = mockk<TraktSettingsDataStore>()
+        var source = WatchProgressSource.NUVIO_SYNC
+        coEvery { settings.getWatchProgressSource(1) } answers { source }
+        coEvery { postgrest.rpc(any(), any<JsonObject>()) } coAnswers {
+            source = WatchProgressSource.TRAKT
+            throw IllegalStateException("offline")
+        }
+        val trakt = mockk<TrackingProgressProvider>(relaxed = true) {
+            every { providerId } returns TrackingProviderId.TRAKT
+            every { isAuthenticated } returns MutableStateFlow(true)
+        }
+        val service = progressService(
+            postgrest,
+            preferences,
+            mockk(relaxed = true),
+            settings = settings,
+            providers = setOf(trakt)
+        )
+
+        val result = service.syncSnapshotFromRemote(1).getOrThrow()
+
+        assertEquals(false, result.usedSnapshot)
+        coVerify(exactly = 0) { preferences.mergeRemoteEntries(any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { preferences.setDeltaState(any(), any(), any()) }
+    }
+
     private fun progressService(
         postgrest: Postgrest,
         preferences: WatchProgressPreferences,
         mutationStore: WatchStateMutationStore,
         canRefreshJwt: Boolean = false,
-        liveSession: Boolean = true
+        liveSession: Boolean = true,
+        settings: TraktSettingsDataStore = nuvioSyncSettings(),
+        providers: Set<TrackingProgressProvider> = emptySet()
     ): WatchProgressSyncService {
         val authManager = mockk<AuthManager>(relaxed = true)
         coEvery { authManager.refreshSessionIfJwtExpired(any()) } returns canRefreshJwt
@@ -219,8 +253,8 @@ class WatchStateSyncServiceTest {
             authManager = authManager,
             postgrest = postgrest,
             watchProgressPreferences = preferences,
-            trackingProviderRegistry = TrackingProgressProviderRegistry(emptySet()),
-            traktSettingsDataStore = nuvioSyncSettings(),
+            trackingProviderRegistry = TrackingProgressProviderRegistry(providers),
+            traktSettingsDataStore = settings,
             profileManager = profileManager(),
             syncClientIdentity = syncClientIdentity(),
             mutationStore = mutationStore

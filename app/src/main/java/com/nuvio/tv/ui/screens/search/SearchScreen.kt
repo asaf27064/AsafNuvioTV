@@ -94,6 +94,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import com.nuvio.tv.ui.util.recompositionHighlighter
 import com.nuvio.tv.ui.util.dpadRepeatThrottle
@@ -1530,7 +1531,11 @@ private fun SearchInputField(
             mutableStateOf(TextFieldValue(text = query, selection = TextRange(query.length)))
         }
         val shownQuery = remember { arrayOf(query) }
+        // Removing a focused history row can return focus here before Compose measures the new text; the keyboard
+        // would look up the end cursor in the old, empty layout and crash (official d0f53cf69).
+        var awaitingQueryLayout by remember { mutableStateOf(false) }
         if (shownQuery[0] != query) {
+            awaitingQueryLayout = fieldValue.text.isBlank() && query.isNotBlank()
             fieldValue = resyncSearchField(fieldValue, query)
             shownQuery[0] = query
         }
@@ -1554,8 +1559,9 @@ private fun SearchInputField(
                     focused = fieldFocused, shape = RoundedCornerShape(NuvioTheme.radii.md)) else Modifier)
                 .focusRequester(searchFocusRequester)
                 .focusProperties {
-                    canFocus = isScreenActive
+                    canFocus = isScreenActive && !awaitingQueryLayout
                 }
+                .then(if (awaitingQueryLayout) Modifier.onGloballyPositioned { awaitingQueryLayout = false } else Modifier)
                 .onFocusChanged { focusState ->
                     fieldFocused = focusState.isFocused
                     if (focusState.isFocused) focusGainedAtMs = SystemClock.uptimeMillis()

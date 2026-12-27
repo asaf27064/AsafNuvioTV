@@ -53,7 +53,8 @@ internal fun TextSizeNoticeHost(homeReady: Boolean, open: MutableState<Boolean>)
         delay(NOTICE_DELAY_MS)
         val metrics = context.resources.displayMetrics
         val automatic = UiScaleResolver().automaticPercent(metrics.widthPixels / metrics.density, metrics.heightPixels / metrics.density)
-        if (withContext(Dispatchers.IO) { TextSizeNoticeStore(context).firstLook() } && madeLarger(preferences, automatic)) open.value = true
+        if (withContext(Dispatchers.IO) { TextSizeNoticeStore(context).firstLook() }
+            && (madeLarger(preferences, automatic) || com.nuvio.tv.asafnuvio.design.MenuText.flow(context).value > automatic)) open.value = true
     }
     val scope = rememberCoroutineScope()
     if (!open.value) return
@@ -61,6 +62,8 @@ internal fun TextSizeNoticeHost(homeReady: Boolean, open: MutableState<Boolean>)
         onKeep = { open.value = false },
         onNormal = {
             open.value = false
+            // AsafNuvio: our own menu text size made the text larger too.
+            com.nuvio.tv.asafnuvio.design.MenuText.set(context, 0)
             scope.launch { DeviceUiPreferenceStore.update(context) { it.atNormalSize() } }
         }
     )

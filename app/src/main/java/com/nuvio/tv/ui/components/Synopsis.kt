@@ -96,8 +96,10 @@ fun SynopsisDescription(
     val highlightInset = 12.dp
     val highlightAbove = 8.dp
     val readMoreLabel = stringResource(R.string.hero_synopsis_read_more)
-    // AsafNuvio: one size up, Hebrew read on a TV across the room (a viewer, 2026-12-09).
-    val textStyle = MaterialTheme.typography.bodyLarge.copy(
+    // AsafNuvio: one size up, Hebrew read on a TV across the room (a viewer, 2026-12-09). Arc's own look has its larger
+    // size since arc.10.1, which its details page plans the lines with; the classic look keeps ours.
+    val arcLook = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
+    val textStyle = (if (arcLook) NuvioTheme.textStyles.synopsis else MaterialTheme.typography.bodyLarge).copy(
         textDirection = description.contentTextDirection()
     )
     val textMeasurer = rememberTextMeasurer()

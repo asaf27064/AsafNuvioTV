@@ -48,6 +48,8 @@ import com.nuvio.tv.ui.screens.player.PlayerScreen
 import com.nuvio.tv.ui.screens.player.savedRuntimeMinutes
 import com.nuvio.tv.ui.screens.player.PostPlayRecommendation
 import com.nuvio.tv.ui.screens.player.playerBackOpensCurrentEpisodeStreams
+import com.nuvio.tv.ui.screens.player.playerEpisodeChangedInPlace
+import com.nuvio.tv.ui.screens.player.playerErrorBackOpensCurrentEpisodeStreams
 import com.nuvio.tv.ui.screens.plugin.PluginScreen
 import com.nuvio.tv.ui.screens.search.DiscoverScreen
 import com.nuvio.tv.ui.screens.search.SearchScreen
@@ -1059,8 +1061,12 @@ private fun PlaybackNavHost(
                     ) return@onBackPress
                     val initialSeason = args?.getString("season")?.toIntOrNull()
                     val initialEpisode = args?.getString("episode")?.toIntOrNull()
-                    val episodeChangedInPlace = (currentSeason != null || currentEpisode != null) &&
-                        (currentSeason != initialSeason || currentEpisode != initialEpisode)
+                    val episodeChangedInPlace = playerEpisodeChangedInPlace(
+                        initialSeason = initialSeason,
+                        initialEpisode = initialEpisode,
+                        currentSeason = currentSeason,
+                        currentEpisode = currentEpisode
+                    )
                     val returnToDetailOnBack = args?.getString("returnToDetailOnBack")
                         ?.toBooleanStrictOrNull() == true
                     val returnToHomeOnBack = args?.getString("returnToHomeOnBack")
@@ -1309,11 +1315,23 @@ private fun PlaybackNavHost(
                         launchSingleTop = true
                     }
                 },
-                onPlaybackErrorBack = {
-                    val returnedToStream = popBackToStream()
+                onPlaybackErrorBack = { currentVideoId, currentSeason, currentEpisode ->
+                    val args = backStackEntry.arguments
+                    // After the player moved on to another episode, the Stream screen below it still lists the episode
+                    // playback started with, and one created anew starts that episode's reused link by itself.
+                    val openCurrentEpisode = playerErrorBackOpensCurrentEpisodeStreams(
+                        currentVideoId = currentVideoId,
+                        episodeChangedInPlace = playerEpisodeChangedInPlace(
+                            initialSeason = args?.getString("season")?.toIntOrNull(),
+                            initialEpisode = args?.getString("episode")?.toIntOrNull(),
+                            currentSeason = currentSeason,
+                            currentEpisode = currentEpisode
+                        )
+                    )
+                    val returnedToStream = !openCurrentEpisode && popBackToStream()
                     if (!returnedToStream) {
-                        val args = backStackEntry.arguments
-                        val videoId = args?.getString("videoId").orEmpty()
+                        val videoId = currentVideoId?.takeIf { openCurrentEpisode }
+                            ?: args?.getString("videoId").orEmpty()
                         val contentType = args?.getString("contentType").orEmpty()
                         val title = args?.getString("title").orEmpty()
 
@@ -1327,9 +1345,9 @@ private fun PlaybackNavHost(
                                 poster = args?.getString("poster"),
                                 backdrop = args?.getString("backdrop"),
                                 logo = args?.getString("logo"),
-                                season = args?.getString("season")?.toIntOrNull(),
-                                episode = args?.getString("episode")?.toIntOrNull(),
-                                episodeName = args?.getString("episodeTitle"),
+                                season = if (openCurrentEpisode) currentSeason else args?.getString("season")?.toIntOrNull(),
+                                episode = if (openCurrentEpisode) currentEpisode else args?.getString("episode")?.toIntOrNull(),
+                                episodeName = args?.getString("episodeTitle")?.takeUnless { openCurrentEpisode },
                                 genres = null,
                                 year = args?.getString("year"),
                                 contentId = args?.getString("contentId"),
@@ -1344,8 +1362,16 @@ private fun PlaybackNavHost(
                                 profileId = args?.getString("profileId")?.toIntOrNull()
                             )
 
+                            // The earlier episode's Stream screen goes too, so Back from this list does not reach it.
+                            val earlierEpisodeStreams = openCurrentEpisode &&
+                                navController.currentBackStack.value.any {
+                                    it.destination.route?.startsWith("stream/") == true
+                                }
+
                             navController.navigate(route) {
-                                popUpTo(Screen.Player.route) { inclusive = true }
+                                popUpTo(if (earlierEpisodeStreams) Screen.Stream.route else Screen.Player.route) {
+                                    inclusive = true
+                                }
                                 launchSingleTop = true
                             }
                         }
