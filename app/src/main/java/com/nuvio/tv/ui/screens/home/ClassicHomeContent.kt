@@ -537,7 +537,7 @@ fun ClassicHomeContent(
         artworkProvider = { focusedArtwork },
         enabled = uiState.classicFocusGradientEnabled,
         visibleProvider = { catalogFocusBackdropVisible.value },
-        updatesPausedProvider = { isVerticalScrollingState.value },
+        updatesPausedProvider = { isFastScrolling },
         modifier = Modifier.fillMaxSize()
     )
     LazyColumn(
