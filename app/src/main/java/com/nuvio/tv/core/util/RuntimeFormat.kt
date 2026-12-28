@@ -17,6 +17,10 @@ fun formatRuntimeMinutes(totalMinutes: Int, locale: Locale = Locale.getDefault()
     if (totalMinutes <= 0) return null
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
+    // AsafNuvio: some boxes' Hebrew data says "שעה 1 47 דק׳"; ours is the wording of the rest of the app.
+    if (locale.language == "iw" || locale.language == "he") {
+        return listOfNotNull(hours.takeIf { it > 0 }?.let { "$it ש׳" }, minutes.takeIf { it > 0 }?.let { "$it דק׳" }).joinToString(" ")
+    }
     val parts = buildList {
         if (hours > 0) add(Measure(hours, MeasureUnit.HOUR))
         if (minutes > 0) add(Measure(minutes, MeasureUnit.MINUTE))
