@@ -30,7 +30,10 @@ internal suspend fun PlayerRuntimeController.bestSourceKey(shown: List<Stream>):
         withContext(Dispatchers.Default) {
             val runtime = (expectedRuntimeMinutes?.takeIf { it in 5..600 } ?: 45) * 60
             val preferences = debridSettingsDataStore.settings.first().streamPreferences
-            com.nuvio.tv.asafnuvio.PlayBestForScreen.bestOf(shown, preferences, runtime, context)?.playerBestKey()
+            // As on the page: never the star on a file of another film or show.
+            val titles = streamRulesFor(currentVideoId, currentSeason, currentEpisode).titles
+            val right = com.nuvio.tv.core.streamrules.FileTitles.right(shown, titles)
+            com.nuvio.tv.asafnuvio.PlayBestForScreen.bestOf(right, preferences, runtime, context)?.playerBestKey()
         }
     }.getOrNull()
 }

@@ -59,7 +59,7 @@ object PlayBestForScreen {
     fun pick(items: List<RankedStream>, custom: Boolean, arcPick: RankedStream?, preferences: DebridStreamPreferences?): RankedStream? {
         val screen = screen ?: return null
         val target = screen.maxHeight.coerceIn(720, 2160)
-        val playable = items.filter { runCatching { StreamAutoPlaySelector.isPlayable(it.stream) }.getOrDefault(false) }
+        val playable = fit(items.filter { runCatching { StreamAutoPlaySelector.isPlayable(it.stream) }.getOrDefault(false) })
         if (playable.isEmpty()) return null
         if (!custom) {
             val arc = arcPick ?: return null
@@ -68,6 +68,15 @@ object PlayBestForScreen {
         }
         val best = bestOf(playable.map { it.stream }, preferences, runtimeOf(playable)) ?: return null
         return playable.firstOrNull { it.stream === best }
+    }
+
+    /**
+     * As Arc's own pick: never a file of another film or show, and one that names only languages the viewer does not listen
+     * to when nothing else is left.
+     */
+    internal fun fit(items: List<RankedStream>): List<RankedStream> {
+        val right = items.filterNot { it.anotherTitle }
+        return right.filterNot { it.foreign }.ifEmpty { right }
     }
 
     /** The title's length: Arc keeps each link's bitrate worked out from it; with a size, the length follows. */

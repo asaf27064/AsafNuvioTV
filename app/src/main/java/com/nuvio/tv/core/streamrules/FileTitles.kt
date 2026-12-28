@@ -95,6 +95,8 @@ object FileTitles {
         val shared = HashMap<String, Boolean>()
         fun isKnown(file: FileTitle) = shared.getOrPut(file.joined) { known.any { sameTitle(file, it) } }
         for (stream in streams) {
+            // AsafNuvio: a Telegram file was found by the title's own names, the Israeli one and its captions too.
+            if (stream.url?.let(com.nuvio.tv.asafnuvio.telegram.TgStreamServer::isTelegramUrl) == true) continue
             val named = titlesOf(stream)
             when {
                 named.files.any(::isKnown) || named.mentions.any(::isKnown) -> right++
