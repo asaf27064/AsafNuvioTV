@@ -11,11 +11,13 @@ import com.nuvio.tv.LocalRootRoutes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -111,12 +113,14 @@ fun NuvioNavHost(
 // keeps a constant width while navigating between root and non-root routes.
 private fun NavGraphBuilder.rootComposable(
     route: String,
+    homeReturn: HomeReturn,
     arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
     content: @Composable (NavBackStackEntry) -> Unit
 ) {
     composable(route, arguments = arguments) { backStackEntry ->
         val inset = if (route in LocalRootRoutes.current) LocalRootContentInset.current else 0.dp
-        Box(modifier = Modifier.padding(start = inset)) {
+        val gone = { homeReturn.cut && transition.targetState == EnterExitState.PostExit }
+        Box(modifier = Modifier.drawWithContent { if (!gone()) drawContent() }.padding(start = inset)) {
             content(backStackEntry)
         }
     }
@@ -147,6 +151,7 @@ private fun PlaybackNavHost(
     SourcePinLock(navController)
     val v2 = com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null
     // Keep destination overlap short: both populated screens otherwise draw through the whole transition.
+    val homeReturn = rememberHomeReturn(navController)
     val transitionMs = if (v2) 180 else NuvioMotion.tokens.durations.fast // AsafNuvio TV (from Lite d4e31662d): snappier
     NavHost(
         navController = navController,
@@ -157,7 +162,7 @@ private fun PlaybackNavHost(
             val isAutoPlayNav = targetState.arguments
                 ?.getString("autoPlayNav")
                 ?.toBooleanStrictOrNull() == true
-            if ((isStreamToPlayer(from, to) && isAutoPlayNav) ||
+            if (homeReturn.cut || (isStreamToPlayer(from, to) && isAutoPlayNav) ||
                 (v2 && (from.startsWith("detail/") || to.startsWith("detail/")))) {
                 EnterTransition.None
             } else {
@@ -170,7 +175,7 @@ private fun PlaybackNavHost(
             val isAutoPlayNav = targetState.arguments
                 ?.getString("autoPlayNav")
                 ?.toBooleanStrictOrNull() == true
-            if ((isStreamToPlayer(from, to) && isAutoPlayNav) ||
+            if (homeReturn.cut || (isStreamToPlayer(from, to) && isAutoPlayNav) ||
                 (v2 && (from.startsWith("detail/") || to.startsWith("detail/")))) {
                 ExitTransition.None
             } else if (coversPreviousScreen(to)) {
@@ -185,7 +190,7 @@ private fun PlaybackNavHost(
             val isAutoPlayNav = initialState.arguments
                 ?.getString("autoPlayNav")
                 ?.toBooleanStrictOrNull() == true
-            if ((isPlayerToStream(from, to) && isAutoPlayNav) ||
+            if (homeReturn.cut || (isPlayerToStream(from, to) && isAutoPlayNav) ||
                 (v2 && (from.startsWith("detail/") || to.startsWith("detail/")))) {
                 EnterTransition.None
             } else if (coversPreviousScreen(from)) {
@@ -200,7 +205,7 @@ private fun PlaybackNavHost(
             val isAutoPlayNav = initialState.arguments
                 ?.getString("autoPlayNav")
                 ?.toBooleanStrictOrNull() == true
-            if ((isPlayerToStream(from, to) && isAutoPlayNav) ||
+            if (homeReturn.cut || (isPlayerToStream(from, to) && isAutoPlayNav) ||
                 (v2 && (from.startsWith("detail/") || to.startsWith("detail/")))) {
                 ExitTransition.None
             } else {
@@ -229,7 +234,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        rootComposable(Screen.Home.route) {
+        rootComposable(Screen.Home.route, homeReturn) {
             fun createContinueWatchingRoute(
                 item: ContinueWatchingItem,
                 manualSelection: Boolean = false,
@@ -1459,7 +1464,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        rootComposable(Screen.Search.route) { backStackEntry ->
+        rootComposable(Screen.Search.route, homeReturn) { backStackEntry ->
             val searchViewModel: com.nuvio.tv.ui.screens.search.SearchViewModel =
                 androidx.hilt.navigation.compose.hiltViewModel(backStackEntry)
             SearchScreen(
@@ -1477,7 +1482,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        rootComposable(Screen.Discover.route) {
+        rootComposable(Screen.Discover.route, homeReturn) {
             DiscoverScreen(
                 showBuiltInHeader = !hideBuiltInHeaders,
                 onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
@@ -1493,6 +1498,7 @@ private fun PlaybackNavHost(
         )) {
             rootComposable(
                 route,
+                homeReturn,
                 arguments = listOf(
                     navArgument("collectionId") { type = NavType.StringType; defaultValue = com.nuvio.tv.asafnuvio.TypePages.pageId(kind) },
                     navArgument("folderId") { type = NavType.StringType; defaultValue = com.nuvio.tv.asafnuvio.TypePages.FOLDER_ID }
@@ -1511,7 +1517,7 @@ private fun PlaybackNavHost(
             }
         }
 
-        rootComposable(Screen.Library.route) {
+        rootComposable(Screen.Library.route, homeReturn) {
             LibraryScreen(
                 showBuiltInHeader = !hideBuiltInHeaders,
                 onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
@@ -1544,7 +1550,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        rootComposable(Screen.Calendar.route) {
+        rootComposable(Screen.Calendar.route, homeReturn) {
             com.nuvio.tv.ui.screens.calendar.CalendarScreen(
                 showBuiltInHeader = !hideBuiltInHeaders,
                 onOpenTitle = { row ->
@@ -1555,7 +1561,7 @@ private fun PlaybackNavHost(
             )
         }
 
-        rootComposable(Screen.Settings.route) { backStackEntry ->
+        rootComposable(Screen.Settings.route, homeReturn) { backStackEntry ->
             SettingsScreen(
                 startPage = backStackEntry.savedStateHandle.get<String>(SETTINGS_START_PAGE),
                 showBuiltInHeader = !hideBuiltInHeaders,
@@ -1700,7 +1706,7 @@ private fun PlaybackNavHost(
             com.nuvio.tv.ui.screens.scout.ScoutWordsScreen()
         }
 
-        rootComposable(Screen.Scout.route) {
+        rootComposable(Screen.Scout.route, homeReturn) {
             com.nuvio.tv.ui.screens.scout.ScoutQuickStartGate(onOffer = { navController.navigate(Screen.ScoutQuickStart.route) })
             val askAccess: com.nuvio.tv.ui.screens.scout.ask.AskAccessViewModel = androidx.hilt.navigation.compose.hiltViewModel()
             val askHasKey by askAccess.hasKey.collectAsStateWithLifecycle()

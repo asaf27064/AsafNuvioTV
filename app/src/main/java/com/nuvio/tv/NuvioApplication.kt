@@ -162,14 +162,19 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         com.nuvio.tv.core.device.DeviceMemoryTier.init(this) // AsafNuvio TV (from Lite): RAM tier for subtitle fan-out
         com.nuvio.tv.core.network.ArcDns.init(this)
         com.nuvio.tv.core.network.ArcProxy.init(this)
+        com.nuvio.tv.core.network.StreamTrust.attach(this).let { allowed ->
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { allowed.load() }
+        }
         (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).let { am ->
             val info = ActivityManager.MemoryInfo().also(am::getMemoryInfo)
             com.nuvio.tv.core.image.HomeLoadLevel.init(info.totalMem, am.isLowRamDevice, Runtime.getRuntime().availableProcessors())
         }
+        com.nuvio.tv.core.util.StartupLatencyTrace.coldOnce("app_prepared")
         super.onCreate()
         com.nuvio.tv.asafnuvio.AsafNuvioFreeBuild.start(this) // AsafNuvio TV: the free build when started without an account
         com.nuvio.tv.asafnuvio.AsafNuvioLook.themeOnceForEveryProfile(this) // AsafNuvio TV: our theme, once per profile
         com.nuvio.tv.core.util.StartupLatencyTrace.coldOnce("app_injected")
+        com.nuvio.tv.core.performance.ListRowsAhead.applySwitch()
         // Once, on the first start after an update: before the first screen reads the look, so it never flips.
         if (uiDefaultsUpgrade.pending()) kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { runCatching { uiDefaultsUpgrade.run() } }
         if (appearanceTidyUpgrade.pending()) kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { runCatching { appearanceTidyUpgrade.run() } }

@@ -390,7 +390,9 @@ private fun PlayerRuntimeController.startPlaybackThroughAfrGates(
     if (afrTrackSwitchInFlight) return
     // Every start stands down during the settle wait, also the READY that follows an early first frame;
     // the settle job starts playback when it ends.
-    if (afrSettleHolding) return
+    if (afrSettleHolding || hdrPictureHolding) return
+    // The first picture starts this film, after the time an HDR film stands on it.
+    if (switchedEarly && !hasRenderedFirstFrame) return
     if (setPlayWhenReady) {
         player.playWhenReady = true
     }
@@ -527,6 +529,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             afrModeAppliedPreStart = false
             afrSeededRateRaw = 0f
             afrSeededInterlaced = false
+            resetHeaderRate()
             afrAudioQuiesced = false
             // Never carry a preview position into a new player /
             // stream - a leaked value would commit the *new* episode to the old
@@ -606,6 +609,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             if (effectiveInternalPlayerEngine == InternalPlayerEngine.AUTO) {
                 effectiveInternalPlayerEngine = resolveAutoInternalPlayerEngine()
             }
+            if (allowedServerNeedsMainPlayer(url)) effectiveInternalPlayerEngine = InternalPlayerEngine.EXOPLAYER
             // A format check always starts on the main player, whatever player is chosen; MPV only as its fallback.
             if (overrideInternalPlayerEngine == null && com.nuvio.tv.core.formatcheck.FormatCheckSession.active) {
                 effectiveInternalPlayerEngine = InternalPlayerEngine.EXOPLAYER
@@ -692,7 +696,8 @@ internal fun PlayerRuntimeController.initializePlayer(
                         headers = headers,
                         frameRateMatchingMode = playerSettings.frameRateMatchingMode,
                         resolutionMatchingEnabled = playerSettings.resolutionMatchingEnabled,
-                        preflightToken = afrPreflightToken
+                        preflightToken = afrPreflightToken,
+                        openFilmFirst = !playerSettings.effectiveTunnelingEnabled && opensFilmFirst()
                     )
                 }
             }
@@ -935,9 +940,11 @@ internal fun PlayerRuntimeController.initializePlayer(
 
             // Home's decoded pictures and spare drawing surfaces go before the buffer is sized to what is free.
             DrawingMemory.releaseForFilm(context, NuvioExoPlayerPerformanceHelper.getDevicePhysicalRamBytes(context), "start")
-            com.nuvio.tv.core.image.PictureMemoryRelease.releaseBeforePlayback(
-                context, NuvioExoPlayerPerformanceHelper.getDevicePhysicalRamBytes(context)
-            )
+            StartSteps.step("picture_release") {
+                com.nuvio.tv.core.image.PictureMemoryRelease.releaseBeforePlayback(
+                    context, NuvioExoPlayerPerformanceHelper.getDevicePhysicalRamBytes(context)
+                )
+            }
 
             // ── Buffer & Network ──
             // Master toggles off => stock Media3 (DefaultLoadControl, single connection,
@@ -1596,6 +1603,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             }
 
             if (SpeakerlessBoxRoute.hdmiSoundOff(currentRouteKey)) logHdmiSoundOff("start", currentRouteKey)
+            if (surround.screenTakesOnlyPcm) logScreenTakesOnlyPcm("start")
             currentAudioPassthroughPolicy = surroundResolution.policy
             lastAppliedSurroundResolve = surround
             lastAppliedSurroundHdmi = AudioChainProbe.hdmiPlugSnapshot(context)
@@ -1775,7 +1783,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         autoSyncObservesText = autoSyncObservesText,
                         zeroDoviLevel5 = rewritesAllowed && zeroDoviLevel5,
                         oneGbBox = BufferSizing.isOneGbBox(context)
-                    ).let { MkvFrameTimingExtractorsFactory(it, startMkvFrameTiming()) }
+                    ).let { MkvFrameTimingExtractorsFactory(it, filmHeaderListener(), startMkvFrameTiming()) }
                         .let { TsFieldPairsExtractorsFactory(it) }
             // The thumbnail tap wraps the outermost factory. The libass path takes the unwrapped one and wraps
             // after its own Matroska swap.
@@ -2205,7 +2213,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                                 "userPaused=$userPausedManually"
                         )
                         if (com.nuvio.tv.core.formatcheck.FormatCheckClipLoop.restartsAtEnd(
-                                checkRunning = com.nuvio.tv.core.formatcheck.FormatCheckSession.active,
+                                checkRunning = com.nuvio.tv.core.formatcheck.FormatCheckSession.active || com.nuvio.tv.core.synctest.SyncTest.active,
                                 ended = playbackState == Player.STATE_ENDED,
                                 pictureShown = hasRenderedFirstFrame
                             )
@@ -2380,6 +2388,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                                 is PlayerStartupPlaybackPolicy.ReadyAction.TunneledFirstReady -> {
                                     playerSession.firstFrame()
                                     mediaSourceFactory.unlockStartupPrefetch()
+                                    mediaSourceFactory.releaseEarlyFetch()
                                     playbackAnalyticsDiagnostics.onSyntheticFirstFrame(this@apply)
                                     if (_uiState.value.postPlayDismissedForCurrentEpisode) {
                                         _uiState.update { it.copy(postPlayDismissedForCurrentEpisode = false) }
@@ -2407,6 +2416,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                                     )
                                     afrSettleHoldPending = false
                                     finishLoadingDiagnostics("first_frame_ready")
+                                    if (startPaused) StartSteps.dropRun()
                                     currentDiagnostics = recordFirstFrameDiagnostics(this@apply, currentDiagnostics, playerSettings)
                                     _uiState.update {
                                         it.copy(
@@ -2505,6 +2515,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                                 "userPaused=$userPausedManually"
                         )
                         _uiState.update { it.copy(isPlaying = isPlaying) }
+                        watchFilmRun(isPlaying)
                         if (isPlaying) {
                             userPausedManually = false
                             dropPausedThumbnail()
@@ -2546,6 +2557,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     }
 
                     override fun onTracksChanged(tracks: Tracks) {
+                        if (decodeFilmThatWouldBeSilent(tracks)) return
                         updateAvailableTracks(tracks)
                         BoxDecoders.warmFor(
                             tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.length > 0 }?.getTrackFormat(0)
@@ -2578,6 +2590,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         val isFirstFrame = !hasRenderedFirstFrame  // capture BEFORE flipping
                         hasRenderedFirstFrame = true
                         if (isFirstFrame) {
+                            firstPictureAtMs = SystemClock.elapsedRealtime()
                             recordPlayedRelease()
                             noteHdmiOutputSoon()
                         }
@@ -2603,6 +2616,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         cancelStartupWatchdog()
                         retractStartupTimeoutErrorAfterFirstFrame()
                         mediaSourceFactory.unlockStartupPrefetch()
+                        mediaSourceFactory.releaseEarlyFetch()
                         // NuvioTV fork: pre-populate the source list in the
                         // background once playback has settled in, so a mid-play failover
                         // (an unrecoverable malformed hole, or an HTTP dead source) has
@@ -2620,7 +2634,9 @@ internal fun PlayerRuntimeController.initializePlayer(
                         // While a track-format AFR switch is settling, hold
                         // the start; resumePlaybackAfterTrackAfrIfHeld() starts
                         // playback when the gate releases (deadline-bounded).
-                        if (!startPaused && !userPausedManually && !afrTrackSwitchInFlight && !afrSettleHolding) {
+                        if (!startPaused && !userPausedManually && !afrTrackSwitchInFlight && !afrSettleHolding &&
+                            !holdFilmForHdrPicture(this@apply)
+                        ) {
                             playWhenReady = true
                             play()
                         }
@@ -2637,6 +2653,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                             )
                         }
                         finishLoadingDiagnostics("first_frame_rendered")
+                        if (startPaused) StartSteps.dropRun()
 
                         if (isFirstFrame) {
                             currentDiagnostics = recordFirstFrameDiagnostics(this@apply, currentDiagnostics, playerSettings)
@@ -2655,6 +2672,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         cancelFirstFrameWatchdog()
                         cancelTunnelAvSyncWatchdog()
                         if (_uiState.value.showsStartupWatchdogCard(startupWatchdogCardUrl, currentStreamUrl)) {
+                            if (handleCertificateError(error)) return
                             if (movedOnAfterServerErrorAtStart(
                                     error, error.toDisplayMessage(context), afterWatchdogCard = true
                                 )
@@ -2685,6 +2703,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                             !isAudioDisabledForCurrentPlayback
                         val triesOtherSources = !audioDrmFailure || AUDIO_DRM_TRIES_OTHER_SOURCES
                         if (returnToFeatureAfterExtraFailure(detailedError)) return
+                        if (handleCertificateError(error)) return
                         val usenetResponse = error.findInvalidResponseCodeException()
                         val permanentUsenetFailure = com.nuvio.tv.core.player.isPermanentUsenetHttpFailure(
                             com.nuvio.tv.core.usenet.UsenetSidecar.isSessionUrl(currentStreamUrl),
@@ -2813,6 +2832,15 @@ internal fun PlayerRuntimeController.initializePlayer(
                         if (handleNetworkDropError(error, currentPosition)) return
                         val autoRecoveryBudgetAvailable = consumeAutoRecoveryBudget(detailedError)
                         if (autoRecoveryBudgetAvailable) {
+
+                        if (error.findCause<EarlyFetchFileChanged>() != null) {
+                            Log.w(PlayerRuntimeController.TAG, "EARLY_FETCH: the link leads to another file now, opened again")
+                            if (mediaSourceFactory.isVodCacheActive) {
+                                mediaSourceFactory.bypassVodCacheForCurrentStream(currentStreamCacheKey)
+                            }
+                            scheduleDeferredPlayerReinitialize(fromPositionMs = currentPosition)
+                            return
+                        }
 
                         if (VodCacheShortLength.retryWithoutCache(error.errorCode, mediaSourceFactory.isVodCacheActive)) {
                             Log.w(
@@ -2974,6 +3002,10 @@ internal fun PlayerRuntimeController.initializePlayer(
                         // abdication). Rebuild with FFmpeg audio preferred so the
                         // whole family maps to the renderer that can decode it.
                         if (tryDeniedAudioFfmpegFallback(error)) {
+                            return
+                        }
+
+                        if (decodeTrackWithoutDecoder(error, currentPosition)) {
                             return
                         }
 
@@ -3191,7 +3223,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                                 loadingIssueElapsedMs = 0L,
                                 playbackEnded = false,
                                 postPlayMode = null
-                            )
+                            ).withCertificateQuestion(certificateQuestionAtEnd())
                         }
                     }
                 }
@@ -3666,6 +3698,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 addAnalyticsListener(exoAnalyticsListenerForStream)
                 addAnalyticsListener(com.nuvio.tv.core.report.ArcVideoDecoders.watch(this, "player"))
             }
+            askForKnownRate()
             if (!startupSubtitlePreparation.fetchCompleted) {
                 fetchAddonSubtitles()
             }
@@ -3874,7 +3907,7 @@ internal fun PlayerRuntimeController.resetLoadingOverlayForNewStream() {
     cancelStartupWatchdog()
     preparingLimitJob?.cancel()
     startupWatchdogCardUrl = null
-    _uiState.update { it.withHeldErrorCardDropped() }
+    _uiState.update { it.withHeldErrorCardDropped().withCertificateQuestion(null) }
     val preparingMessage = context.getString(R.string.player_loading_preparing)
     StartSteps.start(launchStartedAtElapsedMs)
     resetLoadingDiagnostics(
@@ -5345,7 +5378,7 @@ private fun PlayerView.videoBoundsFraction(aspectRatio: Float): RectF? {
 }
 
 /** Reads an Android system property (debug.* switches settable with adb, no root); null if unavailable. */
-private fun am9SystemProperty(name: String): String? = runCatching {
+internal fun am9SystemProperty(name: String): String? = runCatching {
     Class.forName("android.os.SystemProperties")
         .getMethod("get", String::class.java)
         .invoke(null, name) as? String

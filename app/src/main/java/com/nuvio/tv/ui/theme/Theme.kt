@@ -75,6 +75,19 @@ val LocalNuvioFocusRingStyle = staticCompositionLocalOf {
     createFocusRingStyle(ThemeColors.Ocean)
 }
 
+internal fun glassTokensOf(
+    quality: VisualQualityDecision,
+    playbackActive: Boolean,
+    appearance: com.nuvio.tv.domain.model.V2AppearancePreferences?
+): GlassQualityTokens {
+    val base = GlassQualityTokens.resolve(quality, playbackActive)
+    return when (appearance?.visualStyle) {
+        com.nuvio.tv.domain.model.VisualStyle.CINEMATIC_GLASS -> base.withBlurStrength(appearance.glassBlurStrengthPercent)
+        com.nuvio.tv.domain.model.VisualStyle.LIQUID_GLASS -> base.withBlurStrength(com.nuvio.tv.ui.v2.components.LiquidGlass.BLUR_PERCENT)
+        else -> base
+    }
+}
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun NuvioTheme(
@@ -102,12 +115,7 @@ fun NuvioTheme(
     }
     val quality = presentation?.quality ?: VisualQualityDecision(VisualQualityTier.PERFORMANCE, "Not assessed", false)
     val glassTokens = remember(quality, presentation?.playbackActive, appearance?.visualStyle, appearance?.glassBlurStrengthPercent) {
-        val base = GlassQualityTokens.resolve(quality, presentation?.playbackActive == true)
-        if (appearance?.visualStyle == com.nuvio.tv.domain.model.VisualStyle.CINEMATIC_GLASS) {
-            base.withBlurStrength(appearance.glassBlurStrengthPercent)
-        } else if (appearance?.visualStyle == com.nuvio.tv.domain.model.VisualStyle.LIQUID_GLASS) {
-            base.withBlurStrength(com.nuvio.tv.ui.v2.components.LiquidGlass.BLUR_PERCENT)
-        } else base
+        glassTokensOf(quality, presentation?.playbackActive == true, appearance)
     }
     val focusRingStyle = remember(palette) { createFocusRingStyle(palette) }
     val arcPalette = remember(appTheme, customThemeColors) { ArcPalette.forTheme(appTheme, customThemeColors) }
@@ -121,10 +129,13 @@ fun NuvioTheme(
     ) }
     val arc = appearance != null
     // AsafNuvio designs: a design's own font, with Arc's text sizes.
-    val typography = remember(appFont, design, arc) {
-        (design.fontFamily() ?: getFontFamily(appFont)).let { if (arc) buildArcTypography(it) else buildNuvioTypography(it) }
+    val smallerText = arc && presentation?.device?.smallerText == true
+    val typography = remember(appFont, design, arc, smallerText) {
+        (design.fontFamily() ?: getFontFamily(appFont)).let {
+            if (smallerText) buildSmallerArcTypography(it) else if (arc) buildArcTypography(it) else buildNuvioTypography(it)
+        }
     }
-    val textStyles = remember(typography, arc) { buildNuvioTextStyles(typography, arc) }
+    val textStyles = remember(typography, arc, smallerText) { buildNuvioTextStyles(typography, arc, smallerText) }
 
     val materialColorScheme = darkColorScheme(
         primary = colorScheme.Primary,
@@ -158,6 +169,7 @@ fun NuvioTheme(
         com.nuvio.tv.ui.v2.LocalAppWideLook provides appWideLook,
         com.nuvio.tv.ui.v2.components.LocalPopupGlassBackdrop provides remember { com.nuvio.tv.ui.v2.components.PopupGlassBackdrop() },
         com.nuvio.tv.ui.v2.components.LocalGlassBackdrop provides remember { dev.chrisbanes.haze.HazeState() },
+        com.nuvio.tv.ui.v2.components.LocalPageRimStill provides remember { androidx.compose.runtime.mutableStateOf<com.nuvio.tv.ui.v2.components.BackdropStill?>(null) },
         LocalV2Appearance provides appearance,
         LocalVisualQuality provides quality,
         LocalGlassTokens provides glassTokens,
@@ -167,6 +179,7 @@ fun NuvioTheme(
         LocalNuvioColors provides colorScheme,
         LocalNuvioExtendedColors provides extendedColors,
         LocalNuvioTextStyles provides textStyles,
+        LocalSmallerArcText provides smallerText,
         LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,
         LocalArcPalette provides arcPalette,

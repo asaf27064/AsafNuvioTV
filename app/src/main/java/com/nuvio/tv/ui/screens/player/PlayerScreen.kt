@@ -247,6 +247,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.nuvio.tv.ui.v2.components.arcSurface
 import com.nuvio.tv.ui.v2.components.SurfaceKind
+import com.nuvio.tv.ui.v2.components.seekBarShade
 
 private const val PLAYER_CONTROLS_FADE_DURATION_MS = 200
 
@@ -301,6 +302,19 @@ fun PlayerScreen(
     onOpenVideoSettings: (() -> Unit)? = null
 ) {
     com.nuvio.tv.ui.v2.components.ObsidianGlass.MarkPlayer()
+    val syncTestClip = remember { com.nuvio.tv.core.synctest.SyncTest.clipAt(viewModel.controller.initialStreamUrl) }
+    if (syncTestClip != null) {
+        SyncTestScreen(viewModel, syncTestClip) {
+            com.nuvio.tv.core.synctest.SyncTest.finished()
+            onBackPress(null, null, null, false, false)
+        }
+        return
+    }
+    // Back from a page a link opened over the test: the test is over, so its page goes too.
+    if (remember { com.nuvio.tv.core.synctest.SyncTest.isClip(viewModel.controller.initialStreamUrl) }) {
+        LaunchedEffect(Unit) { onBackPress(null, null, null, false, false) }
+        return
+    }
     val savedUiState by viewModel.uiState.collectAsState()
     val isV2 = LocalV2Appearance.current != null
     // AsafNuvio designs (Cinema / Aura) draw their own controls: focus comes back the V2 way, not to the button deck.
@@ -810,30 +824,7 @@ fun PlayerScreen(
             com.nuvio.tv.core.player.FrameRateUtils.restoreOriginalDisplayMode(activity)
         }
     }
-    // Restore original display mode when leaving the player
-    val currentFrameRateMatchingMode by rememberUpdatedState(uiState.frameRateMatchingMode)
-    DisposableEffect(activity) {
-        onDispose {
-            if (activity != null) {
-                if (currentFrameRateMatchingMode == com.nuvio.tv.data.local.FrameRateMatchingMode.START_STOP ||
-                    com.nuvio.tv.core.player.FrameRateUtils.switchedToOtherSize
-                ) {
-                    com.nuvio.tv.core.player.PlayerExitSlot.shared.afterRelease {
-                        com.nuvio.tv.core.player.FrameRateUtils.restoreOriginalDisplayModeAfterVideoRelease(activity)
-                    }
-                } else {
-                    com.nuvio.tv.core.player.FrameRateUtils.cleanupDisplayListener()
-                    com.nuvio.tv.core.player.FrameRateUtils.clearOriginalDisplayMode()
-                }
-            }
-        }
-    }
-    // The release held after Back runs once the screen returned to is up (the fade between screens has ended).
-    DisposableEffect(Unit) {
-        onDispose {
-            com.nuvio.tv.core.player.PlayerExitSlot.shared.runSoon(com.nuvio.tv.core.player.PlayerExitSlot.BY_SCREEN)
-        }
-    }
+    PlayerDisplayModeExitEffect(activity, uiState.frameRateMatchingMode)
 
     var seenPauseFocus by remember { mutableStateOf(uiState.pauseFocusRequest) }
     val keyPresses = remember { intArrayOf(0) }
@@ -1965,14 +1956,16 @@ fun PlayerScreen(
 
         // Keep recommendation trailers and the small video window outside the UI dim layer.
         // Controls remain above that window, preserving the existing overlay ordering.
+        val certificateQuestion = uiState.certificateQuestion.matching(uiState.error)
         Box(Modifier.fillMaxSize().zIndex(3f).hdrOverlayDim(dimHdr)) {
             LoadingOverlay(
-                visible = (uiState.showLoadingOverlay || uiState.showEpisodeAutoPlayLoadingOverlay) &&
-                    uiState.error == null && !postPlayRecommendationState.isVisible,
+                visible = !postPlayRecommendationState.isVisible &&
+                    if (uiState.error == null) uiState.showLoadingOverlay || uiState.showEpisodeAutoPlayLoadingOverlay
+                    else certificateQuestion?.beforePicture == true && uiState.loadingOverlayEnabled,
                 backdropUrl = uiState.backdrop,
                 logoUrl = uiState.logo,
                 title = uiState.title,
-                message = if (uiState.isEpisodeAutoPlaySearching) {
+                message = if (certificateQuestion != null) null else if (uiState.isEpisodeAutoPlaySearching) {
                     stringResource(R.string.stream_finding_source).takeIf { uiState.showPlayerLoadingStatus }
                 } else {
                     uiState.loadingMessage.takeIf { uiState.showPlayerLoadingStatus || uiState.isTorrentStream }
@@ -1992,7 +1985,7 @@ fun PlayerScreen(
                 filename = viewModel.currentFilename.takeIf {
                     uiState.showPlayerLoadingSource && !uiState.isEpisodeAutoPlaySearching
                 },
-                progress = uiState.loadingProgress.takeUnless { uiState.isEpisodeAutoPlaySearching },
+                progress = uiState.loadingProgress.takeUnless { uiState.isEpisodeAutoPlaySearching || certificateQuestion != null },
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(2f)
@@ -2152,7 +2145,7 @@ fun PlayerScreen(
                     uiState.showStreamInfoOverlay || uiState.showSubtitleDelayOverlay || uiState.showSubtitleTimingDialog
                 )
             val statsCorner = uiState.statsPanelCorner
-            val subtitlesShown = uiState.selectedSubtitleTrackIndex >= 0 || uiState.selectedAddonSubtitle != null
+            val subtitlesShown = uiState.subtitlesOn
             val statsBottomClearPx = if (statsCorner.isTop) {
                 0f
             } else {
@@ -2241,7 +2234,12 @@ fun PlayerScreen(
             )
 
             // Error state
-            if (uiState.error != null) {
+            if (certificateQuestion != null) {
+                CertificateQuestionDialog(
+                    certificateQuestion,
+                    onAnswer = { viewModel.onEvent(PlayerEvent.OnAnswerCertificateQuestion(certificateQuestion, it)) }
+                )
+            } else if (uiState.error != null) {
                 val errorCard = uiState.errorCard.matching(uiState.error)
                 val errorText = uiState.error!!
                 ErrorOverlay(
@@ -3013,7 +3011,7 @@ fun PlayerScreen(
 }
 
 @Composable
-private fun MpvPlayerSurface(
+internal fun MpvPlayerSurface(
     viewModel: PlayerViewModel,
     isPlaying: Boolean,
     isBuffering: Boolean,
@@ -3090,7 +3088,7 @@ private fun MpvPlayerSurface(
 }
 
 @Composable
-private fun ExoPlayerSurface(
+internal fun ExoPlayerSurface(
     player: ExoPlayer,
     controller: PlayerRuntimeController,
     isPlaying: Boolean,
@@ -4549,7 +4547,7 @@ internal fun PillControlButton(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier
-            .nuvioControlSurface(RoundedCornerShape(50))
+            .nuvioControlSurface(RoundedCornerShape(50), overFilm = true)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .then(
                 if (upFocusRequester != null) Modifier.focusProperties { up = upFocusRequester }
@@ -4613,7 +4611,7 @@ internal fun ControlButton(
         enabled = enabled,
         modifier = modifier
             .size(NuvioTheme.spacing.xxxl)
-            .then(with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.originalButtonRing(CircleShape) })
+            .then(with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.originalButtonRing(CircleShape, focusedScale = if (enabled) 1.1f else 1f) })
             .then(
                 if (focusRequester != null) Modifier.focusRequester(focusRequester)
                 else Modifier
@@ -4925,6 +4923,7 @@ private fun SeekOverlay(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .seekBarShade()
             .padding(horizontal = NuvioTheme.spacing.xxl, vertical = NuvioTheme.spacing.xl)
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
