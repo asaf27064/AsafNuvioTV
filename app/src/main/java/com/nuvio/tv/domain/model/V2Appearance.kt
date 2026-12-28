@@ -140,5 +140,7 @@ data class DeviceUiPreferences(
     val automaticQualityTier: String? = null,
     val qualityAssessmentKey: String? = null,
     val offscreenStillKey: String? = null,
-    val qualityHoldKey: String? = null
+    val qualityHoldKey: String? = null,
+    /** Arc's text in the sizes it had before they grew. */
+    val smallerText: Boolean = false
 )

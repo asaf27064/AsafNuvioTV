@@ -65,7 +65,7 @@ internal fun PlayerSecondaryMetadata(
     tracker.rtl = rtl
     tracker.onEdges = onTextEdgesInWindow
     com.nuvio.tv.asafnuvio.design.PlayerInfoScaled { // AsafNuvio: the player's information size
-    Text(text, color = Color.White.copy(alpha = .9f), style = MaterialTheme.typography.bodyMedium,
+    Text(text, color = Color.White.copy(alpha = if (com.nuvio.tv.ui.v2.components.readablePlayerControls()) 1f else .9f), style = MaterialTheme.typography.bodyMedium.copy(shadow = com.nuvio.tv.ui.v2.components.playerTitleShadow()),
         maxLines = 1,
         onTextLayout = { tracker.layout = it; tracker.report() },
         modifier = modifier.fillMaxWidth()

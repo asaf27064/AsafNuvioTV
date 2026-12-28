@@ -69,15 +69,11 @@ import java.io.File
 import java.net.SocketTimeoutException
 import java.net.URLDecoder
 import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.Base64
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 
 internal class PlayerMediaSourceFactory(
     private val context: Context,
@@ -197,6 +193,14 @@ internal class PlayerMediaSourceFactory(
     }
     private val parallelStartupPrefetchUnlocked = AtomicBoolean(true)
 
+    internal var earlyFetchUrl: String? = null
+
+    /** At the first picture, not when loading starts: until then the player and the frame rate check read them. */
+    fun releaseEarlyFetch() {
+        earlyFetchUrl?.let(PrefetchWindowStore::release)
+        earlyFetchUrl = null
+    }
+
     fun unlockStartupPrefetch() {
         parallelStartupPrefetchUnlocked.set(true)
     }
@@ -272,7 +276,8 @@ internal class PlayerMediaSourceFactory(
     /** Connections playback opens to [url]. */
     fun playbackConnections(url: String?): Int {
         val mediaServer = url != null && (isMediaServerUrl(url) || com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(url))
-        return if (usesParallelConnections(useParallelConnections, mediaServer)) parallelConnectionCount else 1
+        val deviceFile = url != null && isDeviceFile(url)
+        return if (usesParallelConnections(useParallelConnections, mediaServer, deviceFile)) parallelConnectionCount else 1
     }
 
     fun configureSubtitleParsing(
@@ -337,7 +342,7 @@ internal class PlayerMediaSourceFactory(
         // AsafNuvio: a Telegram file streams through one connection; parallel chunks pull TDLib's single download
         // point back and forth and can starve each other (2026-12-21).
         val parallel = !nativeUsenet && !com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(url) &&
-            usesParallelConnections(useParallelConnections, mediaServer)
+            usesParallelConnections(useParallelConnections, mediaServer, isDeviceFile(url))
         val mp4SessionMode = !nativeUsenet &&
             usesMp4Session(parallel, mediaServer, isHls || isDash, resolvedMimeType, url)
         val useChunkSessionSource = (parallel || mp4SessionMode) && !isHls && !isDash
@@ -490,7 +495,7 @@ internal class PlayerMediaSourceFactory(
 
         val parallelCount =
             if (usesParallelConnections(useParallelConnections, isMediaServerUrl(url) ||
-                    com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(url))) parallelConnectionCount else 0
+                    com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(url), isDeviceFile(url))) parallelConnectionCount else 0
         PlayerMemoryReporter.logWithSnapshot(
             "PlayerMediaSource",
             "PLAYBACK_CONFIG: native=$nativeEngineEnabled " +
@@ -516,6 +521,14 @@ internal class PlayerMediaSourceFactory(
         val mp4SessionMode = chunkSessionShape.mp4SessionMode
         val useChunkSessionSource = chunkSessionShape.useChunkSessionSource
         parallelStartupPrefetchUnlocked.set(!useChunkSessionSource)
+        val earlyFetch = EarlyFetchDataSource.applies(
+            on = EarlyFetchDataSource.isOn(),
+            loopback = isLoopbackUrl(url) || isDeviceFile(url),
+            mediaServer = isMediaServerUrl(url),
+            slowStart = slowStart,
+            adaptive = isHls || isDash
+        )
+        earlyFetchUrl = url.takeIf { earlyFetch && !useChunkSessionSource }
         val networkProgressiveFactory: DataSource.Factory = if (useChunkSessionSource) {
             if (mp4SessionMode) {
                 Log.i(
@@ -560,10 +573,18 @@ internal class PlayerMediaSourceFactory(
                 customNetwork = customNetworkEnabled,
                 mediaServer = isMediaServerUrl(url),
                 adaptive = isHls || isDash,
-                slowStart = SlowStartServer.matches(url)
+                slowStart = SlowStartServer.matches(url),
+                deviceFile = isDeviceFile(url)
             )
         ) {
-            autoSpeedupFactory(context, url, LedgerDataSourceFactory(httpDataSourceFactory), sanitizedHeaders)
+            val single = if (earlyFetch) {
+                earlyFetchFactory(url, httpDataSourceFactory, sanitizedHeaders, AutoSpeedup::onFirstByte)
+            } else {
+                LedgerDataSourceFactory(httpDataSourceFactory)
+            }
+            autoSpeedupFactory(context, url, single, sanitizedHeaders)
+        } else if (earlyFetch) {
+            earlyFetchFactory(url, httpDataSourceFactory, sanitizedHeaders)
         } else if (!isHls && !isDash && RedirectPinningDataSource.isHttpUrl(url)) {
             LedgerDataSourceFactory(
                 RedirectPinningDataSource.Factory(
@@ -824,6 +845,25 @@ internal class PlayerMediaSourceFactory(
         // allocations never outlive the player.
         AutoSpeedup.end()
         ParallelRangeDataSource.handOffRetainedSession()
+    }
+
+    private fun earlyFetchFactory(
+        url: String,
+        http: DataSource.Factory,
+        headers: Map<String, String>,
+        onServerOpened: (Long) -> Unit = {}
+    ): DataSource.Factory {
+        val pinning = RedirectPinningDataSource.Factory(http, url, headers, askOnceWhenLimited = true)
+        return EarlyFetchDataSource.Factory(
+            upstream = LedgerDataSourceFactory(pinning),
+            requestHeaders = headers,
+            onHeld = { held ->
+                held.servedFrom?.let(pinning::startAt)
+                EarlyFetchDataSource.noteEarlyAnswer(held, PlaybackConnectionEvents.refusals)
+            },
+            onServerOpened = onServerOpened,
+            join = if (EarlyFetchDataSource.joins()) PlayerPlaybackNetworking::joinPrewarm else null
+        )
     }
 
     private fun autoSpeedupFactory(
@@ -1163,6 +1203,10 @@ internal class PlayerMediaSourceFactory(
             return host == "127.0.0.1" || host == "::1" || host.equals("localhost", ignoreCase = true)
         }
 
+        /** A file on this box, such as a sync test clip. Only the plain source opens it: extra connections speak http. */
+        internal fun isDeviceFile(url: String): Boolean =
+            url.startsWith("file:", ignoreCase = true) || url.startsWith("content:", ignoreCase = true)
+
         /** Streams served from this box (Format check clips, local engines) are already on disk. */
         internal fun shouldUseVodCache(url: String): Boolean =
             url.toHttpUrlOrNull() != null && !isLoopbackUrl(url)
@@ -1183,8 +1227,9 @@ internal class PlayerMediaSourceFactory(
         internal fun usesPreparedVodCache(wanted: Boolean, disabled: Boolean, preparedUrl: String?, url: String): Boolean =
             wanted && !disabled && preparedUrl == url
 
-        /** Parallel connections, with performance mode's deeper window: never on a media server. */
-        internal fun usesParallelConnections(setting: Boolean, mediaServer: Boolean): Boolean = setting && !mediaServer
+        /** Parallel connections, with performance mode's deeper window: never on a media server or a file on this box. */
+        internal fun usesParallelConnections(setting: Boolean, mediaServer: Boolean, deviceFile: Boolean = false): Boolean =
+            setting && !mediaServer && !deviceFile
 
         /**
          * Automatic speed-up on a progressive stream: not with Custom network on (the user's own settings win), not on a
@@ -1195,8 +1240,9 @@ internal class PlayerMediaSourceFactory(
             customNetwork: Boolean,
             mediaServer: Boolean,
             adaptive: Boolean,
-            slowStart: Boolean
-        ): Boolean = enabled && !customNetwork && !mediaServer && !adaptive && !slowStart
+            slowStart: Boolean,
+            deviceFile: Boolean = false
+        ): Boolean = enabled && !customNetwork && !mediaServer && !adaptive && !slowStart && !deviceFile
 
         /**
          * Progressive MP4 on the single-connection chunk session. Not on a media server, where it would keep two
@@ -1209,7 +1255,8 @@ internal class PlayerMediaSourceFactory(
             adaptive: Boolean,
             mimeType: String?,
             url: String
-        ): Boolean = !parallel && !mediaServer && !adaptive && mimeType == MimeTypes.VIDEO_MP4 && !isLoopbackUrl(url)
+        ): Boolean = !parallel && !mediaServer && !adaptive && mimeType == MimeTypes.VIDEO_MP4 &&
+            !isLoopbackUrl(url) && !isDeviceFile(url)
 
         fun parseHeaders(headers: String?): Map<String, String> {
             if (headers.isNullOrEmpty()) return emptyMap()
@@ -2028,6 +2075,10 @@ private class PlayerLoadErrorHandlingPolicy : DefaultLoadErrorHandlingPolicy(6) 
     override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
         IndexJumpDeadlineDataSource.retryDelayMsAfterGiveUp(loadErrorInfo.exception, loadErrorInfo.errorCount)
             ?.let { return it }
+        // A retry would go on in the new file with the old one's start already read.
+        if (loadErrorInfo.exception.findCause<EarlyFetchFileChanged>() != null) return androidx.media3.common.C.TIME_UNSET
+        // The server shows the same certificate every time.
+        if (com.nuvio.tv.core.network.isCertificateFault(loadErrorInfo.exception)) return androidx.media3.common.C.TIME_UNSET
         val httpException = loadErrorInfo.exception.findCause<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>()
         if (ProxyCardRule.stopsRetrying(
                 beforeFirstFrame = !com.nuvio.tv.core.player.PlayerSessionTracker.firstFrameShown,
