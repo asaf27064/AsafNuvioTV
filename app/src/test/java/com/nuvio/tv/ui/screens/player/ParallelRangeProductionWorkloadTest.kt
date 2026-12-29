@@ -350,7 +350,10 @@ class ParallelRangeProductionWorkloadTest {
         manualClock.set(1000)
         Fixture().use { f ->
             val ds=f.source();f.bootstrap(ds)
+            // All three are on their way before the first refusal lands: one that lands sooner rightly holds the others back.
+            val together=CountDownLatch(3)
             f.beforeWorkerOpen={ _,attempt,spec ->
+                if(attempt==1) { together.countDown();together.await(5,TimeUnit.SECONDS) }
                 if(attempt==1) throw HttpDataSource.InvalidResponseCodeException(
                     429,"fixture limiter",null,emptyMap(),spec,byteArrayOf())
             }
