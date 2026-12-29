@@ -61,7 +61,7 @@ private fun SubMatch.words(): String = when {
     else -> stringResource(R.string.asafnuvio_subs_percent, percent)
 }
 
-private fun SubMatch.color(): Color = when (level) {
+private fun SubMatch.color(): Color = if (.embedded) EMBEDDED_COLOR else when (level) {
     SubMatch.Level.GOOD -> Color(0xFF26854C)
     SubMatch.Level.FAIR -> Color(0xFF94690B)
     SubMatch.Level.LOW -> Color(0xFF4A4F58)
@@ -140,3 +140,6 @@ internal object ShortRelease {
         return if (rest.length < WORTH_SHOWING) name else rest
     }
 }
+
+/** Subtitles inside the file are another thing than a high match: their own colour (Asaf, 2026-12-29). */
+private val EMBEDDED_COLOR = Color(0xFF6B47B8)
