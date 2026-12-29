@@ -289,7 +289,9 @@ data class StreamBehaviorHints(
     // When set, audioDelayMs only applies to audio and embedded subtitle tracks in this language.
     val audioDelayLanguage: String? = null,
     // ClearKey DRM pairs as `kid:key,kid:key` (hex), see [toStreamClearKeys]. Secret: never log them.
-    val clearKeys: String? = null
+    val clearKeys: String? = null,
+    // AsafNuvio: how well the Hebrew subtitles fit this file, from our site.
+    val subMatch: com.nuvio.tv.asafnuvio.SubMatch? = null
 )
 
 @Immutable

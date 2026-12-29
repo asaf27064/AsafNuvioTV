@@ -38,6 +38,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,7 @@ private val ADDON_WIDTH = 200.dp
 private const val LINES_BESIDE_LOGO = 3
 private val TICK = 20.dp
 private const val DETAILS_SETTLE_MS = 120L
+private const val FILE_LINES = 2
 
 /** No line loses its outer space, so three lines are as high as their styles say. */
 private val WHOLE_LINES = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
@@ -106,10 +108,13 @@ internal fun SourceCardBody(
     val sizeText = sourceSize(stream, card, showSize)
     // Each line has its own partner at the end, so a long name only shortens its own line.
     val size: (@Composable () -> Unit)? = if (sizeText != null) { { SizeText(sizeText) } } else null
-    val addon: (@Composable () -> Unit)? = if (showAddon) { { AddonName(stream, addonLogo) } } else null
+    // AsafNuvio: the subtitle match, in the place of a name that is the same on every card (the block beside the list says it).
+    val subs = remember(stream) { com.nuvio.tv.asafnuvio.SubMatch.of(stream) }
+    val pills = remember(stream.badges, subs) { if (subs == null) stream.badges else com.nuvio.tv.asafnuvio.SubMatch.without(stream.badges) }
+    val addon: (@Composable () -> Unit)? = if (subs != null) { { com.nuvio.tv.asafnuvio.SubMatchBadge(subs) } } else if (showAddon) { { AddonName(stream, addonLogo) } } else null
     val badges: @Composable () -> Unit = {
         Box(Modifier.height(BADGE_ROW), contentAlignment = Alignment.CenterStart) {
-            if (stream.badges.isNotEmpty()) StreamBadgeChips(badges = stream.badges, animate = animateBadges, focused = focused)
+            if (pills.isNotEmpty()) StreamBadgeChips(badges = pills, animate = animateBadges, focused = focused)
         }
     }
     val signOnly = speedInHeading && !formatWarning && largeFile == null && info?.warnsOfSpeed == true
@@ -132,17 +137,17 @@ internal fun SourceCardBody(
                 val why = remember(info, res) { info?.let { ReasonText.line(res, it.ownReasons) }?.ifBlank { null }?.upperFirst(res) }
                 if (card != null) {
                     val text = remember(card, res) { SourceCardText.of(res, card) }
-                    val name = card.fileName ?: remember(stream) { oneLine(stream.getDisplayNameOrNull().orEmpty()) }
+                    val name = card.fileName?.let { remember(it) { com.nuvio.tv.asafnuvio.ShortRelease.of(it) } } ?: remember(stream) { oneLine(stream.getDisplayNameOrNull().orEmpty()) }
                     val kind = remember(text, partyLabel, stream) {
                         listOfNotNull(partyLabel, text.kind.ifEmpty { null }, plugin).joinToString(" · ")
                     }
                     FirstLine(text.facts.ifEmpty { name }, bestMark, focused, end = size)
                     // A source that says little has fewer lines, in the middle of the card, and no gap between them.
-                    if (kind.isNotEmpty() || showAddon) CardLine(kind, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary, end = addon)
+                    if (kind.isNotEmpty() || addon != null) CardLine(kind, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary, end = addon)
                     val more = name.takeIf { it != text.facts }
                     if (signOnly && more != null) WarningLine(why?.takeIf { anotherTitle } ?: more, maxLines = 1, color = NuvioTheme.extendedColors.textSecondary)
                     else if (warning != null) WarningLine(warning, maxLines = 1)
-                    else (why ?: more)?.let { CardLine(it, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary) }
+                    else (why ?: more)?.let { CardLine(it, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary, overflow = if (why == null) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis) }
                 } else {
                     val unknown = stringResource(R.string.stream_unknown)
                     val name = remember(stream, unknown) { oneLine(stream.getDisplayNameOrNull() ?: unknown).ifEmpty { unknown } }
@@ -273,7 +278,7 @@ private fun sourceSize(stream: Stream, card: SourceCard?, showSize: Boolean): St
 private fun SizeText(size: String) {
     Text(
         text = size,
-        style = NuvioTheme.textStyles.cardTitle.copy(fontFeatureSettings = "tnum", lineHeightStyle = WHOLE_LINES),
+        style = NuvioTheme.textStyles.cardTitle.copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Ltr, lineHeightStyle = WHOLE_LINES),
         color = NuvioTheme.colors.TextPrimary,
         maxLines = 1
     )
@@ -329,14 +334,14 @@ private fun ReadyTick(ready: Boolean) {
 private fun startAlign(): TextAlign = if (isRtlLayout()) TextAlign.Right else TextAlign.Left
 
 @Composable
-private fun CardLine(text: String, style: TextStyle, color: Color, maxLines: Int = 1, end: (@Composable () -> Unit)? = null) {
+private fun CardLine(text: String, style: TextStyle, color: Color, maxLines: Int = 1, overflow: TextOverflow = TextOverflow.Ellipsis, end: (@Composable () -> Unit)? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)) {
         Text(
             text = text,
             style = style.copy(textDirection = text.contentTextDirection(), textAlign = startAlign(), lineHeightStyle = WHOLE_LINES),
             color = color,
             maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
+            overflow = overflow,
             modifier = Modifier.weight(1f)
         )
         end?.invoke()
@@ -400,7 +405,10 @@ internal fun SourceDetails(highlighted: State<HighlightedSource?>, modifier: Mod
     }
     val source = shown ?: return
     val res = LocalContext.current.resources
-    val words = remember(source.stream) { addonText(source.stream) }
+    val subs = remember(source.stream) { com.nuvio.tv.asafnuvio.SubMatch.of(source.stream) } // AsafNuvio
+    val words = remember(source.stream, subs) { addonText(source.stream).let { if (subs == null) it else com.nuvio.tv.asafnuvio.SubMatch.without(it) } }
+    // AsafNuvio: the cards shorten the file name, so the whole of it stands here when the add-on's text doesn't have it.
+    val file = remember(source.stream, words) { SourceFileName.of(source.stream)?.takeIf { it.substringBeforeLast('.') !in words } }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
         Spacer(Modifier.fillMaxWidth().height(NuvioTheme.spacing.hairline).background(NuvioTheme.colors.Border))
         Text(
@@ -410,17 +418,30 @@ internal fun SourceDetails(highlighted: State<HighlightedSource?>, modifier: Mod
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        if (subs != null) com.nuvio.tv.asafnuvio.SubMatchHeadline(subs)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val style = NuvioTheme.textStyles.metadata.copy(textDirection = words.contentTextDirection(), textAlign = startAlign())
             val line = with(LocalDensity.current) { style.lineHeight.toDp() }
             // Whole lines only, and rows of flags come from here most of all.
-            EmojiHeavyText(
-                text = words,
-                style = style,
-                color = NuvioTheme.extendedColors.textSecondary,
-                maxLines = (maxHeight / line).toInt().coerceAtLeast(1),
-                modifier = Modifier.fillMaxWidth()
-            )
+            val room = (maxHeight / line).toInt()
+            val fileLines = if (file == null) 0 else (room - 1).coerceIn(0, FILE_LINES)
+            Column {
+                EmojiHeavyText(
+                    text = words,
+                    style = style,
+                    color = NuvioTheme.extendedColors.textSecondary,
+                    maxLines = (room - fileLines).coerceAtLeast(1),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (file != null && fileLines > 0) Text(
+                    text = file,
+                    style = NuvioTheme.textStyles.metadata.copy(textDirection = file.contentTextDirection(), textAlign = startAlign()),
+                    color = NuvioTheme.extendedColors.textSecondary.copy(alpha = 0.75f),
+                    maxLines = fileLines,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
         when (source.largeFile) {
             LargeFileKind.Uhd -> WarningLine(stringResource(R.string.stream_large_file_uhd))

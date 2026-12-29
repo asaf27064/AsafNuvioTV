@@ -30,6 +30,11 @@
     <string name="asafnuvio_tg_rows_failed">לא הצלחתי לקרוא את הקבוצות. נסו שוב.</string>
     <!-- AsafNuvio TV: כתוביות ברורות יותר (2026-12-06) -->
     <string name="asafnuvio_sub_match">התאמה %1$d%%</string>
+    <string name="asafnuvio_subs_percent">כתוביות %1$d%%</string>
+    <string name="asafnuvio_subs_embedded">תרגום מובנה</string>
+    <string name="asafnuvio_subs_none">לא נמצאו כתוביות</string>
+    <string name="asafnuvio_subs_external">חיצוני %1$d%%</string>
+    <string name="asafnuvio_subs_may_be_off">ייתכן שלא יהיו מסונכרנות</string>
     <string name="asafnuvio_ai_progress">🤖 תרגום AI: %1$d%% מוכן</string>
     <string name="asafnuvio_ai_queued">🤖 תרגום AI: ממתין בתור</string>
     <string name="asafnuvio_ai_done">🤖 תרגום AI מוכן ✓</string>

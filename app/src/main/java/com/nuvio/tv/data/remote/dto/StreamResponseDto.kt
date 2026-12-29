@@ -103,7 +103,17 @@ data class BehaviorHintsDto(
     @Json(name = "audioDelayMs") val audioDelayMs: Double? = null,
     @Json(name = "audioDelayLanguage") val audioDelayLanguage: String? = null,
     // Object, array or string: normalized by toStreamClearKeys.
-    @Json(name = "clearKeys") val clearKeys: Any? = null
+    @Json(name = "clearKeys") val clearKeys: Any? = null,
+    // AsafNuvio: how well the Hebrew subtitles fit this file, from our site.
+    @Json(name = "hebSubs") val hebSubs: HebSubsDto? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class HebSubsDto(
+    @Json(name = "percent") val percent: Double? = null,
+    @Json(name = "source") val source: String? = null,
+    @Json(name = "embedded") val embedded: Boolean? = null,
+    @Json(name = "found") val found: Double? = null
 )
 
 @JsonClass(generateAdapter = true)

@@ -31,6 +31,11 @@
     <string name="asafnuvio_tg_rows_failed">Could not read your groups. Try again.</string>
     <!-- AsafNuvio TV: subtitles made clearer (2026-12-06) -->
     <string name="asafnuvio_sub_match">Match %1$d%%</string>
+    <string name="asafnuvio_subs_percent">Subtitles %1$d%%</string>
+    <string name="asafnuvio_subs_embedded">Built-in translation</string>
+    <string name="asafnuvio_subs_none">No subtitles found</string>
+    <string name="asafnuvio_subs_external">external %1$d%%</string>
+    <string name="asafnuvio_subs_may_be_off">may be out of sync</string>
     <string name="asafnuvio_ai_progress">🤖 AI translation: %1$d%% ready</string>
     <string name="asafnuvio_ai_queued">🤖 AI translation: waiting in line</string>
     <string name="asafnuvio_ai_done">🤖 AI translation ready ✓</string>

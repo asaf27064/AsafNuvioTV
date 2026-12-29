@@ -247,7 +247,10 @@ internal fun PlayBestRow(
                 )
                 PlayBestFacts(setIn, lines)
             }
-            if (addon != null) Text(
+            // AsafNuvio: the chosen source's subtitle match, where its add-on's name stood.
+            val subs = remember(best.stream, nameAddon) { if (nameAddon) com.nuvio.tv.asafnuvio.SubMatch.of(best.stream) else null }
+            if (subs != null) com.nuvio.tv.asafnuvio.SubMatchBadge(subs)
+            else if (addon != null) Text(
                 text = addon,
                 style = MaterialTheme.typography.bodySmall.copy(textDirection = addon.contentTextDirection()),
                 color = NuvioTheme.extendedColors.textSecondary,

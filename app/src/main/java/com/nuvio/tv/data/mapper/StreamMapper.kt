@@ -121,7 +121,10 @@ fun BehaviorHintsDto.toDomain(): StreamBehaviorHints = StreamBehaviorHints(
     filename = filename,
     audioDelayMs = audioDelayMs.toStreamAudioDelayMs(),
     audioDelayLanguage = audioDelayLanguage.toStreamAudioDelayLanguage(),
-    clearKeys = clearKeys.toStreamClearKeys()
+    clearKeys = clearKeys.toStreamClearKeys(),
+    subMatch = hebSubs?.let {
+        com.nuvio.tv.asafnuvio.SubMatch((it.percent ?: 0.0).toInt().coerceIn(0, 100), it.source, it.embedded == true, (it.found ?: 0.0) > 0)
+    }
 )
 
 fun ProxyHeadersDto.toDomain(): ProxyHeaders = ProxyHeaders(
