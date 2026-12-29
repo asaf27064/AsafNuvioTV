@@ -312,6 +312,7 @@ internal fun PlayerRuntimeController.updateAvailableTracks(tracks: Tracks) {
     }
 
     hasScannedTextTracksOnce = true
+    tellBuiltInHebrew(subtitleTracks)
     Log.d(
         PlayerRuntimeController.TAG,
         "TRACKS updated: internalSubs=${subtitleTracks.size}, selectedInternalIndex=$selectedSubtitleIndex, " +
@@ -1333,6 +1334,12 @@ internal fun PlayerRuntimeController.applyPersistedTrackPreference(
  */
 internal val PlayerRuntimeController.isTelegramPlay: Boolean
     get() = currentVideoHash == "asafnuvio-telegram"
+
+/** AsafNuvio: the playing file's own subtitles are known (added ones are not in [tracks]); see [com.nuvio.tv.asafnuvio.BuiltInHebrew]. */
+internal fun PlayerRuntimeController.tellBuiltInHebrew(tracks: List<TrackInfo>) {
+    val hebrew = tracks.any { com.nuvio.tv.asafnuvio.BuiltInHebrew.isHebrew(it.language, it.name, it.isForced) }
+    com.nuvio.tv.asafnuvio.BuiltInHebrew.opened(currentFilename, contentType, hebrew)
+}
 
 internal fun PlayerRuntimeController.subtitleLanguageTargets(): List<String> =
     subtitleLanguageTargets(_uiState.value.subtitleStyle)

@@ -123,6 +123,7 @@ fun BehaviorHintsDto.toDomain(): StreamBehaviorHints = StreamBehaviorHints(
     audioDelayLanguage = audioDelayLanguage.toStreamAudioDelayLanguage(),
     clearKeys = clearKeys.toStreamClearKeys(),
     subMatch = hebSubs?.let {
+        com.nuvio.tv.asafnuvio.BuiltInHebrew.listed(filename, it.embedded == true)
         com.nuvio.tv.asafnuvio.SubMatch((it.percent ?: 0.0).toInt().coerceIn(0, 100), it.source, it.embedded == true, (it.found ?: 0.0) > 0)
     }
 )
