@@ -466,7 +466,7 @@ internal class StreamRanking(
         // AsafNuvio TV: the link that fits this screen (PlayBestForScreen): Arc's row knows no screen resolution.
         // A host that just answered "too many viewers" is passed over there too, unless nothing else is left.
         val free = if (busy.isEmpty()) items else items.filter { it.stream !in busy }.ifEmpty { items }
-        val ours = com.nuvio.tv.asafnuvio.PlayBestForScreen.pick(free, rules.isCustom, arcPick?.let { p -> items.firstOrNull { it.stream === p.stream } }, rules.legacy)
+        val ours = com.nuvio.tv.asafnuvio.PlayBestForScreen.pick(free, rules.isCustom, arcPick?.let { p -> items.firstOrNull { it.stream === p.stream } }, rules.legacy, rules.titles)
         val pick: Pick = ours?.let { Pick(it.stream, it.reasons) } ?: arcPick ?: return null
         val addon = pick.stream.addonName.takeIf {
             rules.aggregators[it] == com.nuvio.tv.core.streamrules.AggregatorMode.ADDON_DECIDES

@@ -33,7 +33,8 @@ internal suspend fun PlayerRuntimeController.bestSourceKey(shown: List<Stream>):
             // As on the page: never the star on a file of another film or show.
             val titles = streamRulesFor(currentVideoId, currentSeason, currentEpisode).titles
             val right = com.nuvio.tv.core.streamrules.FileTitles.right(shown, titles)
-            com.nuvio.tv.asafnuvio.PlayBestForScreen.bestOf(right, preferences, runtime, context)?.playerBestKey()
+            val whole = com.nuvio.tv.asafnuvio.SiblingTitle.stepBack(right, titles) { it }
+            com.nuvio.tv.asafnuvio.PlayBestForScreen.bestOf(whole, preferences, runtime, context)?.playerBestKey()
         }
     }.getOrNull()
 }

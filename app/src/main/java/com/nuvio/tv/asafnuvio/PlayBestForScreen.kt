@@ -3,6 +3,7 @@ package com.nuvio.tv.asafnuvio
 import android.content.Context
 import com.nuvio.tv.core.player.StreamAutoPlaySelector
 import com.nuvio.tv.core.streamrules.RankedStream
+import com.nuvio.tv.core.streamrules.TitleNames
 import com.nuvio.tv.domain.model.DebridStreamPreferences
 import com.nuvio.tv.domain.model.Stream
 
@@ -54,17 +55,20 @@ object PlayBestForScreen {
 
     /**
      * The link for the sources page's row, or null to keep Arc's [arcPick]. [items] are the shown links in the list's
-     * order, [custom] whether the profile is on the Custom style, [preferences] the quality rules.
+     * order, [custom] whether the profile is on the Custom style, [preferences] the quality rules, [titles] the title's names:
+     * a file of a sister show ([SiblingTitle]) is passed over while one with the whole title is there.
      */
-    fun pick(items: List<RankedStream>, custom: Boolean, arcPick: RankedStream?, preferences: DebridStreamPreferences?): RankedStream? {
+    fun pick(items: List<RankedStream>, custom: Boolean, arcPick: RankedStream?, preferences: DebridStreamPreferences?, titles: TitleNames? = null): RankedStream? {
         val screen = screen ?: return null
         val target = screen.maxHeight.coerceIn(720, 2160)
-        val playable = fit(items.filter { runCatching { StreamAutoPlaySelector.isPlayable(it.stream) }.getOrDefault(false) })
+        val fitting = fit(items.filter { runCatching { StreamAutoPlaySelector.isPlayable(it.stream) }.getOrDefault(false) })
+        val playable = SiblingTitle.stepBack(fitting, titles) { it.stream }
         if (playable.isEmpty()) return null
         if (!custom) {
             val arc = arcPick ?: return null
-            if (!tallerThan(arc, target)) return null
-            return playable.firstOrNull { !tallerThan(it, target) }
+            val sibling = fitting.any { it.stream === arc.stream } && playable.none { it.stream === arc.stream }
+            if (!sibling && !tallerThan(arc, target)) return null
+            return playable.firstOrNull { !tallerThan(it, target) } ?: if (sibling) playable.first() else null
         }
         val best = bestOf(playable.map { it.stream }, preferences, runtimeOf(playable)) ?: return null
         return playable.firstOrNull { it.stream === best }
