@@ -2,6 +2,7 @@ package com.nuvio.tv.asafnuvio
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +28,12 @@ import kotlinx.coroutines.launch
  * sync between devices, so each box gets its own question. A profile added later on an OLED box gets pure black too.
  */
 private const val PREFS = "asafnuvio_device"
+
+/** The questions of a first start, one at a time (2026-12-29: the screen question opened over the Telegram one). */
+internal object FirstStartQuestions {
+    var telegramOpen by mutableStateOf(false)
+    var screenOpen by mutableStateOf(false)
+}
 private const val KEY_ASKED = "screen_kind_asked"
 private const val KEY_OLED = "screen_kind_oled"
 
@@ -59,8 +66,9 @@ fun AsafNuvioScreenAsk(
         }
     }
 
-    LaunchedEffect(onHome, done, enabled) {
-        if (done || !onHome || !enabled) return@LaunchedEffect
+    val waiting = FirstStartQuestions.telegramOpen
+    LaunchedEffect(onHome, done, enabled, waiting) {
+        if (done || !onHome || !enabled || waiting) return@LaunchedEffect
         delay(4_000)
         if (themeDataStore.hasOwnScreensaverDim().first()) {
             markAsked(context); done = true
@@ -70,6 +78,10 @@ fun AsafNuvioScreenAsk(
     }
 
     if (show && !done) {
+        DisposableEffect(Unit) {
+            FirstStartQuestions.screenOpen = true
+            onDispose { FirstStartQuestions.screenOpen = false }
+        }
         fun answer(oled: Boolean) {
             markAsked(context, oled); done = true; show = false
             scope.launch {

@@ -357,12 +357,18 @@ fun TelegramFirstRun(blocked: Boolean, onOpenRoute: (String) -> Unit = {}) {
     LaunchedEffect(profileId, blocked) {
         if (blocked || open) return@LaunchedEffect
         kotlinx.coroutines.delay(3_000) // Home settles first
+        // One question at a time: the one about the screen may be open already.
+        androidx.compose.runtime.snapshotFlow { com.nuvio.tv.asafnuvio.FirstStartQuestions.screenOpen }.first { !it }
         val prefs = context.getSharedPreferences("asafnuvio_telegram", android.content.Context.MODE_PRIVATE)
         val key = "offered_$profileId"
         if (!TdClient.available() || TdClient.hasSession(context) || prefs.getBoolean(key, false)) return@LaunchedEffect
         prefs.edit().putBoolean(key, true).apply()
         TdClient.start(context)
         open = true
+    }
+    androidx.compose.runtime.DisposableEffect(open) {
+        com.nuvio.tv.asafnuvio.FirstStartQuestions.telegramOpen = open
+        onDispose { com.nuvio.tv.asafnuvio.FirstStartQuestions.telegramOpen = false }
     }
     if (open) TelegramDialog(onDismiss = { open = false }, onOpenRoute = { route -> open = false; onOpenRoute(route) }, firstRun = true)
 }

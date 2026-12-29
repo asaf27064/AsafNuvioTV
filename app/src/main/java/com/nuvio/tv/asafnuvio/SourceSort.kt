@@ -168,7 +168,8 @@ object SourceRules {
         encode: com.nuvio.tv.domain.model.DebridStreamEncode,
         audio: Collection<com.nuvio.tv.domain.model.DebridStreamAudioTag>,
         sizeBytes: Long?,
-        runtimeSeconds: Int
+        runtimeSeconds: Int,
+        subs: SubMatch? = null
     ): Double {
         var score = if (startsAtOnce) 40.0 else 0.0
 
@@ -227,6 +228,14 @@ object SourceRules {
             audio.any { it in rich } -> 3.0
             audio.any { it != com.nuvio.tv.domain.model.DebridStreamAudioTag.UNKNOWN } -> 1.0
             else -> 0.0
+        }
+
+        // Between files much alike, the one whose Hebrew subtitles fit (Asaf, 2026-12-29). Never a reason for a file far
+        // heavier than the resolution needs: a remux with subtitles inside would beat a good file that starts at once.
+        if (subs != null && (mbps == null || mbps <= high)) score += when (subs.level) {
+            SubMatch.Level.GOOD -> 8.0
+            SubMatch.Level.FAIR -> 5.0
+            SubMatch.Level.LOW -> 0.0
         }
 
         if (lowQuality(quality)) score -= 100.0
@@ -365,7 +374,8 @@ class SourceView(private val prefs: SharedPreferences) {
                 encode = f.encode,
                 audio = f.audioTags,
                 sizeBytes = size(item),
-                runtimeSeconds = runtime
+                runtimeSeconds = runtime,
+                subs = SubMatch.of(stream(item))
             )
             Triple(item, kept, score)
         }
