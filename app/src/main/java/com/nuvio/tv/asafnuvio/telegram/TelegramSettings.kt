@@ -60,6 +60,7 @@ import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.core.qr.QrCodeGenerator
 import com.nuvio.tv.ui.screens.settings.SettingsActionRow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.nuvio.tv.data.mediaserver.ServerRepository
 import com.nuvio.tv.data.mediaserver.ServerSignIn
