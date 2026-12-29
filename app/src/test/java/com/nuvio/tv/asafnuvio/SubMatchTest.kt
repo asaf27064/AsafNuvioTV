@@ -63,7 +63,7 @@ class SubMatchTest {
 
     @Test
     fun `a release name without its title`() {
-        fun same(expected: String, file: String) = assertEquals(expected, ShortRelease.of(file))
+        fun same(expected: String, file: String) = assertEquals(expected, ShortRelease.of(file, ShortRelease.commonTitle(listOf(file, file))))
         same("FiNAL.MULTi.HDR.DV.2160p.WEB.x265-GRP", "The.Long.Harbour.S08E06.FiNAL.MULTi.HDR.DV.2160p.WEB.x265-GRP.mkv")
         same("[10Bit DV] [2160p.WEB-DL]", "The Long Harbour S08E06 [10Bit DV] [2160p.WEB-DL].mkv")
         same("El Puerto BDR1080", "El Largo Puerto 8x06 El Puerto BDR1080.mkv")
@@ -76,5 +76,20 @@ class SubMatchTest {
         same("The.Long.Harbour.S01E02", "The.Long.Harbour.S01E02.mkv")
         same("Harbour.1080p.BluRay-GRP", "Harbour.1080p.BluRay-GRP.mkv")
         same("1917.1080p", "1917.1080p.mkv")
+    }
+
+    @Test
+    fun `another title stays in sight`() {
+        val list = listOf(
+            "The.Long.Harbour.S01E01.1080p.WEB-GRP.mkv", "Long Harbour 2018 S01E01 Pilot 1080p BluRay.mkv",
+            "The Wonderful Long Harbour S01E01 The Boat 1080p WEB-GRP.mkv", "S01E01 - The First Day.mkv"
+        )
+        val title = ShortRelease.commonTitle(list)
+        assertEquals(
+            listOf("1080p.WEB-GRP", "Pilot 1080p BluRay", "The Wonderful Long Harbour S01E01 The Boat 1080p WEB-GRP", "The First Day"),
+            list.map { ShortRelease.of(it, title) }
+        )
+        assertNull(ShortRelease.commonTitle(listOf("A.2020.1080p.mkv", "B.2020.1080p.mkv")))
+        assertEquals("A.2020.1080p.WEB-GRP", ShortRelease.of("A.2020.1080p.WEB-GRP.mkv", null))
     }
 }

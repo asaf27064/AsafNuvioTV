@@ -68,6 +68,7 @@ private const val LINES_BESIDE_LOGO = 3
 private val TICK = 20.dp
 private const val DETAILS_SETTLE_MS = 120L
 private const val FILE_LINES = 2
+private val FILE_GAP = 4.dp
 
 /** No line loses its outer space, so three lines are as high as their styles say. */
 private val WHOLE_LINES = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
@@ -101,6 +102,7 @@ internal fun SourceCardBody(
     largeFile: LargeFileKind?,
     /** The heading above says "may buffer" already: the sign is enough, and the file name stays. */
     speedInHeading: Boolean,
+    fileTitle: String?, // AsafNuvio: the title most files of the list carry, left out of their names
     bestMark: Boolean = false // AsafNuvio: the link the "Play the best for this TV" row plays
 ) {
     val res = LocalContext.current.resources
@@ -137,7 +139,7 @@ internal fun SourceCardBody(
                 val why = remember(info, res) { info?.let { ReasonText.line(res, it.ownReasons) }?.ifBlank { null }?.upperFirst(res) }
                 if (card != null) {
                     val text = remember(card, res) { SourceCardText.of(res, card) }
-                    val name = card.fileName?.let { remember(it) { com.nuvio.tv.asafnuvio.ShortRelease.of(it) } } ?: remember(stream) { oneLine(stream.getDisplayNameOrNull().orEmpty()) }
+                    val name = card.fileName?.let { remember(it, fileTitle) { com.nuvio.tv.asafnuvio.ShortRelease.of(it, fileTitle) } } ?: remember(stream) { oneLine(stream.getDisplayNameOrNull().orEmpty()) }
                     val kind = remember(text, partyLabel, stream) {
                         listOfNotNull(partyLabel, text.kind.ifEmpty { null }, plugin).joinToString(" · ")
                     }
@@ -423,7 +425,7 @@ internal fun SourceDetails(highlighted: State<HighlightedSource?>, modifier: Mod
             val style = NuvioTheme.textStyles.metadata.copy(textDirection = words.contentTextDirection(), textAlign = startAlign())
             val line = with(LocalDensity.current) { style.lineHeight.toDp() }
             // Whole lines only, and rows of flags come from here most of all.
-            val room = (maxHeight / line).toInt()
+            val room = ((maxHeight - FILE_GAP) / line).toInt()
             val fileLines = if (file == null) 0 else (room - 1).coerceIn(0, FILE_LINES)
             Column {
                 EmojiHeavyText(
@@ -439,7 +441,7 @@ internal fun SourceDetails(highlighted: State<HighlightedSource?>, modifier: Mod
                     color = NuvioTheme.extendedColors.textSecondary.copy(alpha = 0.75f),
                     maxLines = fileLines,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().padding(top = FILE_GAP)
                 )
             }
         }

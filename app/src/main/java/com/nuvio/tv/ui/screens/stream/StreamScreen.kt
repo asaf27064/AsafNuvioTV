@@ -1709,6 +1709,10 @@ private fun StreamsList(
         }
     }
 
+    // AsafNuvio: the title the files share, left out of their names on the cards.
+    val fileTitle = remember(streams, tidyCards) {
+        if (tidyCards) com.nuvio.tv.asafnuvio.ShortRelease.commonTitle(streams.mapNotNull { SourceFileName.of(it) }) else null
+    }
     LazyColumn(
         state = streamListState,
         modifier = Modifier
@@ -1805,7 +1809,7 @@ private fun StreamsList(
                     showAddonLogo = showAddonLogo,
                     badgePlacement = badgePlacement,
                     reserveBadgeSpace = hasBadgeRules && stream.badges.isEmpty(),
-                    tidy = tidyCards && !ownText(stream),
+                    tidy = tidyCards && !ownText(stream), fileTitle = fileTitle,
                     besideTidy = tidyCards,
                     badgeRow = badgeRow,
                     speedInHeading = info?.tier == com.nuvio.tv.core.streamrules.Tier.MAY_BUFFER && info.section == null && listView.ranked && !listView.flat,
@@ -1890,7 +1894,7 @@ private fun StreamsList(
                             showFileSizeBadges = showFileSizeBadges,
                             showAddonLogo = showAddonLogo,
                             badgePlacement = badgePlacement,
-                            tidy = tidyCards && !ownText(stream),
+                            tidy = tidyCards && !ownText(stream), fileTitle = fileTitle,
                             besideTidy = tidyCards,
                             badgeRow = badgeRow,
                             onClick = { onStreamSelected(stream) },
@@ -1937,6 +1941,7 @@ private fun StreamCard(
     focusRequester: FocusRequester? = null,
     onFocusChanged: ((Boolean) -> Unit)? = null,
     onUpKey: (() -> Unit)? = null,
+    fileTitle: String? = null, // AsafNuvio: the title most files of the list carry
     bestMark: Boolean = false // AsafNuvio: the link the "Play the best for this TV" row plays
 ) {
     val context = LocalContext.current
@@ -2019,6 +2024,7 @@ private fun StreamCard(
             formatWarning = formatCheckWarning,
             largeFile = largeFile,
             speedInHeading = speedInHeading,
+            fileTitle = fileTitle,
             bestMark = bestMark
         ) else if (besideTidy) OwnSourceCardBody(
             stream = stream,
