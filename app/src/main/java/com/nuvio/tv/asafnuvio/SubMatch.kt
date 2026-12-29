@@ -61,7 +61,7 @@ private fun SubMatch.words(): String = when {
     else -> stringResource(R.string.asafnuvio_subs_percent, percent)
 }
 
-private fun SubMatch.color(): Color = if (.embedded) EMBEDDED_COLOR else when (level) {
+private fun SubMatch.color(): Color = if (embedded) EMBEDDED_COLOR else when (level) {
     SubMatch.Level.GOOD -> Color(0xFF26854C)
     SubMatch.Level.FAIR -> Color(0xFF94690B)
     SubMatch.Level.LOW -> Color(0xFF4A4F58)
