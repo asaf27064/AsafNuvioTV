@@ -277,6 +277,7 @@ class TmdbMetadataService(
                                 else -> tmdbApi.getMovieAlternativeTitles(numericId, TMDB_API_KEY).body()
                             }
                             (resp?.movieTitles ?: resp?.tvTitles).orEmpty()
+                                .filterNot { it.ofOneSeason } // AsafNuvio
                                 .mapNotNull { it.title?.trim()?.takeIf(String::isNotBlank) }
                         }.getOrDefault(emptyList())
                     }

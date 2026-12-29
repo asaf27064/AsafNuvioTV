@@ -67,6 +67,15 @@ class PlayBestTitlesTest {
     }
 
     @Test
+    fun `the name of one season is not the title's`() {
+        fun alternative(title: String, type: String?) = com.nuvio.tv.data.remote.api.TmdbAlternativeTitle("US", title, type)
+        assertEquals(true, alternative("The Wonderfully Weird World of Gumball", "season 7").ofOneSeason)
+        assertEquals(false, alternative("Harry Potter and the Sorcerer's Stone", "").ofOneSeason)
+        assertEquals(false, alternative("Harry Potter 1", "short title").ofOneSeason)
+        assertEquals(false, alternative("Money Heist", null).ofOneSeason)
+    }
+
+    @Test
     fun `the row passes over the sister show in Arc's other styles too`() {
         PlayBestForScreen.setScreen(DeviceScreen(maxHeight = 1080, dolbyVision = false, hdr = false))
         val sister = row("The.Wonderfully.Weird.World.of.Gumball.S01E01.1080p.WEB-DL")

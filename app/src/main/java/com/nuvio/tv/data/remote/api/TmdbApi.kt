@@ -447,7 +447,13 @@ data class TmdbAlternativeTitle(
     @Json(name = "iso_3166_1") val countryCode: String? = null,
     @Json(name = "title") val title: String? = null,
     @Json(name = "type") val type: String? = null
-)
+) {
+    /**
+     * AsafNuvio: the name of one season, not of the title: TMDB keeps "The Wonderfully Weird World of Gumball", a show of its
+     * own, as "season 7" of "The Amazing World of Gumball".
+     */
+    val ofOneSeason: Boolean get() = type?.contains("season", ignoreCase = true) == true
+}
 
 @JsonClass(generateAdapter = true)
 data class TmdbFindResponse(
