@@ -232,7 +232,9 @@ object SourceRules {
 
         // Between files much alike, the one whose Hebrew subtitles fit (Asaf, 2026-12-29). Never a reason for a file far
         // heavier than the resolution needs: a remux with subtitles inside would beat a good file that starts at once.
-        if (subs != null && (mbps == null || mbps <= high)) score += when (subs.level) {
+        // One nothing is known about is between the two: it may have them inside, so it is not taken for one without.
+        if (mbps == null || mbps <= high) score += when (subs?.level) {
+            null -> 3.0
             SubMatch.Level.GOOD -> 8.0
             SubMatch.Level.FAIR -> 5.0
             SubMatch.Level.LOW -> 0.0

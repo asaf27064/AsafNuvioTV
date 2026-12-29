@@ -12,10 +12,10 @@ import org.junit.Test
 class PlayBestSubtitlesTest {
     private val prefs = mockk<SharedPreferences>(relaxed = true).also { every { it.getString(any(), any()) } returns null }
 
-    private fun file(name: String, gb: Double, percent: Int, embedded: Boolean = false) = Stream(
+    private fun file(name: String, gb: Double, percent: Int?, embedded: Boolean = false) = Stream(
         "⚡ TB", null, name, "http://localhost/${name.hashCode()}", null, null, null, null,
         StreamBehaviorHints(null, null, null, null, videoSize = (gb * SourceRules.GB).toLong(), filename = name,
-            subMatch = SubMatch(percent, "Wizdom", embedded)), "Example", null
+            subMatch = percent?.let { SubMatch(it, "Wizdom", embedded) }), "Example", null
     )
 
     private val list = listOf(
@@ -28,7 +28,7 @@ class PlayBestSubtitlesTest {
         file("harbour.s08e06.1080p.bluray.DD5.1.x264-grp.mkv", 5.9, 100)
     )
 
-    private fun best(screen: DeviceScreen): String? {
+    private fun best(screen: DeviceScreen, list: List<Stream> = this.list): String? {
         val view = SourceView(prefs)
         view.screen = screen
         view.runtimeSeconds = 78 * 60
@@ -38,6 +38,15 @@ class PlayBestSubtitlesTest {
     @Test
     fun `on a Full HD screen the good file whose subtitles fit`() =
         assertEquals("harbour.s08e06.1080p.bluray.DD5.1.x264-grp.mkv", best(DeviceScreen(1080, dolbyVision = false, hdr = false)))
+
+    @Test
+    fun `a file nothing is known about comes after a fitting one and before one that has none`() {
+        val screen = DeviceScreen(1080, dolbyVision = false, hdr = false)
+        val unknown = file("Harbour.S08E06.1080p.WEB-DL.DD5.1.H.264-ONE.mkv", 4.0, null)
+        fun other(percent: Int) = file("Harbour.S08E06.1080p.WEB-DL.DD5.1.H.264-TWO.mkv", 4.0, percent)
+        assertEquals("Harbour.S08E06.1080p.WEB-DL.DD5.1.H.264-ONE.mkv", best(screen, listOf(other(0), unknown)))
+        assertEquals("Harbour.S08E06.1080p.WEB-DL.DD5.1.H.264-TWO.mkv", best(screen, listOf(unknown, other(72))))
+    }
 
     @Test
     fun `on a 4K screen the good 4K file, not the heavy remux and not the small one`() {
