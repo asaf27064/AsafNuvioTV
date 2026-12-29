@@ -812,7 +812,7 @@ fun ClassicHomeContent(
                         onFocusedRowKeyChanged(null)
                         if (uiState.classicFocusGradientEnabled) {
                             focusedArtwork = uiState.comingUpItems.getOrNull(itemIndex)
-                                ?.toClassicFocusArtwork(uiState.focusedPosterBackdropExpandEnabled)
+                                ?.toClassicFocusArtwork(uiState.continueWatchingCardStyle, useEpisodeThumbnails = false)
                         }
                     },
                     cardWidth = classicContinueWatchingCardWidth,
