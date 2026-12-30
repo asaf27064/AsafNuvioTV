@@ -70,6 +70,12 @@ private fun PlayerRuntimeController.seedFrameRateFromPrewarmedHead(url: String, 
     )
 }
 
+/** AsafNuvio: off on a live channel when the first-start question turned matching on, or every change of channel goes black. */
+internal fun PlayerRuntimeController.afrModeFor(settings: com.nuvio.tv.data.local.PlayerSettings): FrameRateMatchingMode =
+    if (settings.afrFilmsOnly && com.nuvio.tv.asafnuvio.FilmRates.isChannel(contentType, currentSeason, currentEpisode)) {
+        FrameRateMatchingMode.OFF
+    } else settings.frameRateMatchingMode
+
 internal val PlayerRuntimeController.afrAllowSeamlessSwitch: Boolean
     get() = lastAppliedPlayerSettings?.afrAllowSeamlessSwitch == true
 

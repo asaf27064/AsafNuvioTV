@@ -430,6 +430,8 @@ data class PlayerSettings(
     val afrAllowSeamlessSwitch: Boolean = false,
     /** Play 25 and 30 fps at 25 and 30 Hz when the TV has them; off = 50 and 60 Hz. */
     val afrAllowLowRates: Boolean = false,
+    /** AsafNuvio: matching turned on by the first-start question leaves live channels alone. */
+    val afrFilmsOnly: Boolean = false,
     // Stream selection settings
     val streamAutoPlayMode: StreamAutoPlayMode = StreamAutoPlayMode.MANUAL,
     val streamAutoPlaySource: StreamAutoPlaySource = StreamAutoPlaySource.ALL_SOURCES,
@@ -440,7 +442,7 @@ data class PlayerSettings(
     // Fork: default OFF until validated against the passthrough audio lifecycle.
     val postPlayRecommendationsEnabled: Boolean = false,
     val postPlayMovieThresholdPercent: Int = DEFAULT_POST_PLAY_MOVIE_THRESHOLD_PERCENT,
-    val streamAutoPlayNextEpisodeEnabled: Boolean = false,
+    val streamAutoPlayNextEpisodeEnabled: Boolean = true, // AsafNuvio (Asaf, 2026-12-30); Arc: off
     val streamAutoPlayNextEpisodeFallbackEnabled: Boolean = true,
     val streamAutoPlayFallbackOnFailure: Boolean = false,
     val streamAutoPlayFallbackMaxSources: Int = DEFAULT_SOURCE_FALLBACK_MAX_SOURCES,
@@ -464,7 +466,7 @@ data class PlayerSettings(
     val showSourceLineBadges: Boolean = true,
     val showSourceLineReleaseGroup: Boolean = true,
     val preloadNextEpisodeSources: Boolean = false,
-    val stillWatchingEnabled: Boolean = false,
+    val stillWatchingEnabled: Boolean = true, // AsafNuvio (Asaf, 2026-12-30); Arc: off
     val stillWatchingEpisodeThreshold: Int = DEFAULT_STILL_WATCHING_EPISODE_THRESHOLD,
     val nextEpisodeThresholdMode: NextEpisodeThresholdMode = NextEpisodeThresholdMode.PERCENTAGE,
     val nextEpisodeThresholdPercent: Float = 99f,
@@ -1015,6 +1017,7 @@ class PlayerSettingsDataStore @Inject constructor(
     private val afrSettleDelaySecondsKey = intPreferencesKey("afr_settle_delay_seconds")
     private val afrAllowSeamlessSwitchKey = booleanPreferencesKey("afr_allow_seamless_switch")
     private val afrAllowLowRatesKey = booleanPreferencesKey("afr_allow_25_30_hz")
+    private val afrFilmsOnlyKey = booleanPreferencesKey("asafnuvio_afr_films_only")
     private val streamAutoPlayModeKey = stringPreferencesKey("stream_auto_play_mode")
     private val streamAutoPlaySourceKey = stringPreferencesKey("stream_auto_play_source")
     private val streamAutoPlaySelectedAddonsKey = stringSetPreferencesKey("stream_auto_play_selected_addons")
@@ -1580,6 +1583,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 afrAllowOtherSizes = prefs.typed(afrAllowOtherSizesKey) ?: false,
                 afrSettleDelaySeconds = (prefs.typed(afrSettleDelaySecondsKey) ?: 0).coerceIn(0, AFR_SETTLE_DELAY_MAX_SECONDS),
                 afrAllowSeamlessSwitch = prefs.typed(afrAllowSeamlessSwitchKey) ?: false,
+                afrFilmsOnly = prefs.typed(afrFilmsOnlyKey) ?: false,
                 afrAllowLowRates = prefs.typed(afrAllowLowRatesKey) ?: false,
                 streamAutoPlayMode = prefs.typed(streamAutoPlayModeKey)?.let {
                     runCatching { StreamAutoPlayMode.valueOf(it) }.getOrDefault(StreamAutoPlayMode.MANUAL)
@@ -1599,7 +1603,7 @@ class PlayerSettingsDataStore @Inject constructor(
                     PlayerSettings.MIN_POST_PLAY_MOVIE_THRESHOLD_PERCENT,
                     PlayerSettings.MAX_POST_PLAY_MOVIE_THRESHOLD_PERCENT
                 ),
-                streamAutoPlayNextEpisodeEnabled = prefs.typed(streamAutoPlayNextEpisodeEnabledKey) ?: false,
+                streamAutoPlayNextEpisodeEnabled = prefs.typed(streamAutoPlayNextEpisodeEnabledKey) ?: true,
                 streamAutoPlayNextEpisodeFallbackEnabled = prefs.typed(streamAutoPlayNextEpisodeFallbackEnabledKey) ?: true,
                 streamAutoPlayFallbackOnFailure = prefs.typed(streamAutoPlayFallbackOnFailureKey) ?: false,
                 streamAutoPlayFallbackMaxSources = prefs.typed(streamAutoPlayFallbackMaxSourcesKey)
@@ -1628,7 +1632,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 showSourceLineReleaseGroup = prefs.typed(showSourceLineReleaseGroupKey) ?: true,
                 streamAutoPlayEagerReadyEnabled = prefs.typed(streamAutoPlayEagerReadyEnabledKey) ?: true,
                 preloadNextEpisodeSources = prefs.typed(preloadNextEpisodeSourcesKey) ?: false,
-                stillWatchingEnabled = prefs.typed(stillWatchingEnabledKey) ?: false,
+                stillWatchingEnabled = prefs.typed(stillWatchingEnabledKey) ?: true,
                 stillWatchingEpisodeThreshold = prefs.typed(stillWatchingEpisodeThresholdKey)
                     ?.coerceIn(
                         PlayerSettings.MIN_STILL_WATCHING_EPISODE_THRESHOLD,
@@ -2328,6 +2332,26 @@ class PlayerSettingsDataStore @Inject constructor(
         store(profileId).edit { prefs ->
             prefs[frameRateMatchingModeKey] = mode.name
             prefs[frameRateMatchingKey] = mode != FrameRateMatchingMode.OFF
+            prefs.remove(afrFilmsOnlyKey) // AsafNuvio: the viewer's own choice covers live channels too
+        }
+    }
+
+    /** AsafNuvio: whether this profile has a frame rate matching choice of its own on this device. */
+    suspend fun hasOwnFrameRateChoice(): Boolean = store().data.first().let {
+        it.typed(frameRateMatchingModeKey) != null || it.typed(frameRateMatchingKey) != null
+    }
+
+    /** AsafNuvio: a yes to the first-start question, for every profile of this device that has not chosen for itself. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    suspend fun matchFilmRateWhereUnset() {
+        (profileManager.profiles.value.map { it.id } + profileManager.activeProfileId.value).distinct().forEach { id ->
+            store(id).edit { prefs ->
+                if (prefs.typed(frameRateMatchingModeKey) == null && prefs.typed(frameRateMatchingKey) == null) {
+                    prefs[frameRateMatchingModeKey] = FrameRateMatchingMode.START_STOP.name
+                    prefs[frameRateMatchingKey] = true
+                    prefs[afrFilmsOnlyKey] = true
+                }
+            }
         }
     }
 

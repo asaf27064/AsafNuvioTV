@@ -641,7 +641,7 @@ internal fun PlayerRuntimeController.initializePlayer(
             _uiState.update {
                 it.copy(
                     internalPlayerEngine = effectiveInternalPlayerEngine,
-                    frameRateMatchingMode = playerSettings.frameRateMatchingMode,
+                    frameRateMatchingMode = afrModeFor(playerSettings),
                     resizeMode = playerSettings.resizeMode,
                     aspectMode = deviceAspectMode,
                     tunneledSurfaceFill = tunneledSurfaceFill,
@@ -667,7 +667,7 @@ internal fun PlayerRuntimeController.initializePlayer(
 
             val switchMarkBeforeAfr = FrameRateUtils.lastSwitchRequestedAtElapsed
             val hdmiGapChecked = effectiveInternalPlayerEngine != InternalPlayerEngine.MVP_PLAYER &&
-                playerSettings.frameRateMatchingMode != FrameRateMatchingMode.OFF
+                afrModeFor(playerSettings) != FrameRateMatchingMode.OFF
             val hdmiFormatsBeforeAfr = if (hdmiGapChecked) {
                 withContext(Dispatchers.Default) { PassthroughOutputReturn.liveEncodings(context) }
             } else {
@@ -681,7 +681,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     runAfrPreflightIfEnabled(
                         url = url,
                         headers = headers,
-                        frameRateMatchingMode = playerSettings.frameRateMatchingMode,
+                        frameRateMatchingMode = afrModeFor(playerSettings),
                         resolutionMatchingEnabled = playerSettings.resolutionMatchingEnabled,
                         mimeType = currentStreamMimeType,
                         preflightToken = afrPreflightToken
@@ -694,7 +694,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     runAfrCachePreflightIfEnabled(
                         url = url,
                         headers = headers,
-                        frameRateMatchingMode = playerSettings.frameRateMatchingMode,
+                        frameRateMatchingMode = afrModeFor(playerSettings),
                         resolutionMatchingEnabled = playerSettings.resolutionMatchingEnabled,
                         preflightToken = afrPreflightToken,
                         openFilmFirst = !playerSettings.effectiveTunnelingEnabled && opensFilmFirst()

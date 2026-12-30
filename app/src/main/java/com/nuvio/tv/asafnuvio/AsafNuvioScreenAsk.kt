@@ -31,8 +31,19 @@ private const val PREFS = "asafnuvio_device"
 
 /** The questions of a first start, one at a time (2026-12-29: the screen question opened over the Telegram one). */
 internal object FirstStartQuestions {
-    var telegramOpen by mutableStateOf(false)
-    var screenOpen by mutableStateOf(false)
+    private var telegram by mutableStateOf(false)
+    private var screen by mutableStateOf(false)
+    var filmRateOpen by mutableStateOf(false)
+
+    /** One of the first two questions opened since the app started: the film rate one waits for the next start. */
+    var openedThisStart by mutableStateOf(false)
+        private set
+    var telegramOpen: Boolean
+        get() = telegram
+        set(open) { telegram = open; if (open) openedThisStart = true }
+    var screenOpen: Boolean
+        get() = screen
+        set(open) { screen = open; if (open) openedThisStart = true }
 }
 private const val KEY_ASKED = "screen_kind_asked"
 private const val KEY_OLED = "screen_kind_oled"
@@ -66,7 +77,7 @@ fun AsafNuvioScreenAsk(
         }
     }
 
-    val waiting = FirstStartQuestions.telegramOpen
+    val waiting = FirstStartQuestions.telegramOpen || FirstStartQuestions.filmRateOpen
     LaunchedEffect(onHome, done, enabled, waiting) {
         if (done || !onHome || !enabled || waiting) return@LaunchedEffect
         delay(4_000)

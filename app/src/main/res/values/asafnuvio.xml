@@ -59,6 +59,10 @@
     <string name="asafnuvio_screen_ask_oled_sub">The screen goes fully black when idle, every pixel off</string>
     <string name="asafnuvio_screen_ask_regular">Regular screen</string>
     <string name="asafnuvio_screen_ask_regular_sub">The screen dims when idle</string>
+    <string name="asafnuvio_film_rate_ask_title">Smoother films?</string>
+    <string name="asafnuvio_film_rate_ask_sub">The TV will match the rate of every film. The screen goes black for a second or two at the start and the end.</string>
+    <string name="asafnuvio_film_rate_ask_yes">Yes, turn it on</string>
+    <string name="asafnuvio_film_rate_ask_no">No, thanks</string>
     <string name="asafnuvio_sources_filter">Filter</string>
     <string name="asafnuvio_sources_filter_count">Filter (%1$d)</string>
     <string name="asafnuvio_sources_best">Best for this screen</string>

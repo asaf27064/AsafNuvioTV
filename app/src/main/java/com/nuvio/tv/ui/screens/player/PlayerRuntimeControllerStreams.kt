@@ -1309,7 +1309,7 @@ internal fun PlayerRuntimeController.switchToSourceStream(
                 runAfrCachePreflightIfEnabled(
                     url = playbackUrl,
                     headers = playbackHeaders,
-                    frameRateMatchingMode = playerSettings.frameRateMatchingMode,
+                    frameRateMatchingMode = afrModeFor(playerSettings),
                     resolutionMatchingEnabled = playerSettings.resolutionMatchingEnabled
                 )
                 noteSpeedupHint(playbackUrl)

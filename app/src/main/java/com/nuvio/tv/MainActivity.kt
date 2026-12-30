@@ -314,6 +314,9 @@ open class MainActivity : ComponentActivity() {
     lateinit var themeDataStore: ThemeDataStore
 
     @Inject
+    lateinit var playerSettingsDataStore: com.nuvio.tv.data.local.PlayerSettingsDataStore
+
+    @Inject
     lateinit var layoutPreferenceDataStore: LayoutPreferenceDataStore
 
     @Inject
@@ -1848,6 +1851,11 @@ open class MainActivity : ComponentActivity() {
                             com.nuvio.tv.asafnuvio.AsafNuvioScreenAsk(
                                 context = this@MainActivity,
                                 themeDataStore = themeDataStore,
+                                onHome = actualRoute == Screen.Home.route && !profileEntry.pending && !screensaverVisible && !playbackUiActive
+                            )
+                            com.nuvio.tv.asafnuvio.AsafNuvioFrameRateAsk(
+                                activity = this@MainActivity,
+                                playerSettings = playerSettingsDataStore,
                                 onHome = actualRoute == Screen.Home.route && !profileEntry.pending && !screensaverVisible && !playbackUiActive
                             )
                             com.nuvio.tv.ui.v2.components.PopupBlurWarmUp(
