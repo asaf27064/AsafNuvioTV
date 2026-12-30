@@ -172,7 +172,8 @@ internal fun PlayerPanelRow(
     above: (@Composable (focused: Boolean) -> Unit)? = null,
     below: (@Composable (focused: Boolean) -> Unit)? = null,
     trailing: (@Composable (focused: Boolean) -> Unit)? = null,
-    showTick: Boolean = true
+    showTick: Boolean = true,
+    underTitle: (@Composable () -> Unit)? = null // AsafNuvio: the subtitle match, on the title's side
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -245,6 +246,11 @@ internal fun PlayerPanelRow(
                         maxLines = 1,
                         modifier = if (titleMaxLines > 1) Modifier.alignByBaseline() else Modifier
                     )
+                }
+            }
+            underTitle?.let {
+                Box(Modifier.align(title.contentTextDirection().toAbsoluteAlignment()).padding(vertical = 2.dp)) {
+                    CompositionLocalProvider(LocalPanelRowSubtitleColor provides extraColor) { it() }
                 }
             }
             if (!subtitle.isNullOrBlank()) {

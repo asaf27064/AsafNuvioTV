@@ -52,6 +52,14 @@ class StreamRowTextTest {
         assertEquals(facts, text.subtitle)
     }
 
+    /** AsafNuvio: a row whose text only had the subtitle match, which the badge now says. */
+    @Test fun aRowLeftWithoutTextStillHasATitleAndFacts() {
+        fun said(text: String) = com.nuvio.tv.asafnuvio.SubMatch.without(text)
+        val text = rowText(stream(said(" · 💬 82%"), null, said("💬 כתוביות עברית: 82% [Ktuvit]")))
+        assertEquals("AIOStreams - FLUX", text.title)
+        assertEquals(facts, text.subtitle)
+    }
+
     @Test fun blankNameUsesTheFallbackTitle() {
         val text = rowText(stream(" ", null, "Details"))
         assertEquals("AIOStreams - FLUX", text.title)

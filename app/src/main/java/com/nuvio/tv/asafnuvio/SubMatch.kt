@@ -11,6 +11,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -20,6 +21,7 @@ import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.Stream
 import com.nuvio.tv.domain.model.StreamBadge
+import com.nuvio.tv.ui.components.LocalPanelRowSubtitleColor
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 /**
@@ -83,16 +85,35 @@ internal fun SubMatchBadge(match: SubMatch, modifier: Modifier = Modifier) {
     }
 }
 
+/** What stands beside the badge where there is room: where the subtitles are from, or that they may not fit. */
+@Composable
+private fun SubMatch.more(): String? = when {
+    embedded -> percent.takeIf { it >= 70 }?.let { listOfNotNull(stringResource(R.string.asafnuvio_subs_external, it), source).joinToString(" · ") }
+    !found || percent <= 0 -> null
+    level == SubMatch.Level.LOW -> listOfNotNull(source, stringResource(R.string.asafnuvio_subs_may_be_off)).joinToString(" · ")
+    else -> source
+}
+
+/** On a row of the player's side panels (sources, an episode's sources), which have no block beside the list. */
+@Composable
+internal fun SubMatchLine(match: SubMatch) {
+    val more = match.more()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SubMatchBadge(match)
+        if (more != null) Text(
+            text = more,
+            style = NuvioTheme.textStyles.metadata,
+            color = LocalPanelRowSubtitleColor.current.takeOrElse { Color.White },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 /** In the block beside the list: large, with where the subtitles are from. */
 @Composable
 internal fun SubMatchHeadline(match: SubMatch, modifier: Modifier = Modifier) {
-    val external = match.percent.takeIf { it >= 70 }
-    val more = when {
-        match.embedded -> external?.let { listOfNotNull(stringResource(R.string.asafnuvio_subs_external, it), match.source).joinToString(" · ") }
-        !match.found || match.percent <= 0 -> null
-        match.level == SubMatch.Level.LOW -> listOfNotNull(match.source, stringResource(R.string.asafnuvio_subs_may_be_off)).joinToString(" · ")
-        else -> match.source
-    }
+    val more = match.more()
     Row(
         modifier = modifier.background(match.color(), RoundedCornerShape(7.dp)).padding(horizontal = 11.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

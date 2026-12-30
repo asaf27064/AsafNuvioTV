@@ -109,10 +109,14 @@ internal fun StreamItem(
     val facts = remember(stream) {
         DirectDebridStreamFilter.factsFor(stream, DebridStreamPreferences())
     }
-    val rowText = remember(stream, facts, fallbackTitle) {
+    // AsafNuvio: the sources page's subtitle badge; what it says is left out of the text and the badges below.
+    val subs = remember(stream) { com.nuvio.tv.asafnuvio.SubMatch.of(stream) }
+    val badges = remember(stream.badges, subs) { if (subs == null) stream.badges else com.nuvio.tv.asafnuvio.SubMatch.without(stream.badges) }
+    val rowText = remember(stream, facts, fallbackTitle, subs) {
+        fun said(text: String?) = if (subs == null) text else text?.let { com.nuvio.tv.asafnuvio.SubMatch.without(it) }
         streamRowText(
-            displayName = stream.getDisplayNameOrNull(),
-            displayDescription = stream.getDisplayDescription(),
+            displayName = said(stream.getDisplayNameOrNull()),
+            displayDescription = said(stream.getDisplayDescription()),
             factsLine = streamFactsLine(facts),
             fallbackTitle = fallbackTitle
         )
@@ -123,16 +127,16 @@ internal fun StreamItem(
     val sizeLabel = size?.let { (number, inGb) ->
         stringResource(if (inGb) R.string.unit_size_gb else R.string.unit_size_mb, number)
     }
-    val badgesShown = remember(stream.badges, showBadges) {
-        streamRowShowsBadges(showBadges, stream.badges, BuiltInUsenet.available)
+    val badgesShown = remember(badges, showBadges) {
+        streamRowShowsBadges(showBadges, badges, BuiltInUsenet.available)
     }
     val badgePosition = streamRowBadgePosition(badgesShown, showBadges && reserveBadgeSpace, badgePlacement)
     val hadBadgesOnFirstComposition = remember { stream.badges.isNotEmpty() }
     val animateBadges = badgesShown && !hadBadgesOnFirstComposition
-    val badgeRow: @Composable (Boolean, Modifier) -> Unit = remember(stream.badges, badgesShown, animateBadges) {
+    val badgeRow: @Composable (Boolean, Modifier) -> Unit = remember(badges, badgesShown, animateBadges) {
         { focused, rowModifier ->
             StreamRowBadgeStrip(
-                badges = if (badgesShown) stream.badges else null,
+                badges = if (badgesShown) badges else null,
                 animate = animateBadges,
                 focused = focused,
                 modifier = rowModifier
@@ -172,7 +176,8 @@ internal fun StreamItem(
         // AsafNuvio: the best link for this screen, the sources page's star without its text.
         trailing = if (best) {
             { focused -> com.nuvio.tv.asafnuvio.BestStar(focused) }
-        } else null
+        } else null,
+        underTitle = if (subs != null) { { com.nuvio.tv.asafnuvio.SubMatchLine(subs) } } else null
     )
 }
 
