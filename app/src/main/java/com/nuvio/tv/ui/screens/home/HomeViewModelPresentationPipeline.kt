@@ -1225,8 +1225,9 @@ internal fun HomeViewModel.updateCatalogItemsMdbListRatings(
 
     ratingsById.keys.forEach { itemId ->
         val existing = _enrichedPreviews.value[itemId] ?: return@forEach
-        val enriched = findCatalogItemById(itemId)
-        if (enriched != null && enriched != existing) {
+        // Onto what the title already has (official aef36f3ad): the row's own copy can miss the age rating and language.
+        val enriched = mergeItem(existing)
+        if (enriched != existing) {
             _lastEnrichedPreview.value = enriched
             addEnrichedPreview(itemId, enriched)
         }

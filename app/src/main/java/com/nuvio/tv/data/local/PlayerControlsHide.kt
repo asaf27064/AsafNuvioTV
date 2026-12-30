@@ -1,7 +1,7 @@
 package com.nuvio.tv.data.local
 
 object PlayerControlsHide {
-    const val DEFAULT_SECONDS = 3 // AsafNuvio (Asaf, 2026-12-30); Arc: 8
+    const val DEFAULT_SECONDS = 5 // AsafNuvio (Asaf, 2026-12-30); Arc: 8
     val choicesSeconds = listOf(3, 5, 8, 12)
 
     fun sanitize(seconds: Int?): Int =

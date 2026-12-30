@@ -9,9 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerControlsHideTest {
-    @Test fun `nothing stored hides after three seconds`() {
-        assertEquals(3, PlayerControlsHide.sanitize(null))
-        assertEquals(3_000L, PlayerControlsHide.delayMs(PlayerSettings().controlsHideSeconds))
+    @Test fun `nothing stored hides after five seconds`() {
+        assertEquals(5, PlayerControlsHide.sanitize(null))
+        assertEquals(5_000L, PlayerControlsHide.delayMs(PlayerSettings().controlsHideSeconds))
     }
 
     @Test fun `every choice is kept as picked`() {
@@ -21,10 +21,10 @@ class PlayerControlsHideTest {
     }
 
     @Test fun `a value that is not a choice falls back to the default`() {
-        assertEquals(3, PlayerControlsHide.sanitize(0))
-        assertEquals(3, PlayerControlsHide.sanitize(-5))
-        assertEquals(3, PlayerControlsHide.sanitize(7))
-        assertEquals(3, PlayerControlsHide.sanitize(600))
+        assertEquals(5, PlayerControlsHide.sanitize(0))
+        assertEquals(5, PlayerControlsHide.sanitize(-5))
+        assertEquals(5, PlayerControlsHide.sanitize(7))
+        assertEquals(5, PlayerControlsHide.sanitize(600))
     }
 
     @Test fun `the default is one of the choices`() {
