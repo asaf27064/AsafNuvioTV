@@ -85,12 +85,11 @@ internal fun SubMatchBadge(match: SubMatch, modifier: Modifier = Modifier) {
     }
 }
 
-/** What stands beside the badge where there is room: where the subtitles are from, or that they may not fit. */
+/** What stands beside the badge where there is room: where the subtitles are from. */
 @Composable
 private fun SubMatch.more(): String? = when {
     embedded -> percent.takeIf { it >= 70 }?.let { listOfNotNull(stringResource(R.string.asafnuvio_subs_external, it), source).joinToString(" · ") }
     !found || percent <= 0 -> null
-    level == SubMatch.Level.LOW -> listOfNotNull(source, stringResource(R.string.asafnuvio_subs_may_be_off)).joinToString(" · ")
     else -> source
 }
 
