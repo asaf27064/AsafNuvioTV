@@ -2341,12 +2341,15 @@ class PlayerSettingsDataStore @Inject constructor(
         it.typed(frameRateMatchingModeKey) != null || it.typed(frameRateMatchingKey) != null
     }
 
-    /** AsafNuvio: a yes to the first-start question, for every profile of this device that has not chosen for itself. */
+    /**
+     * AsafNuvio: a yes to the first-start question, for every profile of this device that has not chosen for itself.
+     * One never opened here is still empty and stays so, or it would not count as new; it follows when it is opened.
+     */
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     suspend fun matchFilmRateWhereUnset() {
         (profileManager.profiles.value.map { it.id } + profileManager.activeProfileId.value).distinct().forEach { id ->
             store(id).edit { prefs ->
-                if (prefs.typed(frameRateMatchingModeKey) == null && prefs.typed(frameRateMatchingKey) == null) {
+                if (prefs.asMap().isNotEmpty() && prefs.typed(frameRateMatchingModeKey) == null && prefs.typed(frameRateMatchingKey) == null) {
                     prefs[frameRateMatchingModeKey] = FrameRateMatchingMode.START_STOP.name
                     prefs[frameRateMatchingKey] = true
                     prefs[afrFilmsOnlyKey] = true

@@ -46,7 +46,12 @@ internal object PlayerSettingsUpkeep {
 
     /** A new profile in which neither the viewer nor the account has set anything. */
     fun isNew(prefs: Preferences): Boolean =
-        prefs[newHereKey] == true && prefs.asMap().all { (key, value) -> values[key.name] == value || isSeededAudio(prefs, key.name, value) }
+        prefs[newHereKey] == true && prefs.asMap().all { (key, value) -> values[key.name] == value || isSeededAudio(prefs, key.name, value) || isDeviceFilmRate(prefs, key.name) }
+
+    /** AsafNuvio: the yes to the first-start question is the device's, not a choice of this profile's viewer. */
+    private fun isDeviceFilmRate(prefs: Preferences, name: String): Boolean =
+        prefs[booleanPreferencesKey("asafnuvio_afr_films_only")] == true &&
+            name in setOf("asafnuvio_afr_films_only", "frame_rate_matching", "frame_rate_matching_mode")
 
     private fun isSeededAudio(prefs: Preferences, name: String, value: Any): Boolean = prefs[audioSeededKey] == true && when (name) {
         audioSeededKey.name, "secondary_preferred_audio_language" -> true
