@@ -33,7 +33,6 @@
     <string name="asafnuvio_subs_percent">כתוביות %1$d%%</string>
     <string name="asafnuvio_subs_embedded">תרגום מובנה</string>
     <string name="asafnuvio_subs_none">לא נמצאו כתוביות</string>
-    <string name="asafnuvio_subs_external">חיצוני %1$d%%</string>
     <string name="asafnuvio_ai_progress">🤖 תרגום AI: %1$d%% מוכן</string>
     <string name="asafnuvio_ai_queued">🤖 תרגום AI: ממתין בתור</string>
     <string name="asafnuvio_ai_done">🤖 תרגום AI מוכן ✓</string>

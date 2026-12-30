@@ -85,13 +85,8 @@ internal fun SubMatchBadge(match: SubMatch, modifier: Modifier = Modifier) {
     }
 }
 
-/** What stands beside the badge where there is room: where the subtitles are from. */
-@Composable
-private fun SubMatch.more(): String? = when {
-    embedded -> percent.takeIf { it >= 70 }?.let { listOfNotNull(stringResource(R.string.asafnuvio_subs_external, it), source).joinToString(" · ") }
-    !found || percent <= 0 -> null
-    else -> source
-}
+/** What stands beside the badge where there is room: where the subtitles are from. Nothing beside built-in ones (Asaf, 2026-12-30). */
+private fun SubMatch.more(): String? = source.takeIf { !embedded && found && percent > 0 }
 
 /** On a row of the player's side panels (sources, an episode's sources), which have no block beside the list. */
 @Composable
