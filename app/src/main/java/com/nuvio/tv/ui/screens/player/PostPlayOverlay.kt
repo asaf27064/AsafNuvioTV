@@ -96,14 +96,15 @@ fun PostPlayOverlay(
 ) {
     val isAutoPlay = mode is PostPlayMode.AutoPlay
     val isAutoPlayPlayable = (mode as? PostPlayMode.AutoPlay)?.nextEpisode?.hasAired == true
-    // AsafNuvio (Asaf, 2026-12-31): while the next episode is on its way, the card holds two buttons, Play and Cancel.
-    val offersCancel = (mode as? PostPlayMode.AutoPlay)?.isUnderWay == true
 
     var placedFocused by remember(isAutoPlay, controlsVisible) { mutableStateOf(false) }
     var cardFocused by remember { mutableStateOf(false) }
 
     val slideRtl = isRtlLayout()
     val transition = updateTransition(targetState = mode, label = "PostPlayMode")
+    // AsafNuvio (Asaf, 2026-12-31): while the next episode is on its way, the card holds two buttons, Play and Cancel.
+    // It keeps them, and its width, while it slides away.
+    val offersCancel = ((mode ?: transition.currentState) as? PostPlayMode.AutoPlay)?.isUnderWay == true
 
     transition.AnimatedVisibility(
         visible = { it != null },
