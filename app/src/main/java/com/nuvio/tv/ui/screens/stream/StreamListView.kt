@@ -389,9 +389,12 @@ internal class StreamRanking(
         val ownOrder = inView.size == 1 && inView.first() in deciding
         val inGroups = !rules.isCustom && effectiveSort == ListSort.BEST_MATCH && !ownOrder
         val sections = if (grouped && inGroups) sectionsOf(chosen, ordered, deciding) else emptyList()
+        // AsafNuvio TV: the tagged link stands first under "Best match"; not one of an add-on that sorts for itself.
+        val led = if (best == null || effectiveSort != ListSort.BEST_MATCH || ownOrder || best.stream.addonName in sections) filtered
+            else keyOf(best.stream).let { key -> bestFirst(filtered, best.reasons) { keyOf(it) == key } }
         // A blended add-on keeps its order inside each group, so its links can arrive with the groups mixed.
-        val arranged = if (!grouped || !inGroups) filtered else {
-            val bySection = filtered.groupBy { row -> row.first.addonName.takeIf { it in sections } }
+        val arranged = if (!grouped || !inGroups) led else {
+            val bySection = led.groupBy { row -> row.first.addonName.takeIf { it in sections } }
             sections.flatMap { name -> bySection[name].orEmpty().map { it.first to it.second.copy(section = name) } } +
                 bySection[null].orEmpty().sortedBy { groupPlace(it.second.tier) }
         }
