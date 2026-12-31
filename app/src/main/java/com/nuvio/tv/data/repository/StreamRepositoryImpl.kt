@@ -114,7 +114,8 @@ class StreamRepositoryImpl @Inject constructor(
     private val builtInUsenetService: dagger.Lazy<BuiltInUsenetService>,
     private val serverStreams: ServerStreams,
     private val playerSettingsDataStore: PlayerSettingsDataStore,
-    private val telegramStreams: com.nuvio.tv.asafnuvio.telegram.TelegramStreams
+    private val telegramStreams: com.nuvio.tv.asafnuvio.telegram.TelegramStreams,
+    private val streamRules: dagger.Lazy<com.nuvio.tv.core.streamrules.StreamRulesSource>
 ) : StreamRepository {
 
     /**
@@ -303,6 +304,25 @@ class StreamRepositoryImpl @Inject constructor(
         val usenetSources: UsenetSourceConfiguration
     )
 
+    /**
+     * AsafNuvio (Asaf, 2026-12-31): the source rows as this title asks for them ([SiteStreamRows], [NoHdrList]).
+     * Where the extras of the streams page are off there is no Filter window, so the no-HDR row stays as it is.
+     */
+    private class TitleSources(val config: StreamSourceConfigurationSnapshot, val noHdr: Boolean, val noHdrRows: Set<String>) {
+        fun kept(flow: Flow<NetworkResult<List<AddonStreams>>>): Flow<NetworkResult<List<AddonStreams>>> =
+            if (!noHdr) flow else flow.map { result ->
+                if (result is NetworkResult.Success) NetworkResult.Success(com.nuvio.tv.asafnuvio.NoHdrList.keep(result.data, noHdrRows)) else result
+            }.flowOn(Dispatchers.Default)
+    }
+
+    private suspend fun titleSources(videoId: String): TitleSources {
+        val config = captureSourceConfiguration()
+        if (streamRules.get().now().plainList) return TitleSources(config, false, emptySet())
+        val noHdr = com.nuvio.tv.asafnuvio.NoHdrList.isOn(videoId)
+        val asked = com.nuvio.tv.asafnuvio.SiteStreamRows.asked(config.addons, noHdr, { it.baseUrl }) { main, twin -> main.copy(baseUrl = twin.baseUrl) }
+        return TitleSources(config.copy(addons = asked.rows), noHdr, asked.noHdrRows.mapTo(HashSet()) { it.displayName })
+    }
+
     override fun getStreamsFromAllAddons(
         type: String,
         videoId: String,
@@ -314,7 +334,8 @@ class StreamRepositoryImpl @Inject constructor(
         continuePluginOnly: Boolean,
         contentId: String?
     ): Flow<NetworkResult<List<AddonStreams>>> = flow {
-        val sourceConfiguration = captureSourceConfiguration()
+        val sources = titleSources(videoId)
+        val sourceConfiguration = sources.config
         val isNativeServerRequest = serverStreams.isNativeRequest(videoId)
         val requestKey = buildStreamSearchRequestKey(
             sourceConfiguration,
@@ -327,7 +348,7 @@ class StreamRepositoryImpl @Inject constructor(
             priorityBingeGroup
         )
 
-        emitAll(
+        emitAll(sources.kept(
             streamSearchSessions.observe(
                 key = requestKey,
                 forceRefresh = forceRefresh
@@ -357,7 +378,7 @@ class StreamRepositoryImpl @Inject constructor(
                     resolveAddonVideoId = serverAddonIdLookup(isNativeServerRequest, type, videoId, season, episode)
                 )
             }.withUsenetOutcomes(sourceConfiguration.usenetSources)
-        )
+        ))
     }.withoutHiddenFormats()
 
     // Cached results predate releases tried since: label and arrange them on every delivery.
@@ -403,7 +424,8 @@ class StreamRepositoryImpl @Inject constructor(
         type: String, videoId: String, season: Int?, episode: Int?,
         onSkipped: (List<SkippedAddon>) -> Unit
     ): Flow<NetworkResult<List<AddonStreams>>> = flow {
-        val config = captureSourceConfiguration()
+        val sources = titleSources(videoId)
+        val config = sources.config
         val isNativeServerRequest = serverStreams.isNativeRequest(videoId)
         val health = try {
             healthStore.snapshot()
@@ -425,7 +447,7 @@ class StreamRepositoryImpl @Inject constructor(
         if (split.skipped.isNotEmpty()) {
             onSkipped(split.skipped.map { (addon, _) -> SkippedAddon(addon.displayName, addon.baseUrl) })
         }
-        emitAll(fetchStreamsFromAllSources(
+        emitAll(sources.kept(fetchStreamsFromAllSources(
             type, videoId, season, episode,
             split.ask,
             config.debridSettings,
@@ -436,19 +458,20 @@ class StreamRepositoryImpl @Inject constructor(
             preferredPluginOnly = false,
             continuePluginOnly = false,
             resolveAddonVideoId = serverAddonIdLookup(isNativeServerRequest, type, videoId, season, episode)
-        ))
+        )))
     }.withoutHiddenFormats()
 
     override fun getStreamsFromAddons(
         type: String, videoId: String, season: Int?, episode: Int?, baseUrls: List<String>
     ): Flow<NetworkResult<List<AddonStreams>>> = flow {
         if (baseUrls.isEmpty()) return@flow
-        val config = captureSourceConfiguration()
+        val sources = titleSources(videoId)
+        val config = sources.config
         val wanted = baseUrls.mapTo(HashSet()) { canonicalizeAddonUrl(it) }
         val addons = config.addons.filter { canonicalizeAddonUrl(it.baseUrl) in wanted }
         if (addons.isEmpty()) return@flow
         val isNativeServerRequest = serverStreams.isNativeRequest(videoId)
-        emitAll(fetchStreamsFromAllSources(
+        emitAll(sources.kept(fetchStreamsFromAllSources(
             type, videoId, season, episode,
             addons,
             config.debridSettings,
@@ -460,7 +483,7 @@ class StreamRepositoryImpl @Inject constructor(
             continuePluginOnly = false,
             resolveAddonVideoId = serverAddonIdLookup(isNativeServerRequest, type, videoId, season, episode),
             sideSearch = true
-        ))
+        )))
     }.withoutHiddenFormats()
 
     private val unplayable by lazy { UnplayableReleases.get(context) }
@@ -493,9 +516,11 @@ class StreamRepositoryImpl @Inject constructor(
         season: Int?,
         episode: Int?
     ): List<AddonStreams>? = withContext(Dispatchers.Default) {
+        val sources = titleSources(videoId)
         streamSearchSessions.peek(
-            buildStreamSearchRequestKey(captureSourceConfiguration(), type, videoId, season, episode)
-        )?.let { FormatCheckStreamRules.withoutHidden(it, hiddenFormatRules()) }
+            buildStreamSearchRequestKey(sources.config, type, videoId, season, episode)
+        )?.let { if (sources.noHdr) com.nuvio.tv.asafnuvio.NoHdrList.keep(it, sources.noHdrRows) else it }
+            ?.let { FormatCheckStreamRules.withoutHidden(it, hiddenFormatRules()) }
     }
 
     private fun buildStreamSearchRequestKey(

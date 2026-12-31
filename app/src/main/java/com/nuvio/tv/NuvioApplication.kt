@@ -172,6 +172,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         com.nuvio.tv.core.util.StartupLatencyTrace.coldOnce("app_prepared")
         super.onCreate()
         com.nuvio.tv.asafnuvio.AsafNuvioFreeBuild.start(this) // AsafNuvio TV: the free build when started without an account
+        com.nuvio.tv.asafnuvio.NoHdrList.start(this) // AsafNuvio TV: the Filter window's "No HDR/DV" choice
         com.nuvio.tv.asafnuvio.AsafNuvioLook.themeOnceForEveryProfile(this) // AsafNuvio TV: our theme, once per profile
         com.nuvio.tv.core.util.StartupLatencyTrace.coldOnce("app_injected")
         com.nuvio.tv.core.performance.ListRowsAhead.applySwitch()

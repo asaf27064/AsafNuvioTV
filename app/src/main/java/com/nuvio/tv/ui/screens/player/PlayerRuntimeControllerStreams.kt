@@ -655,7 +655,7 @@ private suspend fun PlayerRuntimeController.updateSourceChipsForFetchStart(
     videoId: String,
     installedAddons: List<com.nuvio.tv.domain.model.Addon>
 ) {
-    val addonNames = installedAddons
+    val addonNames = (if (streamRulesSource.now().plainList) installedAddons else com.nuvio.tv.asafnuvio.SiteStreamRows.shown(installedAddons))
         .filter { it.supportsStreamResourceForChip(type, videoId) }
         .map { it.displayName }
 
@@ -748,7 +748,7 @@ private suspend fun PlayerRuntimeController.updateEpisodeSourceChipsForFetchStar
     videoId: String,
     installedAddons: List<com.nuvio.tv.domain.model.Addon>
 ) {
-    val addonNames = installedAddons
+    val addonNames = (if (streamRulesSource.now().plainList) installedAddons else com.nuvio.tv.asafnuvio.SiteStreamRows.shown(installedAddons))
         .filter { it.supportsStreamResourceForChip(type, videoId) }
         .map { it.displayName }
 

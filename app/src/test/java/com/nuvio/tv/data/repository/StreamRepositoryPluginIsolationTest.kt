@@ -958,6 +958,7 @@ class StreamRepositoryPluginIsolationTest {
                 playerSettingsDataStore = mockk {
                     every { playerSettings } returns flowOf(com.nuvio.tv.data.local.PlayerSettings())
                 },
+                streamRules = dagger.Lazy { com.nuvio.tv.core.streamrules.StreamRulesSource.TODAY },
                 telegramStreams = mockk {
                     every { sources(any(), any(), any(), any()) } returns emptyList()
                 }

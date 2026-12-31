@@ -85,7 +85,7 @@ internal fun headingEnd(view: StreamListView, index: Int): String? {
     if (index > 0 && part?.total == 0) return null
     val matched = part?.matched ?: view.matched
     val total = part?.total ?: view.total
-    val count = if (view.filterCount > 0) stringResource(R.string.stream_list_count_filtered, matched, total)
+    val count = if (view.visitFilterCount > 0) stringResource(R.string.stream_list_count_filtered, matched, total)
         else pluralStringResource(R.plurals.stream_list_count, total, total)
     val how = if (section != null || view.sort == ListSort.BEST_MATCH && view.ownOrder) sortTitle(ListSort.SOURCE_ORDER)
         else if (view.style != ViewingStyle.CUSTOM && view.sort == ListSort.BEST_MATCH) ReasonText.sortedFor(LocalContext.current.resources, view.style)

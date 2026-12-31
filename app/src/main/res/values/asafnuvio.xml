@@ -167,4 +167,9 @@
     <string name="asafnuvio_for_you">For you</string>
     <string name="asafnuvio_picked_movies">Movies picked for you</string>
     <string name="asafnuvio_picked_series">Series picked for you</string>
+    <!-- The Filter window's row for the list without HDR and Dolby Vision -->
+    <string name="asafnuvio_no_hdr">No HDR/DV</string>
+    <string name="asafnuvio_no_hdr_off">Off</string>
+    <string name="asafnuvio_no_hdr_title">This title</string>
+    <string name="asafnuvio_no_hdr_always">Always</string>
 </resources>

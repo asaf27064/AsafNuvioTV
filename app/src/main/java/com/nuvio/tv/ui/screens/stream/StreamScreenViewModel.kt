@@ -14,6 +14,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.R
+import com.nuvio.tv.asafnuvio.NoHdrList
+import com.nuvio.tv.asafnuvio.SiteStreamRows
 import com.nuvio.tv.core.debrid.DebridStreamPresentation
 import com.nuvio.tv.core.debrid.DirectDebridResolveResult
 import com.nuvio.tv.ui.screens.player.SourceFailoverSelection
@@ -1215,7 +1217,7 @@ class StreamScreenViewModel @Inject constructor(
                 _uiState.value.addonStreams.mapTo(linkedSetOf()) { it.addonName }
             }
             updateSourceChipsForFetchStart(
-                installedAddons = installedAddons,
+                installedAddons = if (currentListRules().plainList) installedAddons else SiteStreamRows.shown(installedAddons),
                 directDebridSourceNames = directDebridSourceNames,
                 serverSourceNames = serverSourceNames,
                 includePlugins = !isNativeServerRequest,
@@ -1971,7 +1973,13 @@ class StreamScreenViewModel @Inject constructor(
      * The links of one view (All, or one source), cut from one ranking of every link worked out off the main thread.
      * Links that arrived after it go last until it catches up.
      */
-    private fun viewOf(all: List<Stream>, addonName: String?): StreamRanking.Cut {
+    private fun viewOf(all: List<Stream>, addonName: String?): StreamRanking.Cut =
+        cutOf(all, addonName).let { cut -> cut.copy(view = cut.view.copy(noHdr = noHdrMode())) }
+
+    /** AsafNuvio: the "No HDR/DV" row's state for this title; none where the Filter window isn't there. */
+    private fun noHdrMode(): NoHdrList.Mode? = NoHdrList.mode(videoId).takeUnless { currentListRules().plainList }
+
+    private fun cutOf(all: List<Stream>, addonName: String?): StreamRanking.Cut {
         val chosen = if (addonName == null) all else all.filter { it.addonGroupName == addonName }
         val rules = currentListRules()
         val sort = StreamRanking.effectiveSort(rules, sortOverride)
@@ -2048,12 +2056,41 @@ class StreamScreenViewModel @Inject constructor(
         recut()
     }
 
+    /** AsafNuvio: off, this title, always. The list is asked for again when the choice changes what is asked. */
+    fun cycleNoHdr() {
+        if (NoHdrList.cycle(videoId)) reloadForNoHdr() else recut()
+    }
+
+    private fun reloadForNoHdr() {
+        // The viewer is choosing from the list: nothing starts by itself.
+        directAutoPlayModeInitializedForSession = true
+        directAutoPlayFlowEnabledForSession = false
+        autoPlayHandledForSession = true
+        updateUiStateIfChanged {
+            it.copy(
+                isLoading = true,
+                error = null,
+                selectedAddonFilter = null,
+                addonStreams = emptyList(),
+                allStreams = emptyList(),
+                filteredStreams = emptyList(),
+                listView = it.listView.copy(noHdr = noHdrMode())
+            )
+        }
+        loadStreams()
+    }
+
     fun clearFilters() {
-        if (visitFilters.isEmpty() && visitNames == NameFilter()) return
+        val hadNoHdr = noHdrMode().let { it != null && it != NoHdrList.Mode.OFF }
+        if (hadNoHdr) NoHdrList.set(videoId, NoHdrList.Mode.OFF)
+        if (visitFilters.isEmpty() && visitNames == NameFilter()) {
+            if (hadNoHdr) reloadForNoHdr()
+            return
+        }
         wordJob?.cancel()
         visitFilters = emptyMap()
         visitNames = NameFilter()
-        recut()
+        if (hadNoHdr) reloadForNoHdr() else recut()
     }
 
     fun cycleReleaseGroup(key: String) {

@@ -189,7 +189,8 @@ object StreamPrefetchCache {
     fun isRunning(key: String): Boolean = synchronized(lock) { runningForLocked(key) != null }
 
     fun keyOf(type: String, videoId: String, season: Int?, episode: Int?): String {
-        return (currentProfile()?.toString() ?: "unbound") + "|" + type + "|" + videoId + "|" + (season ?: -1) + "|" + (episode ?: -1)
+        return (currentProfile()?.toString() ?: "unbound") + "|" + type + "|" + videoId + "|" + (season ?: -1) + "|" + (episode ?: -1) +
+            com.nuvio.tv.asafnuvio.NoHdrList.keyPart(videoId) // AsafNuvio
     }
 
     /**

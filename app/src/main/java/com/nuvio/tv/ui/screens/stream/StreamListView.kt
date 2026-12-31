@@ -130,9 +130,13 @@ data class StreamListView(
     val plain: Boolean = false,
     val names: NameFilter = NameFilter(),
     val groupRows: List<ReleaseGroupRow> = emptyList(),
-    val wordHits: WordHits? = null
+    val wordHits: WordHits? = null,
+    /** AsafNuvio: the "No HDR/DV" row; null where it isn't shown. */
+    val noHdr: com.nuvio.tv.asafnuvio.NoHdrList.Mode? = null
 ) {
-    val filterCount: Int get() = filters.count { it.value != FilterState.SHOW } + names.count
+    /** What this visit's filter leaves out of the list; the no-HDR choice is asked for that way, it leaves nothing out. */
+    val visitFilterCount: Int get() = filters.count { it.value != FilterState.SHOW } + names.count
+    val filterCount: Int get() = visitFilterCount + if (noHdr != null && noHdr != com.nuvio.tv.asafnuvio.NoHdrList.Mode.OFF) 1 else 0
 
     /** One heading for the whole list: groups are for Best match, and never cut up an add-on that sorts for itself. */
     val flat: Boolean get() = addonOrder || sort != ListSort.BEST_MATCH || ownOrder
@@ -191,7 +195,7 @@ internal object StreamFilters {
         FilterKey.DV_HDR10 -> HdrFormat.DV_HDR10 in traits.hdr
         FilterKey.HDR10_PLUS -> HdrFormat.HDR10_PLUS in traits.hdr
         FilterKey.HDR10 -> HdrFormat.HDR10 in traits.hdr
-        FilterKey.SDR -> traits.hdr.isEmpty()
+        FilterKey.SDR -> com.nuvio.tv.asafnuvio.NoHdrList.isRegular(traits) // AsafNuvio: an unmarked 4K disc file is not one
         FilterKey.REMUX -> traits.source == SourceType.REMUX
         FilterKey.BLURAY -> traits.source == SourceType.BLURAY
         FilterKey.WEB_DL -> traits.source == SourceType.WEB_DL

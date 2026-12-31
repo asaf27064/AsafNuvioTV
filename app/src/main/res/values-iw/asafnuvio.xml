@@ -166,4 +166,9 @@
     <string name="asafnuvio_for_you">בשבילך</string>
     <string name="asafnuvio_picked_movies">סרטים מומלצים עבורך</string>
     <string name="asafnuvio_picked_series">סדרות מומלצות עבורך</string>
+    <!-- The Filter window's row for the list without HDR and Dolby Vision -->
+    <string name="asafnuvio_no_hdr">ללא HDR/DV</string>
+    <string name="asafnuvio_no_hdr_off">כבוי</string>
+    <string name="asafnuvio_no_hdr_title">לכותר הזה</string>
+    <string name="asafnuvio_no_hdr_always">תמיד</string>
 </resources>

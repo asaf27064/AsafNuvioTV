@@ -821,6 +821,7 @@ private fun StreamPage(
                 actions = remember(viewModel) {
                     StreamFilterActions(
                         cycle = viewModel::cycleFilter,
+                        cycleNoHdr = viewModel::cycleNoHdr,
                         cycleGroup = viewModel::cycleReleaseGroup,
                         clearGroups = viewModel::clearReleaseGroups,
                         findWord = viewModel::findWord,

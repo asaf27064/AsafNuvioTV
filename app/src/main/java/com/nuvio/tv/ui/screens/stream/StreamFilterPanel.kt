@@ -37,6 +37,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
+import com.nuvio.tv.asafnuvio.NoHdrList
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.light.Card
 import com.nuvio.tv.ui.light.CardDefaults
@@ -64,6 +65,15 @@ private fun groupTitle(group: FilterGroup): String = stringResource(
         FilterGroup.SOURCE -> R.string.stream_list_group_source
         FilterGroup.SOUND -> R.string.stream_list_group_sound
         FilterGroup.VIDEO -> R.string.stream_list_group_video
+    }
+)
+
+@Composable
+private fun noHdrText(mode: NoHdrList.Mode): String = stringResource(
+    when (mode) {
+        NoHdrList.Mode.OFF -> R.string.asafnuvio_no_hdr_off
+        NoHdrList.Mode.TITLE -> R.string.asafnuvio_no_hdr_title
+        NoHdrList.Mode.ALWAYS -> R.string.asafnuvio_no_hdr_always
     }
 )
 
@@ -191,6 +201,7 @@ private enum class FilterPopup { GROUPS, WORD }
 
 internal class StreamFilterActions(
     val cycle: (FilterKey) -> Unit,
+    val cycleNoHdr: () -> Unit,
     val cycleGroup: (String) -> Unit,
     val clearGroups: () -> Unit,
     val findWord: (String) -> Unit,
@@ -209,13 +220,13 @@ internal fun StreamFilterDialog(
     var popup by remember { mutableStateOf<FilterPopup?>(null) }
     LaunchedEffect(Unit) { firstFocus.requestFocusAfterFrames() }
     val byGroup = view.filterRows.groupBy { it.key.group }
-    val left = listOf(FilterGroup.QUICK, FilterGroup.LANGUAGE, FilterGroup.PICTURE).filter { it in byGroup }
+    val left = listOf(FilterGroup.QUICK, FilterGroup.LANGUAGE, FilterGroup.PICTURE).filter { it in byGroup || it == FilterGroup.QUICK && view.noHdr != null }
     val right = listOf(FilterGroup.SOUND, FilterGroup.VIDEO, FilterGroup.SOURCE).filter { it in byGroup }
-    val firstKey = view.filterRows.firstOrNull { !it.hiddenForTv }?.key
+    val firstKey = if (view.noHdr != null) null else view.filterRows.firstOrNull { !it.hiddenForTv }?.key
     NuvioDialog(
         onDismiss = onDismiss,
         title = stringResource(R.string.stream_list_filter_title),
-        subtitle = if (view.filterCount > 0) shownOfTotal(view) else pluralStringResource(R.plurals.stream_list_count, view.total, view.total),
+        subtitle = if (view.visitFilterCount > 0) shownOfTotal(view) else pluralStringResource(R.plurals.stream_list_count, view.total, view.total),
         width = 760.dp,
         suppressFirstKeyUp = false,
         usePlatformDefaultWidth = false,
@@ -237,7 +248,7 @@ internal fun StreamFilterDialog(
                 set = view.names.hasWord,
                 opens = true,
                 onClick = { popup = FilterPopup.WORD },
-                modifier = Modifier.weight(1f).then(if (firstKey == null) Modifier.focusRequester(firstFocus) else Modifier)
+                modifier = Modifier.weight(1f).then(if (firstKey == null && view.noHdr == null) Modifier.focusRequester(firstFocus) else Modifier)
             )
         }
         Row(
@@ -252,7 +263,17 @@ internal fun StreamFilterDialog(
                 ) {
                     for (group in column) {
                         item(key = "g-$group") { PanelLabel(groupTitle(group)) }
-                        items(byGroup.getValue(group), key = { it.key }) { row ->
+                        // AsafNuvio: the site's list without HDR and Dolby Vision, for this title or always.
+                        if (group == FilterGroup.QUICK && view.noHdr != null) item(key = "no_hdr") {
+                            PanelRow(
+                                title = stringResource(R.string.asafnuvio_no_hdr),
+                                value = noHdrText(view.noHdr),
+                                set = view.noHdr != NoHdrList.Mode.OFF,
+                                onClick = actions.cycleNoHdr,
+                                modifier = Modifier.focusRequester(firstFocus)
+                            )
+                        }
+                        items(byGroup[group].orEmpty(), key = { it.key }) { row ->
                             PanelRow(
                                 title = keyTitle(row.key),
                                 count = row.count,
@@ -304,7 +325,7 @@ private fun ReleaseGroupsDialog(view: StreamListView, actions: StreamFilterActio
     NuvioDialog(
         onDismiss = onDismiss,
         title = stringResource(R.string.stream_filter_group),
-        subtitle = if (view.filterCount > 0) shownOfTotal(view) else stringResource(R.string.stream_filter_group_sub),
+        subtitle = if (view.visitFilterCount > 0) shownOfTotal(view) else stringResource(R.string.stream_filter_group_sub),
         width = 520.dp,
         suppressFirstKeyUp = false,
         usePlatformDefaultWidth = false,
