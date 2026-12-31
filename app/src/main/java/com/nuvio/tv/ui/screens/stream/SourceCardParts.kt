@@ -143,7 +143,7 @@ internal fun SourceCardBody(
                     val kind = remember(text, partyLabel, stream) {
                         listOfNotNull(partyLabel, text.kind.ifEmpty { null }, plugin).joinToString(" · ")
                     }
-                    FirstLine(text.facts.ifEmpty { name }, bestMark, focused, end = size)
+                    FirstLine(text.facts.ifEmpty { name }, bestMark, end = size)
                     // A source that says little has fewer lines, in the middle of the card, and no gap between them.
                     if (kind.isNotEmpty() || addon != null) CardLine(kind, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary, end = addon)
                     val more = name.takeIf { it != text.facts }
@@ -158,7 +158,7 @@ internal fun SourceCardBody(
                         listOfNotNull(partyLabel, plugin, said?.let(::oneLine)?.ifEmpty { null }).joinToString(" · ")
                     }
                     val last = warning != null || why != null
-                    FirstLine(name, bestMark, focused, end = size)
+                    FirstLine(name, bestMark, end = size)
                     Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)) {
                         EmojiHeavyText(
                             text = words,
@@ -179,18 +179,12 @@ internal fun SourceCardBody(
     }
 }
 
-/** AsafNuvio: the first line, with our "best for this screen" mark at its end, before the size. */
+/** AsafNuvio: the first line, with our "best for the screen" mark right after its words. */
 @Composable
-private fun FirstLine(text: String, bestMark: Boolean, focused: Boolean, end: (@Composable () -> Unit)?) {
-    if (!bestMark) return CardLine(text, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary, end = end)
-    CardLine(text, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary, end = bestMarkBefore(focused, end))
-}
+private fun FirstLine(text: String, bestMark: Boolean, end: (@Composable () -> Unit)?) =
+    CardLine(text, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary, end = end, after = bestMarkOr(bestMark))
 
-/** AsafNuvio: our mark, then what stood at the end of the line. */
-private fun bestMarkBefore(focused: Boolean, end: (@Composable () -> Unit)?): @Composable () -> Unit = {
-    com.nuvio.tv.asafnuvio.BestMark(focused = focused)
-    if (end != null) end()
-}
+private fun bestMarkOr(best: Boolean): (@Composable () -> Unit)? = if (best) { { com.nuvio.tv.asafnuvio.BestMark() } } else null
 
 /**
  * A source that keeps the add-on's own text, beside tidy cards: the size in the same place as on them, the logo beside
@@ -246,7 +240,7 @@ internal fun OwnSourceCardBody(
             Column(Modifier.fillMaxWidth()) {
                 if (partyLabel != null) CardLine(partyLabel, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary)
                 CardLine(name, NuvioTheme.textStyles.cardTitle, NuvioTheme.colors.TextPrimary, maxLines = Int.MAX_VALUE,
-                    end = if (bestMark) bestMarkBefore(focused, size) else size) // AsafNuvio
+                    end = size, after = bestMarkOr(bestMark)) // AsafNuvio: the mark
                 stream.pluginSourceName?.takeIf { it.isNotBlank() && it != stream.addonName }?.let {
                     CardLine(it, NuvioTheme.textStyles.metadata, NuvioTheme.extendedColors.textSecondary)
                 }
@@ -336,16 +330,26 @@ private fun ReadyTick(ready: Boolean) {
 private fun startAlign(): TextAlign = if (isRtlLayout()) TextAlign.Right else TextAlign.Left
 
 @Composable
-private fun CardLine(text: String, style: TextStyle, color: Color, maxLines: Int = 1, overflow: TextOverflow = TextOverflow.Ellipsis, end: (@Composable () -> Unit)? = null) {
+private fun CardLine(text: String, style: TextStyle, color: Color, maxLines: Int = 1, overflow: TextOverflow = TextOverflow.Ellipsis, end: (@Composable () -> Unit)? = null, after: (@Composable () -> Unit)? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)) {
-        Text(
-            text = text,
-            style = style.copy(textDirection = text.contentTextDirection(), textAlign = startAlign(), lineHeightStyle = WHOLE_LINES),
-            color = color,
-            maxLines = maxLines,
-            overflow = overflow,
-            modifier = Modifier.weight(1f)
-        )
+        val words: @Composable (Modifier) -> Unit = { modifier ->
+            Text(
+                text = text,
+                style = style.copy(textDirection = text.contentTextDirection(), textAlign = startAlign(), lineHeightStyle = WHOLE_LINES),
+                color = color,
+                maxLines = maxLines,
+                overflow = overflow,
+                modifier = modifier
+            )
+        }
+        if (after == null) words(Modifier.weight(1f)) else Row( // AsafNuvio: a mark right after the words
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+        ) {
+            words(Modifier.weight(1f, fill = false))
+            after()
+        }
         end?.invoke()
     }
 }

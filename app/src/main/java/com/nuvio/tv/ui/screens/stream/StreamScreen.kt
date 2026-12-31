@@ -2052,7 +2052,7 @@ private fun StreamCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {
-                if (bestMark) com.nuvio.tv.asafnuvio.BestMark(focused = isFocused) // AsafNuvio
+                if (bestMark) com.nuvio.tv.asafnuvio.BestMark() // AsafNuvio
                 if (partyLabel != null) {
                     Text(
                         text = partyLabel,

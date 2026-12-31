@@ -1,20 +1,19 @@
 package com.nuvio.tv.asafnuvio
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.Alignment
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import com.nuvio.tv.R
@@ -26,32 +25,20 @@ import com.nuvio.tv.ui.theme.NuvioTheme
  * lists, both on the link PlayBestForScreen picks (the one Arc's "Play the best for this TV" row plays).
  */
 
-/** The sources page: "★ הכי טוב למסך הזה" on the card of the link the row plays (Asaf, 2026-12-22: the tag back). */
+/** The sources page: "הטוב ביותר למסך" on the card of the link the row plays, a full pill as on the phone (Asaf, 2026-12-31). */
 @Composable
-internal fun BestMark(focused: Boolean) {
+internal fun BestMark() {
     val accent = NuvioTheme.colors.Secondary
-    // The card keeps its light text under the highlight in Pure Black too: no pale pill there, so no dark words.
-    val content = when {
-        !focused -> accent
-        com.nuvio.tv.ui.v2.components.arcLook() == com.nuvio.tv.ui.v2.components.ArcLook.PURE_BLACK -> NuvioTheme.colors.TextPrimary
-        else -> com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent)
-    }
-    Row(
+    Text(
+        text = stringResource(R.string.asafnuvio_sources_best),
         modifier = Modifier
-            .background(accent.copy(alpha = if (focused) 0.28f else 0.16f), RoundedCornerShape(50))
-            .border(NuvioTheme.spacing.hairline, accent.copy(alpha = 0.55f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(14.dp), tint = content)
-        Text(
-            text = stringResource(R.string.asafnuvio_sources_best),
-            style = MaterialTheme.typography.labelMedium,
-            color = content,
-            maxLines = 1
-        )
-    }
+            .background(accent, RoundedCornerShape(50))
+            .padding(horizontal = 9.dp, vertical = 2.dp),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        // A theme with a pale accent gets dark words.
+        color = if (accent.luminance() > 0.6f) Color.Black else Color.White,
+        maxLines = 1
+    )
 }
 
 /** The player's narrow source lists: a star, no text. */
@@ -61,7 +48,7 @@ internal fun BestStar(focused: Boolean) {
     // As the row's own words: white on the highlight of the Arc looks, dark on the Original look's white row.
     val tint = when {
         !focused -> accent
-        com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null -> androidx.compose.ui.graphics.Color.White
+        com.nuvio.tv.ui.v2.appearance.LocalV2Appearance.current != null -> Color.White
         else -> com.nuvio.tv.ui.v2.components.arcControlFocusContent(accent)
     }
     Icon(
