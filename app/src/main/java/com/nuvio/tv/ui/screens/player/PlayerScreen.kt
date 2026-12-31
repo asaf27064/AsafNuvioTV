@@ -647,8 +647,9 @@ fun PlayerScreen(
             }
             shouldDispatchNatural -> {
                 viewModel.stopAndRelease()
+                // AsafNuvio: a cancelled next episode leaves to the title's page, not to that episode's sources.
                 val next = uiState.nextEpisode?.takeIf {
-                    it.mixName == null && it.hasAired && !isEpisodeFlaggedUnavailable(it.videoId, it.available, it.released)
+                    !uiState.nextEpisodeStopped() && it.mixName == null && it.hasAired && !isEpisodeFlaggedUnavailable(it.videoId, it.available, it.released)
                 }
                 val cb = currentOnPlaybackEnded
                 offerScoutAsk(true, cb != null && next != null)
@@ -1584,7 +1585,9 @@ fun PlayerScreen(
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
                             val overlayButtonsCoexist = skipButtonActuallyVisible &&
                                 uiState.postPlayMode is PostPlayMode.AutoPlay
-                            if (!uiState.showControls && !overlayButtonsCoexist) {
+                            // The card's own two buttons, Play and Cancel.
+                            val cardHasCancel = (uiState.postPlayMode as? PostPlayMode.AutoPlay)?.isUnderWay == true
+                            if (!uiState.showControls && !overlayButtonsCoexist && !cardHasCancel) {
                                 val isLeft =
                                     keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_LEFT
                                 viewModel.onEvent(scrubEvent(keyEvent.nativeKeyEvent, forward = !isLeft))
@@ -2408,6 +2411,7 @@ fun PlayerScreen(
                 progressBarFocusRequester = if (uiState.showControls) progressBarFocusRequester else null,
                 leftFocusRequester = if (skipButtonActuallyVisible) skipIntroFocusRequester else null,
                 onPlayNext = { viewModel.onEvent(PlayerEvent.OnPlayNextEpisode) },
+                onCancelNext = { viewModel.onEvent(PlayerEvent.OnDismissNextEpisodeCard) },
                 onContinueStillWatching = { viewModel.onEvent(PlayerEvent.OnStillWatchingContinue) },
                 onDismissStillWatching = { viewModel.onEvent(PlayerEvent.OnDismissStillWatchingPrompt) },
                 modifier = Modifier

@@ -435,6 +435,8 @@ internal fun PlayerRuntimeController.resetPostPlayStateAfterPlaybackEnded() {
     // If auto-play is enabled and the user dismissed the card earlier,
     // still auto-play the next episode when playback ends naturally.
     val state = _uiState.value
+    // AsafNuvio: cancelled by the viewer, or its source list was opened: the end of the episode starts nothing.
+    if (state.nextEpisodeStopped()) return
     val autoPlayEligible = streamAutoPlayNextEpisodeEnabledSetting &&
         state.nextEpisode?.hasAired == true &&
         nextEpisodeVideo != null
@@ -445,6 +447,10 @@ internal fun PlayerRuntimeController.resetPostPlayStateAfterPlaybackEnded() {
 
     resetPostPlayOverlayState(clearEpisode = false)
 }
+
+/** Whether the next episode was stopped after the episode being played: only while it plays by itself, else the end asks as before. */
+internal fun PlayerUiState.nextEpisodeStopped(): Boolean =
+    streamAutoPlayNextEpisodeEnabled && nextEpisodeStoppedAfter != null && nextEpisodeStoppedAfter == currentVideoId
 
 internal fun shouldResetPostPlayStateAfterPlaybackEnded(
     state: PlayerUiState,
@@ -3127,7 +3133,7 @@ fun PlayerRuntimeController.onEvent(
             _uiState.update { it.copy(skipIntervalDismissed = true) }
         }
         PlayerEvent.OnPlayNextEpisode -> {
-            playNextEpisode(userInitiated = true)
+            if (!playNextEpisodeNow()) playNextEpisode(userInitiated = true)
         }
         PlayerEvent.OnDismissNextEpisodeCard -> {
             nextEpisodeAutoPlayJob?.cancel()
@@ -3137,6 +3143,7 @@ fun PlayerRuntimeController.onEvent(
                 it.copy(
                     postPlayMode = null,
                     postPlayDismissedForCurrentEpisode = true,
+                    nextEpisodeStoppedAfter = it.currentVideoId,
                 )
             }
         }

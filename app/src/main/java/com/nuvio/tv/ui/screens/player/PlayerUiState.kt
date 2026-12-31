@@ -52,6 +52,9 @@ sealed interface PostPlayMode {
         /** The countdown has run out while the source is still being found or prepared. */
         val gettingReady: Boolean = false,
     ) : PostPlayMode {
+        /** On its way to start: the card offers to cancel. */
+        val isUnderWay: Boolean get() = searching || countdownSec != null
+
         val statusLine: AutoPlayStatusLine get() = when {
             searching && gettingReady -> AutoPlayStatusLine.GettingReady
             searching && countdownSec != null -> AutoPlayStatusLine.PlayingInFinding(countdownSec)
@@ -268,6 +271,8 @@ data class PlayerUiState(
     val isNextEpisodeMetadataResolved: Boolean = false,
     val postPlayMode: PostPlayMode? = null,
     val postPlayDismissedForCurrentEpisode: Boolean = false,
+    /** AsafNuvio (Asaf, 2026-12-31): the episode after which the next one no longer starts by itself: the viewer said no, or got its source list. */
+    val nextEpisodeStoppedAfter: String? = null,
     val streamAutoPlayMode: StreamAutoPlayMode = StreamAutoPlayMode.MANUAL,
     val streamAutoPlayNextEpisodeEnabled: Boolean = false,
     val streamAutoPlayPreferBingeGroupForNextEpisode: Boolean = false,

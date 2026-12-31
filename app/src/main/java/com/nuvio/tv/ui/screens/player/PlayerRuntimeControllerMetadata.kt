@@ -674,7 +674,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
         }
         return
     }
-    if (state.postPlayMode != null || state.postPlayDismissedForCurrentEpisode) return
+    if (state.postPlayMode != null || state.postPlayDismissedForCurrentEpisode || state.nextEpisodeStopped()) return
 
     val effectiveDuration = effectiveDurationEarly
 

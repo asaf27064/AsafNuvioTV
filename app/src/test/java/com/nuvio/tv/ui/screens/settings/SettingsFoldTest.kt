@@ -82,10 +82,10 @@ class SettingsFoldTest {
         val noBadges = box.copy(showSourceLineBadges = false)
         assertFalse(sourceExtrasChanged(noBadges.copy(speculativeStreamSearchEnabled = false), listExtrasOff = false))
         assertTrue(sourceExtrasChanged(noBadges.copy(speculativeStreamSearchEnabled = true), listExtrasOff = false))
-        val noFallback = box.copy(streamAutoPlayNextEpisodeFallbackEnabled = false, streamAutoPlayMode = StreamAutoPlayMode.MANUAL)
-        assertTrue(nextExtrasChanged(noFallback.copy(streamAutoPlayNextEpisodeEnabled = true)))
-        assertFalse(nextExtrasChanged(noFallback.copy(streamAutoPlayNextEpisodeEnabled = false)))
-        assertEquals(0, playbackFixesChanged(box.copy(streamAutoPlayNextEpisodeFallbackEnabled = false), releaseDecoder = false, zeroDoviLevel5 = false))
+        val withFallback = box.copy(streamAutoPlayNextEpisodeFallbackEnabled = true, streamAutoPlayMode = StreamAutoPlayMode.MANUAL)
+        assertTrue(nextExtrasChanged(withFallback.copy(streamAutoPlayNextEpisodeEnabled = true)))
+        assertFalse(nextExtrasChanged(withFallback.copy(streamAutoPlayNextEpisodeEnabled = false)))
+        assertEquals(0, playbackFixesChanged(box.copy(streamAutoPlayNextEpisodeFallbackEnabled = true), releaseDecoder = false, zeroDoviLevel5 = false))
     }
 
     @Test

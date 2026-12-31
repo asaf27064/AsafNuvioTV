@@ -720,6 +720,9 @@ class PlayerRuntimeController(
     /** Cancels previous TEXT-track bounce jobs when subtitle delay is adjusted repeatedly. */
     internal var subtitleTimingRefreshJob: Job? = null
     internal var nextEpisodeAutoPlayJob: Job? = null
+    /** The card's clock while it runs; a press on Play ends it early. */
+    internal var nextEpisodeCountdownJob: Job? = null
+    internal var nextEpisodePressedInCountdown = false
     internal val nextEpisodeWarmup = NextEpisodeWarmup()
     internal var mixCardPositionMs: Long = 0L
     internal var debridResolveJob: Job? = null

@@ -443,7 +443,9 @@ data class PlayerSettings(
     val postPlayRecommendationsEnabled: Boolean = false,
     val postPlayMovieThresholdPercent: Int = DEFAULT_POST_PLAY_MOVIE_THRESHOLD_PERCENT,
     val streamAutoPlayNextEpisodeEnabled: Boolean = true, // AsafNuvio (Asaf, 2026-12-30); Arc: off
-    val streamAutoPlayNextEpisodeFallbackEnabled: Boolean = true,
+    // AsafNuvio (Asaf, 2026-12-31): off, Arc: on. The next episode starts by itself only from the version being watched, as a
+    // press on it always did; without one its source list opens.
+    val streamAutoPlayNextEpisodeFallbackEnabled: Boolean = false,
     val streamAutoPlayFallbackOnFailure: Boolean = false,
     val streamAutoPlayFallbackMaxSources: Int = DEFAULT_SOURCE_FALLBACK_MAX_SOURCES,
     val streamAutoPlayFallbackStartupTimeoutSeconds: Int = DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS,
@@ -1604,7 +1606,7 @@ class PlayerSettingsDataStore @Inject constructor(
                     PlayerSettings.MAX_POST_PLAY_MOVIE_THRESHOLD_PERCENT
                 ),
                 streamAutoPlayNextEpisodeEnabled = prefs.typed(streamAutoPlayNextEpisodeEnabledKey) ?: true,
-                streamAutoPlayNextEpisodeFallbackEnabled = prefs.typed(streamAutoPlayNextEpisodeFallbackEnabledKey) ?: true,
+                streamAutoPlayNextEpisodeFallbackEnabled = prefs.typed(streamAutoPlayNextEpisodeFallbackEnabledKey) ?: false,
                 streamAutoPlayFallbackOnFailure = prefs.typed(streamAutoPlayFallbackOnFailureKey) ?: false,
                 streamAutoPlayFallbackMaxSources = prefs.typed(streamAutoPlayFallbackMaxSourcesKey)
                     ?.coerceIn(

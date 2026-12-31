@@ -73,4 +73,38 @@ class PostPlayResetRulesTest {
             )
         )
     }
+
+    @Test
+    fun `a cancelled next episode stays cancelled for that episode only`() {
+        val state = PlayerUiState(
+            currentVideoId = "v0",
+            streamAutoPlayNextEpisodeEnabled = true,
+            nextEpisodeStoppedAfter = "v0",
+        )
+
+        assertTrue(state.nextEpisodeStopped())
+        assertFalse(state.copy(currentVideoId = "v1").nextEpisodeStopped())
+        assertFalse(state.copy(nextEpisodeStoppedAfter = null).nextEpisodeStopped())
+        // Without automatic play the end of the episode asks, as before.
+        assertFalse(state.copy(streamAutoPlayNextEpisodeEnabled = false).nextEpisodeStopped())
+    }
+
+    @Test
+    fun `as it comes the next episode starts by itself only from the source being watched`() {
+        val settings = com.nuvio.tv.data.local.PlayerSettings()
+
+        assertTrue(settings.streamAutoPlayNextEpisodeEnabled)
+        assertTrue(NextEpisodeSource.sameSourceOnly(settings))
+        // The same choice as a press on Next episode made before it started by itself.
+        assertTrue(NextEpisodeSource.sameSourceOnly(settings.copy(streamAutoPlayNextEpisodeEnabled = false)))
+    }
+
+    @Test
+    fun `the card offers to cancel only while the next episode is on its way`() {
+        val card = PostPlayMode.AutoPlay(nextEpisode = nextInfo)
+
+        assertFalse(card.isUnderWay)
+        assertTrue(card.copy(searching = true).isUnderWay)
+        assertTrue(card.copy(countdownSec = 3).isUnderWay)
+    }
 }

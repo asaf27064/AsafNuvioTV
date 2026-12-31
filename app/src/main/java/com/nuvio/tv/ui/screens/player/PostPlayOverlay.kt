@@ -89,12 +89,15 @@ fun PostPlayOverlay(
     progressBarFocusRequester: FocusRequester?,
     leftFocusRequester: FocusRequester?,
     onPlayNext: () -> Unit,
+    onCancelNext: () -> Unit,
     onContinueStillWatching: () -> Unit,
     onDismissStillWatching: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isAutoPlay = mode is PostPlayMode.AutoPlay
     val isAutoPlayPlayable = (mode as? PostPlayMode.AutoPlay)?.nextEpisode?.hasAired == true
+    // AsafNuvio (Asaf, 2026-12-31): while the next episode is on its way, the card holds two buttons, Play and Cancel.
+    val offersCancel = (mode as? PostPlayMode.AutoPlay)?.isUnderWay == true
 
     var placedFocused by remember(isAutoPlay, controlsVisible) { mutableStateOf(false) }
     var cardFocused by remember { mutableStateOf(false) }
@@ -135,11 +138,11 @@ fun PostPlayOverlay(
             scale = CardDefaults.scale(focusedScale = 1f),
             modifier = Modifier
                 .width(420.dp)
-                .focusRequester(nextEpisodeFocusRequester)
+                .then(if (offersCancel) Modifier else Modifier.focusRequester(nextEpisodeFocusRequester))
                 .onFocusChanged { cardFocused = it.isFocused }
                 .then(with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.originalCutRing(RoundedCornerShape(14.dp), { cardFocused }, originalCutRing()) })
                 .onPlaced {
-                    if (isAutoPlay && !controlsVisible && !placedFocused) {
+                    if (isAutoPlay && !offersCancel && !controlsVisible && !placedFocused) {
                         placedFocused = true
                         runCatching { nextEpisodeFocusRequester.requestFocus() }
                     }
@@ -166,6 +169,12 @@ fun PostPlayOverlay(
                     is PostPlayMode.AutoPlay -> AutoPlayBody(
                         mode = current,
                         blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+                        takesFocus = !controlsVisible,
+                        playFocusRequester = nextEpisodeFocusRequester,
+                        downFocusRequester = progressBarFocusRequester,
+                        sideFocusRequester = leftFocusRequester,
+                        onPlay = onCardClick,
+                        onCancel = onCancelNext,
                     )
                     is PostPlayMode.StillWatching -> StillWatchingBody(
                         mode = current,
@@ -184,6 +193,12 @@ fun PostPlayOverlay(
 private fun AutoPlayBody(
     mode: PostPlayMode.AutoPlay,
     blurUnwatchedEpisodes: Boolean,
+    takesFocus: Boolean,
+    playFocusRequester: FocusRequester,
+    downFocusRequester: FocusRequester?,
+    sideFocusRequester: FocusRequester?,
+    onPlay: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     val nextEpisode = mode.nextEpisode
     val isPlayable = nextEpisode.hasAired
@@ -244,6 +259,18 @@ private fun AutoPlayBody(
             }
         }
 
+        if (mode.isUnderWay) {
+            PlayAndCancel(
+                takesFocus = takesFocus,
+                playFocusRequester = playFocusRequester,
+                downFocusRequester = downFocusRequester,
+                sideFocusRequester = sideFocusRequester,
+                onPlay = onPlay,
+                onCancel = onCancel,
+            )
+            return@Row
+        }
+
         Row(
             modifier = Modifier
                 .padding(start = NuvioTheme.spacing.sm)
@@ -272,6 +299,59 @@ private fun AutoPlayBody(
                 modifier = Modifier.padding(start = 3.dp),
             )
         }
+    }
+}
+
+/** AsafNuvio: Play starts it at once, Cancel stops it for this episode. The focus starts on Play, as on the card without them. */
+@Composable
+private fun PlayAndCancel(
+    takesFocus: Boolean,
+    playFocusRequester: FocusRequester,
+    downFocusRequester: FocusRequester?,
+    sideFocusRequester: FocusRequester?,
+    onPlay: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val cancelFocusRequester = remember { FocusRequester() }
+    var focusGiven by remember(takesFocus) { mutableStateOf(false) }
+    val isRtl = isRtlLayout()
+    Row(
+        modifier = Modifier.padding(start = NuvioTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PostPlayPillButton(
+            icon = Icons.Default.PlayArrow,
+            iconTint = Color.White,
+            label = stringResource(R.string.next_episode_play),
+            textColor = Color.White,
+            onClick = onPlay,
+            focusRequester = playFocusRequester,
+            modifier = Modifier
+                .onPlaced {
+                    if (takesFocus && !focusGiven) {
+                        focusGiven = true
+                        runCatching { playFocusRequester.requestFocus() }
+                    }
+                }
+                .focusProperties {
+                    val before = sideFocusRequester ?: Cancel
+                    if (isRtl) { left = cancelFocusRequester; right = before } else { right = cancelFocusRequester; left = before }
+                    downFocusRequester?.let { down = it }
+                },
+        )
+        PostPlayPillButton(
+            icon = Icons.Default.Close,
+            iconTint = Color.White,
+            label = stringResource(R.string.action_cancel),
+            textColor = Color.White,
+            onClick = onCancel,
+            focusRequester = cancelFocusRequester,
+            modifier = Modifier.focusProperties {
+                if (isRtl) { right = playFocusRequester; left = Cancel } else { left = playFocusRequester; right = Cancel }
+                downFocusRequester?.let { down = it }
+            },
+        )
     }
 }
 

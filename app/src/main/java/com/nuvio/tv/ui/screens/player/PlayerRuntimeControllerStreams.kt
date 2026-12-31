@@ -2129,6 +2129,7 @@ internal fun PlayerRuntimeController.switchToEpisodeStream(
             currentSeason = currentSeason,
             currentEpisode = currentEpisode,
             currentVideoId = currentVideoId,
+            nextEpisodeStoppedAfter = it.nextEpisodeStoppedAfter?.takeIf { stopped -> stopped == currentVideoId },
             currentEpisodeTitle = currentEpisodeTitle,
             currentStreamName = stream.name ?: stream.addonName,
             currentStreamUrl = playbackUrl,
@@ -2274,6 +2275,7 @@ private fun PlayerRuntimeController.switchToEpisodeStreamCommon(
             isBuffering = true,
             error = null,
             currentVideoId = currentVideoId,
+            nextEpisodeStoppedAfter = it.nextEpisodeStoppedAfter?.takeIf { stopped -> stopped == currentVideoId },
             currentSeason = currentSeason,
             currentEpisode = currentEpisode,
             currentEpisodeTitle = currentEpisodeTitle,
@@ -2440,6 +2442,15 @@ internal fun PlayerRuntimeController.cancelNextEpisodePreload() {
     streamRepository.stopNextEpisodePluginSearches()
 }
 
+/** Play pressed while the card counts down: the clock is over. False when no clock runs. */
+internal fun PlayerRuntimeController.playNextEpisodeNow(): Boolean {
+    val clock = nextEpisodeCountdownJob?.takeIf { it.isActive } ?: return false
+    nextEpisodePressedInCountdown = true
+    clock.cancel()
+    _uiState.update { it.copy(postPlayMode = NextEpisodeCountdown.runOut(it.postPlayMode)) }
+    return true
+}
+
 internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = false) {
     if (_uiState.value.nextEpisode?.mixName != null) {
         playMixNext(pressed = userInitiated)
@@ -2497,6 +2508,8 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
     }
 
     nextEpisodeAutoPlayJob?.cancel()
+    nextEpisodeCountdownJob = null
+    nextEpisodePressedInCountdown = false
     nextEpisodeAutoPlayJob = scope.launch {
         var countdown: Job? = null
         try {
@@ -2546,6 +2559,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                         onRunOut = { _uiState.update { it.copy(postPlayMode = NextEpisodeCountdown.runOut(it.postPlayMode)) } }
                     )
                 }
+                nextEpisodeCountdownJob = countdown
             }
 
             val installedAddons = streamAddonsFor(nextVideo.id)
@@ -2956,7 +2970,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                 switchToEpisodeStream(
                     stream = openedStream,
                     forcedTargetVideo = nextVideo,
-                    isAutoPlay = !userInitiated,
+                    isAutoPlay = !userInitiated && !nextEpisodePressedInCountdown,
                     fallbackStreams = StreamAutoPlaySelector.orderAddonStreams(lastSuccessData.orEmpty(), sourceOrder).flattenInSearchOrder()
                 )
             } else {
@@ -2965,6 +2979,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                     it.copy(
                         postPlayMode = null,
                         postPlayDismissedForCurrentEpisode = true,
+                        nextEpisodeStoppedAfter = it.currentVideoId,
                     )
                 }
                 showEpisodeStreamPicker(
@@ -2980,6 +2995,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                 it.copy(
                     postPlayMode = null,
                     postPlayDismissedForCurrentEpisode = true,
+                    nextEpisodeStoppedAfter = it.currentVideoId,
                 )
             }
             showEpisodeStreamPicker(video = nextVideo, forceRefresh = false)
