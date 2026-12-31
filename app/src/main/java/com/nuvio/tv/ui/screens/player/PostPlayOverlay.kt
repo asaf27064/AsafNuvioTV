@@ -137,7 +137,7 @@ fun PostPlayOverlay(
             ),
             scale = CardDefaults.scale(focusedScale = 1f),
             modifier = Modifier
-                .width(420.dp)
+                .width(if (offersCancel) 500.dp else 420.dp)
                 .then(if (offersCancel) Modifier else Modifier.focusRequester(nextEpisodeFocusRequester))
                 .onFocusChanged { cardFocused = it.isFocused }
                 .then(with(com.nuvio.tv.ui.v2.components.ObsidianGlass) { Modifier.originalCutRing(RoundedCornerShape(14.dp), { cardFocused }, originalCutRing()) })
