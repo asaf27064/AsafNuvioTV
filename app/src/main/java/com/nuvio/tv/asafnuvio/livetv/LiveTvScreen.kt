@@ -99,7 +99,11 @@ fun LiveTvScreen(
     BackHandler(enabled = state.opening != null) { viewModel.cancelOpening() }
 
     Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
-        if (v2 != null) V2Atmosphere(background = v2.settingsBackground)
+        if (v2 != null) {
+            V2Atmosphere(background = v2.settingsBackground)
+            // The page is read, not looked at: the pictures behind it stay a hint.
+            Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background.copy(alpha = .62f)))
+        }
         Column(
             Modifier
                 .sidebarPageContent()
@@ -113,28 +117,18 @@ fun LiveTvScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = NuvioTheme.spacing.xxxl)
             )
-            if (state.tabs.size > 1) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = NuvioTheme.spacing.xxxl, vertical = NuvioTheme.spacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
-                ) {
-                    items(state.tabs, key = { it.key }) { tab ->
-                        LiveSurface(
-                            selected = tab.key == state.tab?.key,
-                            shape = RoundedCornerShape(12.dp),
-                            onClick = { viewModel.choose(tab) }
-                        ) { bright ->
-                            Text(
-                                text = if (tab.genre == null && state.tabs.count { it.genre == null } == 1) stringResource(R.string.asafnuvio_live_all) else tab.title,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (bright) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
-                            )
-                        }
-                    }
-                }
-            }
+            Spacer(Modifier.height(NuvioTheme.spacing.sm))
+            val tab = state.tab
+            if (state.tabs.size > 1) LivePills(
+                options = state.tabs.map { it.source to it.catalog.name },
+                chosen = tab?.source,
+                onChoose = { source -> state.tabs.firstOrNull { it.source == source }?.let(viewModel::choose) }
+            )
+            if (tab != null && tab.groups.isNotEmpty()) LivePills(
+                options = listOf("" to stringResource(R.string.asafnuvio_live_all)) + tab.groups.map { it to it },
+                chosen = tab.genre.orEmpty(),
+                onChoose = { group -> viewModel.choose(tab.copy(genre = group.ifEmpty { null })) }
+            )
             when {
                 channels == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
                 channels.isEmpty() -> EmptyScreenState(title = stringResource(R.string.asafnuvio_live_none))
@@ -169,6 +163,26 @@ fun LiveTvScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LivePills(options: List<Pair<String, String>>, chosen: String?, onChoose: (String) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = NuvioTheme.spacing.xxxl, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
+    ) {
+        items(options, key = { it.first }) { (id, name) ->
+            LiveSurface(selected = id == chosen, shape = RoundedCornerShape(12.dp), onClick = { onChoose(id) }) { bright ->
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (bright) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
             }
         }
     }
@@ -210,7 +224,8 @@ internal fun LiveChannelLine(channel: LiveChannel, minute: Int, modifier: Modifi
             model = channel.card,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(art).clip(RoundedCornerShape(10.dp))
+            // Dark and white logos without a background of their own both show on this grey.
+            modifier = Modifier.size(art).clip(RoundedCornerShape(10.dp)).background(Color(0xFF66738A))
         )
         Column(Modifier.weight(1f)) {
             Text(
