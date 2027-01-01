@@ -52,6 +52,33 @@ class PassthroughOutputReturnTest {
     }
 
     @Test
+    fun receiverTurnedOnInTheMiddleOfAFilm_opensTheSoundAgainOnce() {
+        fun reopen(
+            encoding: Int? = C.ENCODING_E_AC3_JOC,
+            live: Set<Int> = hdmi,
+            android: Boolean = true,
+            shown: Boolean = true,
+            newDevice: Boolean = true,
+            now: Long = 104_500L,
+            returned: Long = 100_000L,
+            switched: Long = 0L,
+            before: Int = 0
+        ) = PassthroughOutputReturn.reopenAfterReturn(encoding, live, android, shown, newDevice, now, returned, switched, before)
+        assertTrue(reopen())
+        assertTrue("a mode switch long before is not the cause", reopen(switched = 50_000L))
+        assertFalse("our own mode switch", reopen(switched = 97_000L))
+        assertFalse("a switch asked for after the return", reopen(switched = 101_000L))
+        assertFalse("the own output carries on by itself", reopen(android = false))
+        assertFalse("another output was added later", reopen(now = 130_000L))
+        assertFalse(reopen(shown = false))
+        assertFalse(reopen(newDevice = false))
+        assertFalse(reopen(returned = 0L))
+        assertFalse(reopen(live = unplugged))
+        assertFalse(reopen(encoding = null))
+        assertFalse(reopen(before = PassthroughOutputReturn.MAX_REBUILDS_PER_STREAM))
+    }
+
+    @Test
     fun playerBuiltWhileHdmiWasGoneIsRebuiltWhenItReturns() {
         assertTrue(rebuild(C.ENCODING_DOLBY_TRUEHD, pinned = unplugged, live = hdmi))
         assertTrue(rebuild(C.ENCODING_AC3, pinned = unplugged, live = hdmi))

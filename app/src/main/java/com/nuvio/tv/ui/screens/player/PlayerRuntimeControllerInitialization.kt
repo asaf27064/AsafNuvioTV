@@ -4233,6 +4233,10 @@ private class SubtitleOffsetRenderersFactory(
         var speedAwareSink: PlaybackSpeedAwareAudioSink? = null
         val smallBox = BufferSizing.isSmallBox(NuvioExoPlayerPerformanceHelper.getDevicePhysicalRamBytes(context))
         val holdFill = am9SystemProperty("debug.nuvio.iec.hold_fill") != "off"
+        val appContext = context.applicationContext
+        com.nuvio.tv.ui.screens.player.iec.PlatformIecAudioTrackFactory.outputSettlingNow = {
+            com.nuvio.tv.core.player.AfrSettle.soundLinkSettling(appContext)
+        }
         val iecAudioSink = IecPassthroughAudioSink(
             sink = AudioSyncTaps.wrapAudioSink(baseAudioSink),
             trueHdBufferTargetMs = com.nuvio.tv.ui.screens.player.iec.IecStallMargin.trueHdBufferMs(smallBox),

@@ -101,5 +101,33 @@ internal object PassthroughOutputReturn {
         return !canPass(pinned, encoding) && canPass(live, encoding)
     }
 
+    /**
+     * The HDMI output went away and came back in the middle of a film, as when the receiver is turned on. A bitstream
+     * on Android's own output is opened again once, like leaving the film and choosing the source again: the receiver
+     * may not pick up the stream that was running, and that output has no filler to keep the sound through a pause.
+     */
+    fun reopenAfterReturn(
+        encoding: Int?,
+        live: Set<Int>,
+        onAndroidsOutput: Boolean,
+        filmShown: Boolean,
+        newDevice: Boolean,
+        nowMs: Long,
+        returnedAtMs: Long,
+        switchRequestedAtMs: Long,
+        rebuildsSoFar: Int
+    ): Boolean {
+        if (encoding == null || !onAndroidsOutput || !filmShown || !newDevice || returnedAtMs <= 0L) return false
+        if (rebuildsSoFar >= MAX_REBUILDS_PER_STREAM) return false
+        // Another output was added, such as headphones, long after HDMI came back.
+        if (nowMs - returnedAtMs !in 0L..RETURN_JUST_NOW_MS) return false
+        // Our own mode switch takes the sound link down too, and the start waits for that already.
+        if (switchRequestedAtMs > 0L && returnedAtMs - switchRequestedAtMs < OWN_SWITCH_RETURN_MS) return false
+        return canPass(live, encoding)
+    }
+
+    const val OWN_SWITCH_RETURN_MS = 12_000L
+    const val RETURN_JUST_NOW_MS = 10_000L
+
     fun isHdmiRoute(routeKey: String?): Boolean = routeKey?.startsWith("type:hdmi") == true
 }

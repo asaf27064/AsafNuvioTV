@@ -91,6 +91,12 @@ internal fun interface IecAudioTrackFactory {
 
     fun iecProbeRunning(): Boolean = false
 
+    /** The screen has just changed its mode, so the HDMI sound link may still be down. */
+    fun outputSettling(): Boolean = false
+
+    /** The first tries of the running IEC check have not ended yet, so its answer is worth a short wait. */
+    fun firstCheckPending(): Boolean = false
+
     fun openHbr(
         sampleRate: Int,
         channelCount: Int,
@@ -116,6 +122,11 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
     }
 
     override fun iecProbeRunning(): Boolean = iec61937ProbeRunning.get()
+
+    override fun outputSettling(): Boolean = outputSettlingNow()
+
+    override fun firstCheckPending(): Boolean =
+        firstAttemptPending && iec61937ProbeRunning.get() && !iecTooSlowOnRoute
 
     override fun canOpen(sampleRate: Int, channelCount: Int): Boolean {
         return hbrCanOpen(
@@ -345,11 +356,31 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
     companion object {
         private const val TAG = "IecPassthrough"
 
-        private const val PROBE_ATTEMPTS = 3
+        private const val PROBE_ATTEMPTS = 4
 
-        private val PROBE_DELAYS_MS = longArrayOf(0L, 2_000L, 1_000L)
+        // The second try follows closely: the last film's output may only just be closing.
+        private val PROBE_DELAYS_MS = longArrayOf(0L, 400L, 2_000L, 1_000L)
+
+        private const val PROBE_QUICK_ATTEMPTS = 2
 
         private const val PROBE_DEFER_RETRY_MS = 2_000L
+
+        private const val PROBE_SETTLE_POLL_MS = 100L
+
+        /** Set with each sink: the screen changes its mode, so an open now would fail on a link that is down. */
+        @Volatile
+        internal var outputSettlingNow: () -> Boolean = { false }
+
+        @Volatile
+        private var firstAttemptPending: Boolean = false
+
+        private val probeWake = Object()
+        private var probeWakes = 0
+
+        @Volatile
+        private var probeStartsOver: Boolean = false
+
+        internal var probeOpenForTest: ((sampleRate: Int) -> Boolean)? = null
 
         @Volatile
         private var iec61937Usable: Boolean = false
@@ -416,6 +447,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
         fun invalidateIec61937ProbeMemo(routeChanged: Boolean = false) {
             iec61937ProbeExhausted = false
             iec61937ProbeRealFailures = 0
+            if (!routeChanged) startRunningProbeOver()
             if (routeChanged) {
                 iec61937KnownUnusable = false
                 iecTooSlowOnRoute = false
@@ -470,11 +502,20 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
             ensurePassthroughLiveClearedHook()
             if (iec61937Usable || iec61937ProbeExhausted) return
             if (!ignoreLivePassthrough && LiveDirectAudioPlayback.probeMustWaitForDecoded()) return
-            if (!iec61937ProbeRunning.compareAndSet(false, true)) return
+            if (!iec61937ProbeRunning.compareAndSet(false, true)) {
+                synchronized(probeWake) {
+                    probeWakes++
+                    probeWake.notifyAll()
+                }
+                return
+            }
+            probeStartsOver = false
+            firstAttemptPending = true
             Thread({
                 try {
+                    if (!waitForSettledOutput(ignoreLivePassthrough)) return@Thread
                     val mask = channelMaskFor(8)
-                    val min = AudioTrack.getMinBufferSize(
+                    val min = if (probeOpenForTest != null) 1 else AudioTrack.getMinBufferSize(
                         192_000,
                         mask,
                         AudioFormat.ENCODING_IEC61937
@@ -496,7 +537,13 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                     var attempt = iec61937ProbeRealFailures
                     var delayedAttempt = attempt
                     var deferLogged = false
-                    while (attempt < PROBE_ATTEMPTS) {
+                    while (attempt < PROBE_ATTEMPTS || probeStartsOver) {
+                        if (!waitForSettledOutput(ignoreLivePassthrough)) return@Thread
+                        if (probeStartsOver) {
+                            probeStartsOver = false
+                            attempt = 0
+                            delayedAttempt = 0
+                        }
                         when (nextAction()) {
                             IecProbeAttemptAction.STOP_USABLE -> return@Thread
                             IecProbeAttemptAction.POSTPONE -> {
@@ -514,7 +561,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                                     )
                                 }
                                 try {
-                                    Thread.sleep(PROBE_DEFER_RETRY_MS)
+                                    pauseProbe(PROBE_DEFER_RETRY_MS, untilWoken = true)
                                 } catch (_: InterruptedException) {
                                     return@Thread
                                 }
@@ -526,7 +573,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                         if (delayedAttempt != attempt) {
                             delayedAttempt = attempt
                             try {
-                                Thread.sleep(PROBE_DELAYS_MS[attempt])
+                                pauseProbe(PROBE_DELAYS_MS[attempt], untilWoken = false)
                             } catch (_: InterruptedException) {
                                 return@Thread
                             }
@@ -542,11 +589,15 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                             Log.i(TAG, "IEC61937 probe: usable on attempt ${attempt + 1}")
                             // 176.4 kHz is settled first, so a 44.1 kHz TrueHD selection made on this call finds its route.
                             probe176400(mask)
+                            firstAttemptPending = false
                             iec61937ReadyListener?.invoke()
                             reportProbeResult(true)
                             return@Thread
                         }
                         attempt++
+                        // An output that failed before gets one try, so a box without IEC does not hold each film back.
+                        val quickAttempts = if (iec61937KnownUnusable) 1 else PROBE_QUICK_ATTEMPTS
+                        if (attempt >= quickAttempts && !probeStartsOver) firstAttemptPending = false
                         iec61937ProbeRealFailures = attempt
                         Log.i(
                             TAG,
@@ -558,9 +609,48 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                     onIecExhausted(mask)
                     reportProbeResult(false)
                 } finally {
+                    firstAttemptPending = false
                     iec61937ProbeRunning.set(false)
                 }
             }, "iec61937-probe").apply { isDaemon = true }.start()
+        }
+
+        /** Ends early when a new film starts the check over, and with [untilWoken] when a sink asks for the check. */
+        private fun pauseProbe(ms: Long, untilWoken: Boolean) {
+            val until = System.nanoTime() + ms * 1_000_000L
+            synchronized(probeWake) {
+                val wakes = probeWakes
+                while (!probeStartsOver && !(untilWoken && probeWakes != wakes)) {
+                    val left = (until - System.nanoTime()) / 1_000_000L
+                    if (left <= 0L) return
+                    probeWake.wait(left)
+                }
+            }
+        }
+
+        /**
+         * A check left over from the last film may be past its tries, waiting for that film's output to close. The new
+         * film gets a whole check of its own.
+         */
+        private fun startRunningProbeOver() {
+            if (!iec61937ProbeRunning.get() || iec61937Usable) return
+            synchronized(probeWake) {
+                probeStartsOver = true
+                firstAttemptPending = true
+                probeWake.notifyAll()
+            }
+        }
+
+        /** A try while the screen changes its mode meets a link that is down and says nothing. False when interrupted. */
+        private fun waitForSettledOutput(ignore: Boolean): Boolean {
+            while (!ignore && !iec61937Usable && outputSettlingNow()) {
+                try {
+                    Thread.sleep(PROBE_SETTLE_POLL_MS)
+                } catch (_: InterruptedException) {
+                    return false
+                }
+            }
+            return true
         }
 
         // A TrueHD selection made while the probe ran was told there was no route. With
@@ -592,6 +682,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
         }
 
         private fun opensNow(sampleRate: Int, mask: Int, bufferBytes: Int): Boolean {
+            probeOpenForTest?.let { return it(sampleRate) }
             val startedNs = System.nanoTime()
             val track = try {
                 createTrackStatic(sampleRate, mask, AudioFormat.ENCODING_IEC61937, bufferBytes)
