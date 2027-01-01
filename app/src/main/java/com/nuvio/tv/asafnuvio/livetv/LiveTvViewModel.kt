@@ -40,6 +40,10 @@ class LiveTvViewModel @Inject constructor(
     val state: StateFlow<LiveTvState> = _state
     private var loading: Job? = null
     private var open: Job? = null
+    private var all: List<LiveTab> = emptyList()
+    /** Catalogs that answered with no channels: left off the page until it is opened again. */
+    private val empty = mutableSetOf<String>()
+    private var chosenByUser = false
 
     /** Where the focus returns to: the channel played last, here or by moving between channels in the player. */
     fun last(): String? = LiveTv.last(context)
@@ -47,21 +51,38 @@ class LiveTvViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             addons.getInstalledAddons().map(LiveTv::tabs).distinctUntilChanged { a, b -> a.map { it.key } == b.map { it.key } }.collect { tabs ->
-                _state.update { it.copy(tabs = tabs) }
-                val keep = tabs.firstOrNull { it.key == _state.value.tab?.key }
-                if (keep == null) tabs.firstOrNull()?.let(::choose) ?: _state.update { it.copy(tab = null, channels = emptyList()) }
+                all = tabs
+                showTabs()
+                if (tabs.none { it.source == _state.value.tab?.source }) openFirst()
             }
         }
     }
 
+    private fun showTabs() = _state.update { it.copy(tabs = all.filter { tab -> tab.source !in empty }) }
+
+    private fun openFirst() {
+        val first = all.firstOrNull { it.source !in empty }
+        if (first != null) show(first) else _state.update { it.copy(tab = null, channels = emptyList()) }
+    }
+
     fun choose(tab: LiveTab) {
+        chosenByUser = true
+        show(tab)
+    }
+
+    private fun show(tab: LiveTab) {
         if (_state.value.tab?.key == tab.key && _state.value.channels != null) return
         _state.update { it.copy(tab = tab, channels = null, failed = null) }
         load(tab)
     }
 
     /** Coming back to the page: what is on may have changed. The shown list stays until the new one is here. */
-    fun refresh() { _state.value.takeIf { it.channels != null }?.tab?.let(::load) }
+    fun refresh() {
+        val now = _state.value
+        if (now.channels == null) return
+        // Nothing was found last time, perhaps for want of a connection: everything is asked again.
+        now.tab?.let(::load) ?: run { empty.clear(); showTabs(); openFirst() }
+    }
 
     private fun load(tab: LiveTab) {
         loading?.cancel()
@@ -85,6 +106,13 @@ class LiveTvViewModel @Inject constructor(
                 val got = page ?: break
                 skip += got.items.size
                 if (!got.supportsSkip || !got.hasMore || found.size == before) break
+            }
+            if (found.isEmpty() && tab.genre == null && !chosenByUser && _state.value.channels.isNullOrEmpty()) {
+                // Nothing in the catalog the page opened on: on to the next one.
+                empty += tab.source
+                showTabs()
+                openFirst()
+                return@launch
             }
             _state.update { if (it.tab?.key != tab.key || (found.isEmpty() && !it.channels.isNullOrEmpty())) it else it.copy(channels = found.values.toList()) }
         }

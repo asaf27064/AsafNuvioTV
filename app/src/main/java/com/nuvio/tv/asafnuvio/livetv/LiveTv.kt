@@ -44,11 +44,12 @@ data class LiveChannel(
     val addon: Addon
 )
 
-/** One tab: a live catalog, or one of its groups. */
+/** One live catalog of an add-on, with the group chosen in it (null for all). */
 @Immutable
 data class LiveTab(val addon: Addon, val catalog: CatalogDescriptor, val genre: String?) {
-    val key: String get() = "${addon.baseUrl}|${catalog.apiType}|${catalog.id}|${genre.orEmpty()}"
-    val title: String get() = genre ?: catalog.name
+    val source: String get() = "${addon.baseUrl}|${catalog.apiType}|${catalog.id}"
+    val key: String get() = "$source|${genre.orEmpty()}"
+    val groups: List<String> get() = catalog.extra.firstOrNull { it.name.equals("genre", ignoreCase = true) }?.options.orEmpty().distinct().takeIf { it.size > 1 }.orEmpty()
 }
 
 /** What is on, read from the times an add-on writes in the channel's text ("בשידור: 21:52 הבאר · 22:17 חדשות"). */
@@ -90,6 +91,7 @@ object LiveTv {
     const val ROUTE = "asafnuvio_live"
     private val TYPES = setOf("tv", "channel")
     private const val PREFS = "asafnuvio"
+    private const val OWN_ADDON = "me.asafnuvio.live"
     private const val KEY_SHOWN = "live_page"
     private const val KEY_LAST = "live_last"
 
@@ -108,12 +110,11 @@ object LiveTv {
     internal fun isLive(catalog: CatalogDescriptor): Boolean =
         catalog.apiType.lowercase() in TYPES && !catalog.isSearchOnlyCatalog() && !catalog.hasRequiredExtraWithoutDefault()
 
-    internal fun tabs(addons: List<Addon>): List<LiveTab> = addons.enabledAddons().flatMap { addon ->
-        addon.catalogs.filter(::isLive).flatMap { catalog ->
-            val groups = catalog.extra.firstOrNull { it.name.equals("genre", ignoreCase = true) }?.options.orEmpty()
-            listOf(LiveTab(addon, catalog, null)) + if (groups.size > 1) groups.map { LiveTab(addon, catalog, it) } else emptyList()
-        }
-    }.distinctBy { it.key }
+    /** The live catalogs of the profile's add-ons, in their order; AsafNuvio's own channels stand first. */
+    internal fun tabs(addons: List<Addon>): List<LiveTab> = addons.enabledAddons()
+        .sortedBy { if (it.id == OWN_ADDON) 0 else 1 }
+        .flatMap { addon -> addon.catalogs.filter(::isLive).map { LiveTab(addon, it, null) } }
+        .distinctBy { it.key }
 
     internal fun channel(item: MetaPreview, addon: Addon) = LiveChannel(
         id = item.id, type = item.apiType, name = item.name, card = item.poster ?: item.logo, backdrop = item.background,

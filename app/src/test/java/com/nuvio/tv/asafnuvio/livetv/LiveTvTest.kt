@@ -1,5 +1,9 @@
 package com.nuvio.tv.asafnuvio.livetv
 
+import com.nuvio.tv.domain.model.Addon
+import com.nuvio.tv.domain.model.CatalogDescriptor
+import com.nuvio.tv.domain.model.CatalogExtra
+import com.nuvio.tv.domain.model.ContentType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +37,20 @@ class LiveTvTest {
         val slots = LiveSchedule.slots("08:00 בוקר · 09:00 בישול")
         LiveSchedule.onAir(slots, 7 * 60 + 30).let { assertNull(it.now); assertEquals(2, it.next.size) }
         LiveSchedule.onAir(slots, 9 * 60 + 30).let { assertEquals("בישול", it.now?.title); assertNull(it.part) }
+    }
+
+    private fun addon(id: String, vararg catalogs: CatalogDescriptor) = Addon(
+        id = id, name = id, version = "1", description = null, logo = null, baseUrl = "https://$id", catalogs = catalogs.toList(),
+        types = emptyList(), resources = emptyList())
+    private fun live(id: String, vararg extra: CatalogExtra) = CatalogDescriptor(ContentType.TV, "tv", id, id, extra.toList())
+
+    @Test fun `our channels stand first and a catalog that only searches is left out`() {
+        val tabs = LiveTv.tabs(listOf(
+            addon("other", live("a"), live("find", CatalogExtra("search", isRequired = true)), CatalogDescriptor(ContentType.MOVIE, "movie", "m", "m")),
+            addon("me.asafnuvio.live", live("il", CatalogExtra("genre", options = listOf("חדשות", "ספורט"))), live("world", CatalogExtra("genre", options = listOf("one")))),
+            addon("off", live("b")).copy(enabled = false)))
+        assertEquals(listOf("il", "world", "a"), tabs.map { it.catalog.id })
+        assertEquals(listOf(2, 0, 0), tabs.map { it.groups.size })
     }
 
     @Test fun `moving goes round the ends`() {
