@@ -451,6 +451,7 @@ private fun PlayerRuntimeController.rebuildForReturnedPassthroughIfNeeded(reason
             currentStreamUrl in preferFfmpegAudioStreamUrls,
         rebuildsSoFar = rebuildsSoFar
     )
+    // AsafNuvio fix [sound-return] start
     val reopen = !rebuild && !hasTriedAudioPcmFallback && PassthroughOutputReturn.reopenAfterReturn(
         encoding = encoding,
         live = live,
@@ -463,6 +464,7 @@ private fun PlayerRuntimeController.rebuildForReturnedPassthroughIfNeeded(reason
         rebuildsSoFar = rebuildsSoFar
     )
     if (!rebuild && !reopen) return false
+    // AsafNuvio fix [sound-return] end
     passthroughReturnRebuilds[currentStreamUrl] = rebuildsSoFar + 1
     Log.i(
         PlayerRuntimeController.TAG,

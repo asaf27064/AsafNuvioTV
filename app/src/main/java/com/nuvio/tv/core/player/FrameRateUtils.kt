@@ -1123,7 +1123,7 @@ object FrameRateUtils {
             layoutParams.preferredDisplayModeId = modeBest.modeId
             window.attributes = layoutParams
             lastSwitchRequestedAtElapsed = android.os.SystemClock.elapsedRealtime()
-            lastModeChangeAtElapsed = lastSwitchRequestedAtElapsed
+            lastModeChangeAtElapsed = lastSwitchRequestedAtElapsed  // AsafNuvio fix [sound-check]
             Pair(modeBest, null)
         } ?: return null
 
@@ -1197,8 +1197,10 @@ object FrameRateUtils {
     /** Elapsed-realtime of the last display mode request, for the settle wait. 0 before any. */
     @Volatile var lastSwitchRequestedAtElapsed: Long = 0L
 
+    // AsafNuvio fix [sound-check] start
     /** As [lastSwitchRequestedAtElapsed], and also when the screen was put back on leaving a film. */
     @Volatile var lastModeChangeAtElapsed: Long = 0L
+    // AsafNuvio fix [sound-check] end
         private set
 
     /**
@@ -1320,7 +1322,7 @@ object FrameRateUtils {
                 val layoutParams = window.attributes
                 layoutParams.preferredDisplayModeId = choice.modeId
                 window.attributes = layoutParams
-                lastModeChangeAtElapsed = android.os.SystemClock.elapsedRealtime()
+                lastModeChangeAtElapsed = android.os.SystemClock.elapsedRealtime()  // AsafNuvio fix [sound-check]
                 Log.i(
                     TAG,
                     "AFR_RESTORE: asked mode=${choice.modeId} by=${choice.by} saved=${saved.modeId} " +

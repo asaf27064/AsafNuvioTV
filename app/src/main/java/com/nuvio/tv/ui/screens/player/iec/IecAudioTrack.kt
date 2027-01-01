@@ -91,11 +91,13 @@ internal fun interface IecAudioTrackFactory {
 
     fun iecProbeRunning(): Boolean = false
 
+    // AsafNuvio fix [sound-check] start
     /** The screen has just changed its mode, so the HDMI sound link may still be down. */
     fun outputSettling(): Boolean = false
 
     /** The first tries of the running IEC check have not ended yet, so its answer is worth a short wait. */
     fun firstCheckPending(): Boolean = false
+    // AsafNuvio fix [sound-check] end
 
     fun openHbr(
         sampleRate: Int,
@@ -123,10 +125,12 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
 
     override fun iecProbeRunning(): Boolean = iec61937ProbeRunning.get()
 
+    // AsafNuvio fix [sound-check] start
     override fun outputSettling(): Boolean = outputSettlingNow()
 
     override fun firstCheckPending(): Boolean =
         firstAttemptPending && iec61937ProbeRunning.get() && !iecTooSlowOnRoute
+    // AsafNuvio fix [sound-check] end
 
     override fun canOpen(sampleRate: Int, channelCount: Int): Boolean {
         return hbrCanOpen(
@@ -356,15 +360,18 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
     companion object {
         private const val TAG = "IecPassthrough"
 
-        private const val PROBE_ATTEMPTS = 4
+        private const val PROBE_ATTEMPTS = 4  // AsafNuvio fix [sound-check]
 
+        // AsafNuvio fix [sound-check] start
         // The second try follows closely: the last film's output may only just be closing.
         private val PROBE_DELAYS_MS = longArrayOf(0L, 400L, 2_000L, 1_000L)
 
         private const val PROBE_QUICK_ATTEMPTS = 2
+        // AsafNuvio fix [sound-check] end
 
         private const val PROBE_DEFER_RETRY_MS = 2_000L
 
+        // AsafNuvio fix [sound-check] start
         private const val PROBE_SETTLE_POLL_MS = 100L
 
         /** Set with each sink: the screen changes its mode, so an open now would fail on a link that is down. */
@@ -381,6 +388,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
         private var probeStartsOver: Boolean = false
 
         internal var probeOpenForTest: ((sampleRate: Int) -> Boolean)? = null
+        // AsafNuvio fix [sound-check] end
 
         @Volatile
         private var iec61937Usable: Boolean = false
@@ -447,7 +455,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
         fun invalidateIec61937ProbeMemo(routeChanged: Boolean = false) {
             iec61937ProbeExhausted = false
             iec61937ProbeRealFailures = 0
-            if (!routeChanged) startRunningProbeOver()
+            if (!routeChanged) startRunningProbeOver()  // AsafNuvio fix [sound-check]
             if (routeChanged) {
                 iec61937KnownUnusable = false
                 iecTooSlowOnRoute = false
@@ -502,6 +510,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
             ensurePassthroughLiveClearedHook()
             if (iec61937Usable || iec61937ProbeExhausted) return
             if (!ignoreLivePassthrough && LiveDirectAudioPlayback.probeMustWaitForDecoded()) return
+            // AsafNuvio fix [sound-check] start
             if (!iec61937ProbeRunning.compareAndSet(false, true)) {
                 synchronized(probeWake) {
                     probeWakes++
@@ -511,11 +520,12 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
             }
             probeStartsOver = false
             firstAttemptPending = true
+            // AsafNuvio fix [sound-check] end
             Thread({
                 try {
-                    if (!waitForSettledOutput(ignoreLivePassthrough)) return@Thread
+                    if (!waitForSettledOutput(ignoreLivePassthrough)) return@Thread  // AsafNuvio fix [sound-check]
                     val mask = channelMaskFor(8)
-                    val min = if (probeOpenForTest != null) 1 else AudioTrack.getMinBufferSize(
+                    val min = if (probeOpenForTest != null) 1 else AudioTrack.getMinBufferSize(  // AsafNuvio fix [sound-check]
                         192_000,
                         mask,
                         AudioFormat.ENCODING_IEC61937
@@ -537,6 +547,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                     var attempt = iec61937ProbeRealFailures
                     var delayedAttempt = attempt
                     var deferLogged = false
+                    // AsafNuvio fix [sound-check] start
                     while (attempt < PROBE_ATTEMPTS || probeStartsOver) {
                         if (!waitForSettledOutput(ignoreLivePassthrough)) return@Thread
                         if (probeStartsOver) {
@@ -544,6 +555,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                             attempt = 0
                             delayedAttempt = 0
                         }
+                    // AsafNuvio fix [sound-check] end
                         when (nextAction()) {
                             IecProbeAttemptAction.STOP_USABLE -> return@Thread
                             IecProbeAttemptAction.POSTPONE -> {
@@ -561,7 +573,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                                     )
                                 }
                                 try {
-                                    pauseProbe(PROBE_DEFER_RETRY_MS, untilWoken = true)
+                                    pauseProbe(PROBE_DEFER_RETRY_MS, untilWoken = true)  // AsafNuvio fix [sound-check]
                                 } catch (_: InterruptedException) {
                                     return@Thread
                                 }
@@ -573,7 +585,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                         if (delayedAttempt != attempt) {
                             delayedAttempt = attempt
                             try {
-                                pauseProbe(PROBE_DELAYS_MS[attempt], untilWoken = false)
+                                pauseProbe(PROBE_DELAYS_MS[attempt], untilWoken = false)  // AsafNuvio fix [sound-check]
                             } catch (_: InterruptedException) {
                                 return@Thread
                             }
@@ -589,15 +601,17 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                             Log.i(TAG, "IEC61937 probe: usable on attempt ${attempt + 1}")
                             // 176.4 kHz is settled first, so a 44.1 kHz TrueHD selection made on this call finds its route.
                             probe176400(mask)
-                            firstAttemptPending = false
+                            firstAttemptPending = false  // AsafNuvio fix [sound-check]
                             iec61937ReadyListener?.invoke()
                             reportProbeResult(true)
                             return@Thread
                         }
                         attempt++
+                        // AsafNuvio fix [sound-check] start
                         // An output that failed before gets one try, so a box without IEC does not hold each film back.
                         val quickAttempts = if (iec61937KnownUnusable) 1 else PROBE_QUICK_ATTEMPTS
                         if (attempt >= quickAttempts && !probeStartsOver) firstAttemptPending = false
+                        // AsafNuvio fix [sound-check] end
                         iec61937ProbeRealFailures = attempt
                         Log.i(
                             TAG,
@@ -609,12 +623,13 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
                     onIecExhausted(mask)
                     reportProbeResult(false)
                 } finally {
-                    firstAttemptPending = false
+                    firstAttemptPending = false  // AsafNuvio fix [sound-check]
                     iec61937ProbeRunning.set(false)
                 }
             }, "iec61937-probe").apply { isDaemon = true }.start()
         }
 
+        // AsafNuvio fix [sound-check] start
         /** Ends early when a new film starts the check over, and with [untilWoken] when a sink asks for the check. */
         private fun pauseProbe(ms: Long, untilWoken: Boolean) {
             val until = System.nanoTime() + ms * 1_000_000L
@@ -652,6 +667,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
             }
             return true
         }
+        // AsafNuvio fix [sound-check] end
 
         // A TrueHD selection made while the probe ran was told there was no route. With
         // IEC 61937 out, Dolby MAT can carry it, so the player is asked to select again.
@@ -682,7 +698,7 @@ internal class PlatformIecAudioTrackFactory : IecAudioTrackFactory {
         }
 
         private fun opensNow(sampleRate: Int, mask: Int, bufferBytes: Int): Boolean {
-            probeOpenForTest?.let { return it(sampleRate) }
+            probeOpenForTest?.let { return it(sampleRate) }  // AsafNuvio fix [sound-check]
             val startedNs = System.nanoTime()
             val track = try {
                 createTrackStatic(sampleRate, mask, AudioFormat.ENCODING_IEC61937, bufferBytes)

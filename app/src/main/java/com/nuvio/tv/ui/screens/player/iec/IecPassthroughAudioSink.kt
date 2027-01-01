@@ -224,10 +224,12 @@ internal class IecPassthroughAudioSink(
     private var hbrAnsweredBeforeProbe: Boolean = false
     private val timestampClock = IecAudioTimestampClock(nanoTime)
 
+    // AsafNuvio fix [sound-check] start
     // Dolby or DTS whose way out is not decided yet, as the IEC check waits for the sound link after a mode switch.
     private var soundCheckSinceNanos: Long = NEVER
     private var soundCheckAskedNanos: Long = NEVER
     private var soundCheckStarted: Boolean = false
+    // AsafNuvio fix [sound-check] end
 
     init {
         attachReadyListener()
@@ -347,7 +349,7 @@ internal class IecPassthroughAudioSink(
         configuredOutputChannels = outputChannels
         dropReplays()
         releaseIec()
-        soundCheckSinceNanos = NEVER
+        soundCheckSinceNanos = NEVER  // AsafNuvio fix [sound-check]
         dtsCarrierOverride = null
         dtsCarrierKnown = false
         dtsCarrierLossless = false
@@ -396,7 +398,7 @@ internal class IecPassthroughAudioSink(
             return
         }
         mode = Mode.FORWARD
-        if (tunnelReady) waitForSoundCheck(inputFormat)
+        if (tunnelReady) waitForSoundCheck(inputFormat)  // AsafNuvio fix [sound-check]
         if (isHbrPassthrough(inputFormat)) {
             android.util.Log.i(
                 "IecPassthrough",
@@ -417,7 +419,7 @@ internal class IecPassthroughAudioSink(
         encodedAccessUnitCount: Int
     ): Boolean {
         maybeFinishPreroll()
-        if (soundCheckHolds()) return false
+        if (soundCheckHolds()) return false  // AsafNuvio fix [sound-check]
         if (mode == Mode.FORWARD) {
             return forwardBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
         }
@@ -439,6 +441,7 @@ internal class IecPassthroughAudioSink(
         return accepted
     }
 
+    // AsafNuvio fix [sound-check] start
     /**
      * Android's output, once open, keeps the check from running for the rest of the film, and has no filler: the
      * receiver loses the sound for a moment at each pause and seek. So the first sound waits for the check.
@@ -481,6 +484,7 @@ internal class IecPassthroughAudioSink(
         refreshPassthroughLive()
         return false
     }
+    // AsafNuvio fix [sound-check] end
 
     private fun notePts(presentationTimeUs: Long) {
         if (firstBufferPtsUs == C.TIME_UNSET && presentationTimeUs != C.TIME_UNSET) {
@@ -698,7 +702,7 @@ internal class IecPassthroughAudioSink(
     }
 
     override fun reset() {
-        soundCheckSinceNanos = NEVER
+        soundCheckSinceNanos = NEVER  // AsafNuvio fix [sound-check]
         try {
             playRequested = false
             switchHold = false
@@ -717,7 +721,7 @@ internal class IecPassthroughAudioSink(
     }
 
     override fun release() {
-        soundCheckSinceNanos = NEVER
+        soundCheckSinceNanos = NEVER  // AsafNuvio fix [sound-check]
         try {
             playRequested = false
             switchHold = false
@@ -873,8 +877,10 @@ internal class IecPassthroughAudioSink(
             mode == Mode.FORWARD &&
                 format != null &&
                 LiveDirectAudioPlayback.isDirectPassthroughFormat(format) &&
+                // AsafNuvio fix [sound-check] start
                 !hbrWaitingOnIec &&
                 soundCheckSinceNanos == NEVER
+                // AsafNuvio fix [sound-check] end
         )
         LiveDirectAudioPlayback.setPassthroughLive(live)
     }
@@ -2736,9 +2742,11 @@ internal class IecPassthroughAudioSink(
         internal const val MAX_REOPENS_PER_FORMAT = 5
         private const val NEVER = Long.MIN_VALUE
 
+        // AsafNuvio fix [sound-check] start
         /** The wait for the link after a mode switch ends by itself after five seconds; this is the last resort. */
         internal const val SOUND_CHECK_MAX_WAIT_NANOS = 6_000_000_000L
         internal const val SOUND_CHECK_POLL_NANOS = 50_000_000L
+        // AsafNuvio fix [sound-check] end
         private const val QUEUE_NOT_MEASURED = -1
         private const val CLOCK_NOT_READ = -1
         private const val QUEUE_CHECK_NANOS = 250_000_000L

@@ -1,0 +1,55 @@
+# Our fixes in code that belongs to Arc or Nuvio
+
+These are repairs, not features. We keep each one only until Arc or the official Nuvio fixes the same problem; then
+theirs goes in and ours comes out.
+
+**In the code:** every block is marked `AsafNuvio fix [name]` (with `start` and `end`, or at the end of a single line).
+Find them all: `git grep -n "AsafNuvio fix \["`. One fix: `git grep -n "AsafNuvio fix \[sound-check\]"`.
+
+**Exactly what changed, with Arc's original lines:** `git show <commit>` of the entry. To take a fix out, restore those
+lines; a marked line may replace one of Arc's (for example `PROBE_ATTEMPTS` was 3), so deleting it is not enough.
+
+**When merging Arc or Nuvio:**
+1. Look at what they changed in the files listed below, and search their commits for the words given there.
+2. They fixed the same problem: take theirs, remove every block with that name and its tests, and move the entry to
+   "Replaced" with their commit. Check the scenario in "How to check" first: theirs must cover it.
+3. They changed the same lines for another reason: keep ours on top of theirs, and run the tests listed.
+4. Not sure: keep ours and tell Asaf.
+
+## Active
+
+### [sound-check] Dolby and DTS fall off the protected sound output
+- **Since:** 2027-01-02, commit `5f83f62e3`. Seen on a Shield with a receiver (report 4D0X0W03).
+- **Problem:** Arc's own sound output (IEC 61937, with filler that keeps the receiver locked in a pause or a seek) opens
+  only after a check has passed. The check could run while a screen mode switch had the HDMI sound down, or while the
+  last film's output was still closing, or be left over from a film that started with the receiver off. The film then
+  played on Android's output to its end, and that output loses the sound for a moment at each seek.
+- **Our fix:** the check waits for the HDMI link after a mode switch (also the switch back on leaving a film); each film
+  gets a whole check of its own, with a quick second try; the first Dolby/DTS sound waits for the answer, 6 seconds at most.
+- **Files:** `core/player/AfrSettle.kt` (`soundLinkSettling`, `linkSettling`), `core/player/FrameRateUtils.kt`
+  (`lastModeChangeAtElapsed`), `ui/screens/player/iec/IecAudioTrack.kt` (the check),
+  `ui/screens/player/iec/IecPassthroughAudioSink.kt` (`waitForSoundCheck`, `soundCheckHolds`),
+  `ui/screens/player/PlayerRuntimeControllerInitialization.kt` (one hook).
+- **Tests:** `SoundCheckWaitTest`, `AfrSoundLinkTest`.
+- **Look for upstream:** IEC probe, `startIec61937Probe`, `iec61937Ready`, `tryDolbyIec`, "no sound after a frame rate
+  switch", "sound drops after a seek/pause".
+- **How to check:** receiver off, start a film, receiver on, leave and start it again at once; the report must say
+  `Passthrough, IEC 61937`, and a line `iec_sound_check_wait` shows when the sound waited.
+- **State:** not confirmed on a real receiver yet.
+
+### [sound-return] No sound when the receiver is turned on in the middle of a film
+- **Since:** 2027-01-02, commit `5f83f62e3`.
+- **Problem:** when HDMI went away and came back, a Dolby/DTS film already on Android's output was left as it was; the
+  player was rebuilt only if it had been decoding to PCM.
+- **Our fix:** such a film gets its sound opened again once, unless our own screen mode switch was the cause.
+- **Files:** `ui/screens/player/PassthroughOutputReturn.kt` (`reopenAfterReturn`),
+  `ui/screens/player/PlayerRuntimeControllerAudioDelayRoutes.kt` (its one caller). Uses `lastModeChangeAtElapsed` of
+  [sound-check].
+- **Tests:** `PassthroughOutputReturnTest.receiverTurnedOnInTheMiddleOfAFilm_opensTheSoundAgainOnce`.
+- **Look for upstream:** `shouldRebuild`, `schedulePassthroughReturnCheck`, `PASSTHROUGH_RETURN`, "receiver turned on".
+- **How to check:** start a film with the receiver off, turn it on after a minute.
+- **State:** not confirmed on a real receiver yet. Helps only where the box reports the receiver coming on.
+
+## Replaced by an upstream fix
+
+None yet.

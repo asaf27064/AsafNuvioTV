@@ -33,6 +33,7 @@ object AfrSettle {
         else -> hdmiPlugState != 0
     }
 
+    // AsafNuvio fix [sound-check] start
     /** The screen was asked for another mode a moment ago and the HDMI sound link may still be down. */
     fun soundLinkSettling(context: Context): Boolean {
         val askedAt = FrameRateUtils.lastModeChangeAtElapsed
@@ -45,6 +46,7 @@ object AfrSettle {
         sinceRequestMs >= capMs(0L) -> false
         else -> !settled(sinceRequestMs, hdmiPlugState(), 0L)
     }
+    // AsafNuvio fix [sound-check] end
 
     /** Suspends until the TV is taken to have settled after a request made at [requestedAtElapsed]. */
     suspend fun awaitSettled(context: Context, requestedAtElapsed: Long, userDelayMs: Long): Long {

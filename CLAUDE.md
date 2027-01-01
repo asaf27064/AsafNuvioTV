@@ -23,6 +23,9 @@ private here.
 
 - Everything under `app/src/main/java/com/nuvio/tv/asafnuvio/` and every line or block marked with an `AsafNuvio`
   comment. Hooks into Arc's code are small and tagged; keep new ones that way.
+- Exception: blocks marked `AsafNuvio fix [name]` are repairs to Arc's or Nuvio's own code, listed in
+  `ASAFNUVIO-FIXES.md`. On every merge, check whether upstream now fixes the same problem. If it does, take theirs and
+  remove ours as that file says; if in doubt, keep ours and say so in the summary. Mark and list each new one.
 - Branding: the app is "AsafNuvio TV"; a lone "Arc" in user text is "AsafNuvio". After taking upstream strings,
   redo the rename. Never touch `about_made_with_love` (it credits Arc's author).
 - Look and defaults: `AppTheme.ASAFNUVIO` (default in `ThemeAccess`), the ASAFNUVIO interface experience in
