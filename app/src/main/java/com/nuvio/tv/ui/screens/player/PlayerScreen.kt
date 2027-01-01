@@ -485,7 +485,7 @@ fun PlayerScreen(
             uiState.error == null &&
             (uiState.streamAutoPlayMode != StreamAutoPlayMode.MANUAL ||
                 uiState.streamAutoPlayPreferBingeGroupForNextEpisode) &&
-            !uiState.streamAutoPlayNextEpisodeEnabled &&
+            !uiState.streamAutoPlayNextEpisodeEnabled && !com.nuvio.tv.asafnuvio.SleepTimer.stopsAfter(uiState.currentVideoId) &&
             nextEpisodeForEndPrompt != null
     val returnToDetailsFromEndPrompt = {
         viewModel.stopAndReleaseAfterReturn()
@@ -660,9 +660,10 @@ fun PlayerScreen(
             }
             shouldDispatchNatural -> {
                 viewModel.stopAndRelease()
-                // AsafNuvio: a cancelled next episode leaves to the title's page, not to that episode's sources.
+                // AsafNuvio: a cancelled next episode, or a sleep timer set to this one, leaves to the title's page, not to the next one's sources.
                 val next = uiState.nextEpisode?.takeIf {
-                    !uiState.nextEpisodeStopped() && it.mixName == null && it.hasAired && !isEpisodeFlaggedUnavailable(it.videoId, it.available, it.released)
+                    !uiState.nextEpisodeStopped() && !com.nuvio.tv.asafnuvio.SleepTimer.stopsAfter(uiState.currentVideoId) &&
+                        it.mixName == null && it.hasAired && !isEpisodeFlaggedUnavailable(it.videoId, it.available, it.released)
                 }
                 val cb = currentOnPlaybackEnded
                 offerScoutAsk(true, cb != null && next != null)
