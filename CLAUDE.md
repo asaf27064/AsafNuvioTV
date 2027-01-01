@@ -60,6 +60,10 @@ private here.
   Arc's name from `ArcLetteringOutlines`, which our lettering picture does not cover.
 - Player: Dolby Vision and HDR films are released when the app leaves and rebuilt on return (a screensaver such as
   Aerial Views takes the box's one Dolby Vision decoder) (`isHdrVideo`, `releaseForBackground`).
+- Live TV page (`asafnuvio/livetv/`, in the menu, on by default, a switch in the design settings): while it is on, the
+  build's live tiles are off Home (`LiveTv.offHome`) and each channel stands on the page once (`LiveTv.withoutTwins`).
+  Only in this app: the build itself stays whole for the regular Nuvio (Asaf, 2027-01-02: no duplicates).
+- Sleep timer in the player (`SleepTimer`): minutes, or the end of the episode.
 - Skip intro/recap/credits for series through IntroDB (`INTRODB_API_URL` in the build).
 - Problem reports go to the AsafNuvio site (`PLAYBACK_REPORTS_BASE_URL` in the build).
 - Update notes show as a Markdown list (`AsafNuvioNotes` in `UpdateRepository`).

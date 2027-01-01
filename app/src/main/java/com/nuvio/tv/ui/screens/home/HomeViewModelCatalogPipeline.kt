@@ -64,7 +64,11 @@ private data class CatalogUpdateResult(
 internal fun HomeViewModel.observeCollectionsPipeline() {
     viewModelScope.launch {
         var emittedInitial = false
-        combine(collectionsDataStore.collections, builtInCatalogs.collections) { saved, builtIn -> saved + builtIn }
+        // AsafNuvio: while the live channels have a page in the menu, their tiles are not on Home as well.
+        combine(
+            collectionsDataStore.collections, builtInCatalogs.collections,
+            com.nuvio.tv.asafnuvio.livetv.LiveTv.chosen(appContext)
+        ) { saved, builtIn, livePage -> com.nuvio.tv.asafnuvio.livetv.LiveTv.offHome(saved + builtIn, livePage != false) }
             .distinctUntilChanged()
             .debounce {
                 if (!emittedInitial) {

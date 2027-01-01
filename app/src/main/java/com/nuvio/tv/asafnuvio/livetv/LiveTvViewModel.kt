@@ -44,6 +44,8 @@ class LiveTvViewModel @Inject constructor(
     /** Catalogs that answered with no channels: left off the page until it is opened again. */
     private val empty = mutableSetOf<String>()
     private var chosenByUser = false
+    /** The ids in each of AsafNuvio's own lists, so that no other tab shows the same channel again. */
+    private val ownIds = mutableMapOf<String, Set<String>>()
 
     /** Where the focus returns to: the channel played last, here or by moving between channels in the player. */
     fun last(): String? = LiveTv.last(context)
@@ -87,26 +89,7 @@ class LiveTvViewModel @Inject constructor(
     private fun load(tab: LiveTab) {
         loading?.cancel()
         loading = viewModelScope.launch {
-            val found = LinkedHashMap<String, LiveChannel>()
-            var skip = 0
-            while (found.size < MOST) {
-                val before = found.size
-                var page: CatalogRow? = null
-                catalogs.getCatalog(
-                    addonBaseUrl = tab.addon.baseUrl, addonId = tab.addon.id, addonName = tab.addon.displayName,
-                    catalogId = tab.catalog.id, catalogName = tab.catalog.name, type = tab.catalog.apiType, skip = skip,
-                    extraArgs = tab.genre?.let { mapOf("genre" to it) }.orEmpty(),
-                    supportsSkip = tab.catalog.extra.any { it.name.equals("skip", ignoreCase = true) }
-                ).collect { answer ->
-                    // A saved answer may come first and the fresh one after it.
-                    val row = (answer as? NetworkResult.Success)?.data ?: return@collect
-                    page = row
-                    row.items.forEach { found[it.id] = LiveTv.channel(it, tab.addon) }
-                }
-                val got = page ?: break
-                skip += got.items.size
-                if (!got.supportsSkip || !got.hasMore || found.size == before) break
-            }
+            val found = withoutTwins(tab, fetch(tab))
             if (found.isEmpty() && tab.genre == null && !chosenByUser && _state.value.channels.isNullOrEmpty()) {
                 // Nothing in the catalog the page opened on: on to the next one.
                 empty += tab.source
@@ -114,8 +97,39 @@ class LiveTvViewModel @Inject constructor(
                 openFirst()
                 return@launch
             }
-            _state.update { if (it.tab?.key != tab.key || (found.isEmpty() && !it.channels.isNullOrEmpty())) it else it.copy(channels = found.values.toList()) }
+            _state.update { if (it.tab?.key != tab.key || (found.isEmpty() && !it.channels.isNullOrEmpty())) it else it.copy(channels = found) }
         }
+    }
+
+    private suspend fun fetch(tab: LiveTab): List<LiveChannel> {
+        val found = LinkedHashMap<String, LiveChannel>()
+        var skip = 0
+        while (found.size < MOST) {
+            val before = found.size
+            var page: CatalogRow? = null
+            catalogs.getCatalog(
+                addonBaseUrl = tab.addon.baseUrl, addonId = tab.addon.id, addonName = tab.addon.displayName,
+                catalogId = tab.catalog.id, catalogName = tab.catalog.name, type = tab.catalog.apiType, skip = skip,
+                extraArgs = tab.genre?.let { mapOf("genre" to it) }.orEmpty(),
+                supportsSkip = tab.catalog.extra.any { it.name.equals("skip", ignoreCase = true) }
+            ).collect { answer ->
+                // A saved answer may come first and the fresh one after it.
+                val row = (answer as? NetworkResult.Success)?.data ?: return@collect
+                page = row
+                row.items.forEach { found[it.id] = LiveTv.channel(it, tab.addon) }
+            }
+            val got = page ?: break
+            skip += got.items.size
+            if (!got.supportsSkip || !got.hasMore || found.size == before) break
+        }
+        if (tab.genre == null && found.isNotEmpty() && LiveTv.isOwn(tab)) ownIds[tab.source] = found.keys.toSet()
+        return found.values.toList()
+    }
+
+    private suspend fun withoutTwins(tab: LiveTab, channels: List<LiveChannel>): List<LiveChannel> {
+        if (LiveTv.isOwn(tab) || channels.isEmpty()) return channels
+        all.filter { LiveTv.isOwn(it) && it.source !in ownIds }.forEach { fetch(it) }
+        return LiveTv.withoutTwins(channels, ownIds.values.flatten().toSet())
     }
 
     fun play(channel: LiveChannel, onRoute: (String) -> Unit) {

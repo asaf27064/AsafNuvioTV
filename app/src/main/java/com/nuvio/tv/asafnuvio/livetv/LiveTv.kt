@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.nuvio.tv.core.network.NetworkResult
 import com.nuvio.tv.domain.model.Addon
+import com.nuvio.tv.domain.model.AddonCatalogCollectionSource
 import com.nuvio.tv.domain.model.CatalogDescriptor
+import com.nuvio.tv.domain.model.Collection
 import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.enabledAddons
 import com.nuvio.tv.domain.repository.AddonRepository
@@ -91,7 +93,34 @@ object LiveTv {
     const val ROUTE = "asafnuvio_live"
     private val TYPES = setOf("tv", "channel")
     private const val PREFS = "asafnuvio"
-    private const val OWN_ADDON = "me.asafnuvio.live"
+    private val OWN_ADDONS = setOf("me.asafnuvio.live", "me.asafnuvio.live.en")
+    private const val KIDS_ADDON = "me.asafnuvio.kids-il"
+    private const val OWN_ID = "asafnuvio-live:"
+
+    /** Channels of the build's "Israeli channels" add-on that stand in AsafNuvio's own lists too, by their id there. Each pair was
+     * compared by its picture (2027-01-02); i24 in English is not one: ours did not open. */
+    private val TWINS = mapOf(
+        "il_kanTV_04" to "kan-11",
+        "il_makoTV_01" to "keshet-12",
+        "il_reshetTV_01" to "channel-13-israel",
+        "il_14TV_01" to "now-14",
+        "il_kanTV_05" to "kan-educational",
+        "il_kan_TV_06" to "knesset-channel",
+        "il_24_01" to "channel-24-israel",
+        "il_24newsHeb_01" to "i24news-hebrew",
+        "il_9TV_01" to "channel-9-israel",
+        "il_10_live_01" to "economy-channel",
+        "il_16TV_01" to "channel-16",
+        "il_makoTV_erets" to "eretz-nehederet",
+        "il_makoTV_savri" to "savri-maranan",
+        "il_makoTV_comedy" to "freetv-comedy",
+        "il_makoTV_drama" to "freetv-drama",
+        "il_makoTV_music" to "freetv-music",
+        "il_makoTV_food" to "freetv-food",
+        "il_13comedy_01" to "comedy-channel",
+        "il_13nofesh_01" to "vacation-channel",
+        "il_13reality_01" to "reality-channel"
+    )
     private const val KEY_SHOWN = "live_page"
     private const val KEY_LAST = "live_last"
 
@@ -112,7 +141,7 @@ object LiveTv {
 
     /** The live catalogs of the profile's add-ons, in their order; AsafNuvio's own channels stand first. */
     internal fun tabs(addons: List<Addon>): List<LiveTab> = addons.enabledAddons()
-        .sortedBy { if (it.id == OWN_ADDON) 0 else 1 }
+        .sortedBy { if (it.id in OWN_ADDONS) 0 else 1 }
         .flatMap { addon -> addon.catalogs.filter(::isLive).map { LiveTab(addon, it, null) } }
         .distinctBy { it.key }
 
@@ -120,6 +149,35 @@ object LiveTv {
         id = item.id, type = item.apiType, name = item.name, card = item.poster ?: item.logo, backdrop = item.background,
         logo = item.logo, group = item.genres.firstOrNull(), description = item.description, addon = addon
     )
+
+    // ---- each channel in one place (Asaf, 2027-01-02)
+
+    internal fun isOwn(tab: LiveTab): Boolean = tab.addon.id in OWN_ADDONS
+
+    /** Another add-on's list without the channels AsafNuvio's own lists hold at the moment ([own]: their ids). */
+    internal fun withoutTwins(channels: List<LiveChannel>, own: Set<String>): List<LiveChannel> =
+        channels.filter { it.id !in own && TWINS[it.id]?.let { twin -> OWN_ID + twin in own } != true }
+
+    /**
+     * Home's collections while the page is on: without the build's tiles that only open live channels, and without a
+     * row that held nothing else. Collections with other add-ons' channels are the viewer's own and stay.
+     */
+    fun offHome(collections: List<Collection>, pageOn: Boolean): List<Collection> {
+        if (!pageOn) return collections
+        return collections.mapNotNull { collection ->
+            val folders = collection.folders.filterNot { folder ->
+                folder.sources.isNotEmpty() && folder.sources.all { source ->
+                    source is AddonCatalogCollectionSource && source.type.lowercase() in TYPES &&
+                        (source.addonId in OWN_ADDONS || source.addonId == KIDS_ADDON)
+                }
+            }
+            when {
+                folders.size == collection.folders.size -> collection
+                folders.isEmpty() -> null
+                else -> collection.copy(folders = folders)
+            }
+        }
+    }
 
     // ---- in the menu
 
