@@ -67,6 +67,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Search
@@ -1615,12 +1616,15 @@ open class MainActivity : ComponentActivity() {
                     val scoutInMenu by scoutInMenuFlow.collectAsState(initial = com.nuvio.tv.domain.model.ScoutFeature.available)
                     val typePagesFlow = remember { com.nuvio.tv.asafnuvio.TypePages.inMenu(this@MainActivity) }
                     val typePages by typePagesFlow.collectAsState(initial = false)
-                    val rootRoutes = remember(discoverLocation, calendarInMenu, scoutInMenu, typePages) {
+                    val liveInMenuFlow = remember { com.nuvio.tv.asafnuvio.livetv.LiveTv.inMenu(this@MainActivity) }
+                    val liveInMenu by liveInMenuFlow.collectAsState(initial = false)
+                    val rootRoutes = remember(discoverLocation, calendarInMenu, scoutInMenu, typePages, liveInMenu) {
                         appRootRoutes(
                             discoverInSidebar = discoverLocation == DiscoverLocation.IN_SIDEBAR,
                             calendarInMenu = calendarInMenu,
                             scoutInMenu = scoutInMenu,
-                            typePages = typePages
+                            typePages = typePages,
+                            live = liveInMenu
                         )
                     }
 
@@ -1653,6 +1657,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavScout = stringResource(R.string.asafnuvio_for_you)
                     val strNavMovies = stringResource(R.string.type_movies)
                     val strNavSeries = stringResource(R.string.type_series_plural)
+                    val strNavLive = stringResource(R.string.asafnuvio_live)
                     val drawerItems = remember(
                         strNavHome,
                         strNavDiscover,
@@ -1665,7 +1670,9 @@ open class MainActivity : ComponentActivity() {
                         scoutInMenu,
                         typePages,
                         strNavMovies,
-                        strNavSeries
+                        strNavSeries,
+                        liveInMenu,
+                        strNavLive
                     ) {
                         buildList {
                             add(
@@ -1682,6 +1689,9 @@ open class MainActivity : ComponentActivity() {
                             // "For you" right after Movies and Series (Asaf, 2026-12-26).
                             if (scoutInMenu) {
                                 add(DrawerItem(route = Screen.Scout.route, label = strNavScout, iconRes = R.raw.sidebar_scout))
+                            }
+                            if (liveInMenu) {
+                                add(DrawerItem(route = com.nuvio.tv.asafnuvio.livetv.LiveTv.ROUTE, label = strNavLive, icon = Icons.Default.LiveTv))
                             }
                             if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(
@@ -3515,7 +3525,8 @@ internal fun appRootRoutes(
     discoverInSidebar: Boolean,
     calendarInMenu: Boolean,
     scoutInMenu: Boolean,
-    typePages: Boolean = false
+    typePages: Boolean = false,
+    live: Boolean = false
 ): Set<String> = buildSet {
     add(Screen.Home.route)
     if (typePages) {
@@ -3524,6 +3535,7 @@ internal fun appRootRoutes(
     }
     add(Screen.Search.route)
     if (scoutInMenu) add(Screen.Scout.route)
+    if (live) add(com.nuvio.tv.asafnuvio.livetv.LiveTv.ROUTE)
     add(Screen.Library.route)
     if (calendarInMenu) add(Screen.Calendar.route)
     add(Screen.Settings.route)

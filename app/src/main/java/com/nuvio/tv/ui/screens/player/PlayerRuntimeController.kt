@@ -529,6 +529,13 @@ class PlayerRuntimeController(
         observeDisplayRefresh()
         observeOtherTitlesLeft()
         notePlayerPanels()
+        // AsafNuvio: the sleep timer ran out.
+        scope.launch {
+            com.nuvio.tv.asafnuvio.SleepTimer.ranOut.collect {
+                if (_uiState.value.postPlayMode is PostPlayMode.AutoPlay) onEvent(PlayerEvent.OnDismissNextEpisodeCard)
+                pauseForStillWatchingPrompt()
+            }
+        }
         scope.launch {
             _uiState
                 .map { it.isPlaying }

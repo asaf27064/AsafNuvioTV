@@ -1301,6 +1301,7 @@ private fun PlaybackNavHost(
                         }
                     }
                 },
+                onTuneLive = { route -> navController.navigate(route) { popUpTo(Screen.Player.route) { inclusive = true } } },
                 onPlayRecommendation = { recommendation, manualSelection ->
                     navigateFromPostPlay(
                         recommendation = recommendation,
@@ -1515,6 +1516,11 @@ private fun PlaybackNavHost(
                     }
                 )
             }
+        }
+
+        // AsafNuvio: the live channels.
+        rootComposable(com.nuvio.tv.asafnuvio.livetv.LiveTv.ROUTE, homeReturn) {
+            com.nuvio.tv.asafnuvio.livetv.LiveTvScreen(onPlay = { route -> navController.navigate(route) })
         }
 
         rootComposable(Screen.Library.route, homeReturn) {

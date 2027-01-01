@@ -64,7 +64,8 @@ internal class PlayerCustomFocusState {
 }
 
 @Composable
-internal fun playerControlLabel(action: PlayerControlAction, playing: Boolean = false): String = stringResource(when (action) {
+internal fun playerControlLabel(action: PlayerControlAction, playing: Boolean = false): String = if (action == PlayerControlAction.SLEEP_TIMER) com.nuvio.tv.asafnuvio.sleepTimerLabel() else stringResource(when (action) {
+    PlayerControlAction.SLEEP_TIMER -> R.string.asafnuvio_sleep
     PlayerControlAction.PLAY_PAUSE -> if (playing) R.string.player_pill_pause else R.string.player_pill_play
     PlayerControlAction.RESTART -> R.string.player_pill_restart
     PlayerControlAction.EPISODES -> R.string.player_pill_episodes
@@ -97,6 +98,7 @@ internal fun playerControlIcon(action: PlayerControlAction, playing: Boolean): I
     PlayerControlAction.SOURCES -> Icons.Default.Cloud
     PlayerControlAction.MORE -> Icons.Default.MoreHoriz
     PlayerControlAction.SPEED -> Icons.Default.Speed
+    PlayerControlAction.SLEEP_TIMER -> Icons.Default.Bedtime
     PlayerControlAction.ASPECT -> Icons.Default.AspectRatio
     PlayerControlAction.EXTERNAL -> Icons.AutoMirrored.Filled.OpenInNew
     PlayerControlAction.WATCH_ELSEWHERE -> Icons.Default.Devices
@@ -129,6 +131,7 @@ private fun actionCallback(action: PlayerControlAction, actions: V2PlayerActions
     PlayerControlAction.SOURCES -> actions.sources
     PlayerControlAction.MORE -> actions.more
     PlayerControlAction.SPEED -> actions.speed
+    PlayerControlAction.SLEEP_TIMER -> actions.sleep
     PlayerControlAction.ASPECT -> actions.aspect
     PlayerControlAction.EXTERNAL -> actions.external
     PlayerControlAction.WATCH_ELSEWHERE -> actions.watchElsewhere

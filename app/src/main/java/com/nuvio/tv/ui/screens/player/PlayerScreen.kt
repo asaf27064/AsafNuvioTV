@@ -101,6 +101,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.QueryStats
@@ -299,7 +300,8 @@ fun PlayerScreen(
     onPlaybackEnded: ((nextVideoId: String?, nextSeason: Int?, nextEpisode: Int?, exitReason: PlayerExitReason?) -> Unit)? = null,
     onPlayRecommendation: (PostPlayRecommendation, manualSelection: Boolean) -> Unit = { _, _ -> },
     onOpenRecommendationDetails: (PostPlayRecommendation) -> Unit = {},
-    onOpenVideoSettings: (() -> Unit)? = null
+    onOpenVideoSettings: (() -> Unit)? = null,
+    onTuneLive: (route: String) -> Unit = {}
 ) {
     com.nuvio.tv.ui.v2.components.ObsidianGlass.MarkPlayer()
     val syncTestClip = remember { com.nuvio.tv.core.synctest.SyncTest.clipAt(viewModel.controller.initialStreamUrl) }
@@ -456,6 +458,17 @@ fun PlayerScreen(
         viewModel.returnToPlayerFromPostPlay()
     }
 
+    // AsafNuvio: another live channel was chosen with Up, Down or the channel keys.
+    val currentOnTuneLive by rememberUpdatedState(onTuneLive)
+    LaunchedEffect(Unit) {
+        com.nuvio.tv.asafnuvio.livetv.LiveZap.tune.collect { route ->
+            if (!exitDispatched) {
+                exitDispatched = true
+                viewModel.stopAndRelease()
+                currentOnTuneLive(route)
+            }
+        }
+    }
     val currentOnPlaybackEnded by rememberUpdatedState(onPlaybackEnded)
     val currentOnBackPress by rememberUpdatedState(onBackPress)
     val currentOnPlayRecommendation by rememberUpdatedState(onPlayRecommendation)
@@ -1563,6 +1576,24 @@ fun PlayerScreen(
                         }
                         return@onKeyEvent true
                     }
+                    if (!uiState.showControls && com.nuvio.tv.asafnuvio.livetv.LiveZap.plays(uiState.currentVideoId)) {
+                        when (val code = keyEvent.nativeKeyEvent.keyCode) {
+                            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP,
+                            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                                val up = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_CHANNEL_UP
+                                if (firstPress) com.nuvio.tv.asafnuvio.livetv.LiveZap.step(context, uiState.currentVideoId, up)
+                                return@onKeyEvent true
+                            }
+                            // Up and Down are taken here, so OK is what brings the controls.
+                            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                                if (firstPress) {
+                                    swallowKeyUp = code
+                                    viewModel.onEvent(PlayerEvent.OnToggleControls)
+                                }
+                                return@onKeyEvent true
+                            }
+                        }
+                    }
                     when (keyEvent.nativeKeyEvent.keyCode) {
                         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                             if (!uiState.showControls) {
@@ -1956,6 +1987,16 @@ fun PlayerScreen(
                     .zIndex(1f)
             )
         }
+
+        if (uiState.soundOnly && uiState.error == null) {
+            com.nuvio.tv.asafnuvio.SoundOnlyPicture(
+                backdropUrl = uiState.backdrop,
+                title = uiState.contentName ?: uiState.title,
+                modifier = Modifier.fillMaxSize().zIndex(1f)
+            )
+        }
+
+        com.nuvio.tv.asafnuvio.livetv.LiveZapBanner(Modifier.align(Alignment.BottomStart).zIndex(5f))
 
         // Keep recommendation trailers and the small video window outside the UI dim layer.
         // Controls remain above that window, preserving the existing overlay ordering.
@@ -2992,7 +3033,13 @@ fun PlayerScreen(
                 )
             }
 
-            if (uiState.showSpeedDialog) {
+            if (uiState.showSpeedDialog && uiState.speedDialogIsSleepTimer) {
+                com.nuvio.tv.asafnuvio.SleepTimerDialog(
+                    episodeId = uiState.currentVideoId.takeIf { uiState.currentSeason != null && uiState.currentEpisode != null },
+                    onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay) },
+                    modifier = Modifier.playerControlsBrightness(if (dimHdr) HDR_OVERLAY_COLOR_SCALE else 1f)
+                )
+            } else if (uiState.showSpeedDialog) {
                 SpeedSelectionDialog(
                     currentSpeed = uiState.playbackSpeed,
                     onSpeedSelected = { viewModel.onEvent(PlayerEvent.OnSetPlaybackSpeed(it)) },
@@ -3897,12 +3944,13 @@ private fun PlayerControlsOverlay(
         )
     }
     // AsafNuvio designs: the Cinema or Aura player, drawn with the same actions, focus targets and seek bar.
+    val onShowSleepTimer = { viewModel.onEvent(PlayerEvent.OnShowSleepTimer) }
     val playerDesign = com.nuvio.tv.asafnuvio.design.LocalPlayerDesign.current
     if (playerDesign != com.nuvio.tv.asafnuvio.design.AppDesign.STANDARD) {
         val designActions = V2PlayerActions(
             playPause = onPlayPause, playNext = onPlayNextEpisode, seekToStart = { onSeekTo(0L) },
             episodes = onShowEpisodesPanel, chapters = onShowChaptersPanel, sources = onShowSourcesPanel,
-            audio = onShowAudioDialog, subtitles = onShowSubtitleDialog, speed = onShowSpeedDialog,
+            audio = onShowAudioDialog, subtitles = onShowSubtitleDialog, speed = onShowSpeedDialog, sleep = onShowSleepTimer,
             aspect = onToggleAspectRatio, engine = requestEngineSwitch, report = onReportPlaybackIssue,
             more = onToggleMoreActions, external = onOpenInExternalPlayer, info = onShowStreamInfo,
             stats = onTogglePlaybackStats, interaction = onResetHideTimer, hide = onHideControls,
@@ -3928,7 +3976,7 @@ private fun PlayerControlsOverlay(
                     if (!customIsV2 && !uiState.isPlaying && !uiState.isExoBufferingWithPlayIntent) onPlayPause()
                 }, episodes = onShowEpisodesPanel, chapters = onShowChaptersPanel, sources = onShowSourcesPanel,
                 audio = onShowAudioDialog, subtitles = onShowSubtitleDialog, subtitlesHold = holdSubtitles,
-                speed = onShowSpeedDialog,
+                speed = onShowSpeedDialog, sleep = onShowSleepTimer,
                 aspect = onToggleAspectRatio, engine = requestEngineSwitch, report = onReportPlaybackIssue,
                 more = onToggleMoreActions, external = onOpenInExternalPlayer, info = onShowStreamInfo,
                 stats = onTogglePlaybackStats, interaction = onResetHideTimer, hide = onHideControls,
@@ -3945,7 +3993,7 @@ private fun PlayerControlsOverlay(
                 playPause = onPlayPause, playNext = onPlayNextEpisode, seekToStart = { onSeekTo(0L) },
                 episodes = onShowEpisodesPanel, chapters = onShowChaptersPanel, sources = onShowSourcesPanel,
                 audio = onShowAudioDialog, subtitles = onShowSubtitleDialog, subtitlesHold = holdSubtitles,
-                speed = onShowSpeedDialog,
+                speed = onShowSpeedDialog, sleep = onShowSleepTimer,
                 aspect = onToggleAspectRatio, engine = requestEngineSwitch, report = onReportPlaybackIssue,
                 more = onToggleMoreActions, external = onOpenInExternalPlayer, info = onShowStreamInfo,
                 stats = onTogglePlaybackStats, interaction = onResetHideTimer, hide = onHideControls,
@@ -4210,6 +4258,14 @@ private fun PlayerControlsOverlay(
                             icon = Icons.Default.Speed,
                             contentDescription = stringResource(R.string.cd_playback_speed),
                             onClick = onShowSpeedDialog,
+                            downFocusRequester = progressBarFocusRequester,
+                            onUpKey = onHideControls,
+                            onFocused = onResetHideTimer
+                        )
+                        ControlButton(
+                            icon = Icons.Default.Bedtime,
+                            contentDescription = com.nuvio.tv.asafnuvio.sleepTimerLabel(uiState.currentVideoId),
+                            onClick = onShowSleepTimer,
                             downFocusRequester = progressBarFocusRequester,
                             onUpKey = onHideControls,
                             onFocused = onResetHideTimer

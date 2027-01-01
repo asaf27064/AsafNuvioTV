@@ -171,4 +171,17 @@
     <string name="asafnuvio_no_hdr_off">כבוי</string>
     <string name="asafnuvio_no_hdr_title">לכותר הזה</string>
     <string name="asafnuvio_no_hdr_always">תמיד</string>
+    <string name="asafnuvio_sleep">טיימר שינה</string>
+    <string name="asafnuvio_sleep_off">כבוי</string>
+    <string name="asafnuvio_sleep_episode">בסוף הפרק</string>
+    <string name="asafnuvio_sleep_minutes">%1$d דקות</string>
+    <string name="asafnuvio_sleep_left">%1$s · נותרו %2$d דק׳</string>
+    <string name="asafnuvio_sleep_on">%1$s · %2$s</string>
+    <string name="asafnuvio_live">שידור חי</string>
+    <string name="asafnuvio_live_all">הכול</string>
+    <string name="asafnuvio_live_opening">פותח…</string>
+    <string name="asafnuvio_live_failed">לא זמין כרגע</string>
+    <string name="asafnuvio_live_none">אין כאן ערוצים כרגע</string>
+    <string name="asafnuvio_live_page">דף שידור חי</string>
+    <string name="asafnuvio_live_page_sub">דף בתפריט עם כל הערוצים ומה משודר בהם עכשיו</string>
 </resources>

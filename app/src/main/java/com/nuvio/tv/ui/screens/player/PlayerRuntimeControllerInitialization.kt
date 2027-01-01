@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.asafnuvio.isSoundOnly
 import com.nuvio.tv.core.build.IssueReports
 import com.nuvio.tv.core.util.TtffTrace
 import com.nuvio.tv.core.logging.diagnosticStreamUrl
@@ -2363,6 +2364,10 @@ internal fun PlayerRuntimeController.initializePlayer(
                             // selected renderers support it (not the AM9 native FEL renderer, safe-audio mode
                             // turns it off). The synthetic-first-frame start below is only for real tunneling.
                             val tunneledNow = isTunneledPlayback && this@apply.isTunnelingEnabled
+                            // AsafNuvio: radio has no first picture to wait for, so being ready stands in for it.
+                            val soundOnly = isSoundOnly(currentTracks)
+                            if (_uiState.value.soundOnly != soundOnly) _uiState.update { it.copy(soundOnly = soundOnly) }
+                            if (soundOnly && !hasRenderedFirstFrame) onRenderedFirstFrame()
                             val readyTransition = PlayerStartupPlaybackPolicy.onStateReady(
                                 PlayerStartupPlaybackPolicy.ReadyState(
                                     shouldEnforceAutoplayOnFirstReady = shouldEnforceAutoplayOnFirstReady,

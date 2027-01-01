@@ -172,4 +172,17 @@
     <string name="asafnuvio_no_hdr_off">Off</string>
     <string name="asafnuvio_no_hdr_title">This title</string>
     <string name="asafnuvio_no_hdr_always">Always</string>
+    <string name="asafnuvio_sleep">Sleep timer</string>
+    <string name="asafnuvio_sleep_off">Off</string>
+    <string name="asafnuvio_sleep_episode">End of the episode</string>
+    <string name="asafnuvio_sleep_minutes">%1$d minutes</string>
+    <string name="asafnuvio_sleep_left">%1$s · %2$d min left</string>
+    <string name="asafnuvio_sleep_on">%1$s · %2$s</string>
+    <string name="asafnuvio_live">Live TV</string>
+    <string name="asafnuvio_live_all">All</string>
+    <string name="asafnuvio_live_opening">Opening…</string>
+    <string name="asafnuvio_live_failed">Not available right now</string>
+    <string name="asafnuvio_live_none">No channels here right now</string>
+    <string name="asafnuvio_live_page">Live TV page</string>
+    <string name="asafnuvio_live_page_sub">A page in the menu with every channel and what is on now</string>
 </resources>

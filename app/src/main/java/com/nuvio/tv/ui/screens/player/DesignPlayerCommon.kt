@@ -209,6 +209,7 @@ internal fun designPlayerItems(
     }
     // The same buttons, under the same rules, as the app's own player (PlayerControlAvailability).
     val more = if (!uiState.showMoreDialog) emptyList() else buildList {
+        add(DesignPlayerItem(V2PlayerControl.SLEEP, com.nuvio.tv.asafnuvio.sleepTimerLabel(uiState.currentVideoId), actions.sleep, panel = true))
         if (hasTimeline) add(DesignPlayerItem(V2PlayerControl.RESTART, stringResource(R.string.player_pill_restart), actions.seekToStart,
             icon = Icons.Default.RestartAlt))
         val exoTunnelFitFill = uiState.tunnelingEnabled && uiState.internalPlayerEngine != com.nuvio.tv.data.local.InternalPlayerEngine.MVP_PLAYER

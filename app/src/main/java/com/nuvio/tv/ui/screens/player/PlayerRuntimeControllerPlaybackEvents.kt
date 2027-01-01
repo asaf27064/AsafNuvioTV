@@ -436,7 +436,7 @@ internal fun PlayerRuntimeController.resetPostPlayStateAfterPlaybackEnded() {
     // still auto-play the next episode when playback ends naturally.
     val state = _uiState.value
     // AsafNuvio: cancelled by the viewer, or its source list was opened: the end of the episode starts nothing.
-    if (state.nextEpisodeStopped()) return
+    if (state.nextEpisodeStopped() || com.nuvio.tv.asafnuvio.SleepTimer.stopsAfter(currentVideoId)) return
     val autoPlayEligible = streamAutoPlayNextEpisodeEnabledSetting &&
         state.nextEpisode?.hasAired == true &&
         nextEpisodeVideo != null
@@ -2917,6 +2917,7 @@ fun PlayerRuntimeController.onEvent(
             _uiState.update {
                 it.copy(
                     showSpeedDialog = true,
+                    speedDialogIsSleepTimer = false,
                     showAudioOverlay = false,
                     showSubtitleOverlay = false,
                     showSubtitleStylePanel = false,
@@ -2926,6 +2927,19 @@ fun PlayerRuntimeController.onEvent(
                     showControls = true
                 )
             }
+        }
+        PlayerEvent.OnShowSleepTimer -> _uiState.update {
+            it.copy(
+                showSpeedDialog = true,
+                speedDialogIsSleepTimer = true,
+                showAudioOverlay = false,
+                showSubtitleOverlay = false,
+                showSubtitleStylePanel = false,
+                showMoreDialog = false,
+                showSubtitleTimingDialog = false,
+                showSubtitleDelayOverlay = false,
+                showControls = true
+            )
         }
         PlayerEvent.OnShowMoreDialog -> {
             _uiState.update {

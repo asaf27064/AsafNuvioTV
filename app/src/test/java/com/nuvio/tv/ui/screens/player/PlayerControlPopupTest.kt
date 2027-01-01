@@ -8,7 +8,7 @@ class PlayerControlPopupTest {
     private val all = PlayerControlAction.entries.toSet()
     private val more = PlayerControlAction.MORE
     private val speed = PlayerControlAction.SPEED
-    private val extras = listOf(speed, PlayerControlAction.ASPECT, PlayerControlAction.EXTERNAL, PlayerControlAction.WATCH_ELSEWHERE, PlayerControlAction.ENGINE, PlayerControlAction.REPORT)
+    private val extras = listOf(speed, PlayerControlAction.SLEEP_TIMER,PlayerControlAction.ASPECT, PlayerControlAction.EXTERNAL, PlayerControlAction.WATCH_ELSEWHERE, PlayerControlAction.ENGINE, PlayerControlAction.REPORT)
     private fun primary(l: PlayerControlLayout, preview: Boolean = false, width: Int = 320) = playerControlPrimaryDeckPlan(l, all,
         all.associateWith { PlayerControlDeckSize(70, 40) }, width, 8, preview, 20)
 
@@ -115,7 +115,7 @@ class PlayerControlPopupTest {
         assertEquals(speed,playerControlPopupFocusFallback(PlayerControlLayout.original(true),all,PlayerControlAction.PLAY_PAUSE))
     }
     @Test fun `unsupported returning popup action recovers inside remaining menu`() {
-        assertEquals(PlayerControlAction.ASPECT,playerControlPopupFocusFallback(PlayerControlLayout.original(true),all-speed,speed))
+        assertEquals(PlayerControlAction.SLEEP_TIMER,playerControlPopupFocusFallback(PlayerControlLayout.original(true),all-speed,speed))
     }
     @Test fun `empty popup hands recovery to Close instead of a primary button behind it`() {
         assertNull(playerControlPopupFocusFallback(PlayerControlLayout.original(true),all-extras.toSet(),speed))

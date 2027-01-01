@@ -171,6 +171,10 @@ data class PlayerUiState(
     val subtitleAutoSyncLoading: Boolean = false,
     val subtitleAutoSyncLoadedTrackKey: String? = null,
     val showSpeedDialog: Boolean = false,
+    /** AsafNuvio: the sleep timer's list, opened in the speed list's place. */
+    val speedDialogIsSleepTimer: Boolean = false,
+    /** AsafNuvio: radio, a stream with sound and no picture. */
+    val soundOnly: Boolean = false,
     val showDiscTitlesDialog: Boolean = false,
     /** A Blu-ray's titles, when the stream is one clip of a disc with more than one. */
     val discTitles: List<DiscTitle> = emptyList(),
@@ -476,6 +480,7 @@ sealed class PlayerEvent {
     data class OnAdjustSubtitleDelay(val deltaMs: Int, val showOverlay: Boolean = true) : PlayerEvent()
     data class OnResetSubtitleDelay(val showOverlay: Boolean = true) : PlayerEvent()
     data object OnShowSpeedDialog : PlayerEvent()
+    data object OnShowSleepTimer : PlayerEvent()
     data object OnShowDiscTitles : PlayerEvent()
     data class OnSelectDiscTitle(val name: String) : PlayerEvent()
     data object OnShowMoreDialog : PlayerEvent()

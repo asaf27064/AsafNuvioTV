@@ -662,6 +662,8 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
     if (!_uiState.value.error.isNullOrBlank()) return
     // The end of a disc extra is not the episode's.
     if (isPlayingDiscExtra()) return
+    // AsafNuvio: the sleep timer stops after this episode.
+    if (com.nuvio.tv.asafnuvio.SleepTimer.stopsAfter(currentVideoId)) return
     if (episodeShufflePlayback.inMix(profileId, contentId, currentVideoId)) {
         evaluateMixNextCard(positionMs, effectiveDurationEarly)
         return

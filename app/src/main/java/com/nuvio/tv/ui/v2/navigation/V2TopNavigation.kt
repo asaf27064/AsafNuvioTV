@@ -182,7 +182,7 @@ fun V2TopNavigation(
                                 onNavigate(item.route)
                                 // The Movies and Series pages wait for their rows, however long those take.
                                 if (item.route == currentRoute) returnToContent = true
-                                else if (!com.nuvio.tv.asafnuvio.TypePages.isPage(item.route)) openingRoute = item.route
+                                else if (!com.nuvio.tv.asafnuvio.TypePages.isPage(item.route) && item.route != com.nuvio.tv.asafnuvio.livetv.LiveTv.ROUTE) openingRoute = item.route
                             }, modifier = Modifier.focusRequester(routeFocus.getValue(item.route))
                                 .focusProperties { down = contentFocus }
                                 .onFocusChanged { itemFocused = it.isFocused; if (it.isFocused) lastRoute = item.route }

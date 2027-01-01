@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Bookmarks
@@ -234,6 +235,7 @@ internal fun cinemaIcon(id: V2PlayerControl): ImageVector = when (id) {
     V2PlayerControl.DISC_TITLES -> Icons.Default.Album
     V2PlayerControl.SPEED -> Icons.Default.Speed
     V2PlayerControl.ASPECT -> Icons.Default.AspectRatio
+    V2PlayerControl.SLEEP -> Icons.Default.Bedtime
     V2PlayerControl.EXTERNAL -> Icons.AutoMirrored.Filled.OpenInNew
     V2PlayerControl.ENGINE -> Icons.Default.SwapHoriz
     V2PlayerControl.REPORT -> Icons.Default.BugReport

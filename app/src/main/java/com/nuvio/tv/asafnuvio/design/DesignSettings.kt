@@ -22,6 +22,13 @@ internal fun DesignChoiceRows() {
         checked = typePages != false,
         onToggle = { com.nuvio.tv.asafnuvio.TypePages.set(context, typePages == false) }
     )
+    val live by com.nuvio.tv.asafnuvio.livetv.LiveTv.chosen(context).collectAsState()
+    com.nuvio.tv.ui.screens.settings.SettingsToggleRow(
+        title = stringResource(R.string.asafnuvio_live_page),
+        subtitle = stringResource(R.string.asafnuvio_live_page_sub),
+        checked = live != false,
+        onToggle = { com.nuvio.tv.asafnuvio.livetv.LiveTv.set(context, live == false) }
+    )
     val available by Designs.available.collectAsState()
     if (!available) return
     val app by Designs.chosenAppDesign.collectAsState()

@@ -45,7 +45,7 @@ import com.nuvio.tv.ui.screens.player.*
 import com.nuvio.tv.ui.v2.appearance.LocalV2Appearance
 import com.nuvio.tv.ui.v2.components.*
 
-enum class V2PlayerControl { INFO, STATS, AUDIO, SUBTITLES, SOURCES, DISC_TITLES, EPISODES, CHAPTERS, RESTART, MORE, SPEED, ASPECT, EXTERNAL, ENGINE, REPORT }
+enum class V2PlayerControl { INFO, STATS, AUDIO, SUBTITLES, SOURCES, DISC_TITLES, EPISODES, CHAPTERS, RESTART, MORE, SPEED, ASPECT, EXTERNAL, ENGINE, REPORT, SLEEP }
 
 /** Owned by PlayerScreen, so requesters survive a utility panel replacing the control deck. */
 @Stable
@@ -70,7 +70,9 @@ data class V2PlayerActions(
     // AsafNuvio designs: the Cinema and Aura players have their own 10-second steps.
     val seekBack: () -> Unit = {},
     val seekForward: () -> Unit = {},
-    val subtitlesHold: (() -> Unit)? = null
+    val subtitlesHold: (() -> Unit)? = null,
+    /** AsafNuvio: the sleep timer. */
+    val sleep: () -> Unit = {}
 )
 
 private data class Utility(val id: V2PlayerControl, val icon: ImageVector, val label: String, val action: () -> Unit, val panel: Boolean = false, val enabled: Boolean = true, val hold: (() -> Unit)? = null)
@@ -111,6 +113,7 @@ fun V2PlayerControls(
     }
     val more = buildList {
         add(Utility(V2PlayerControl.SPEED, Icons.Default.Speed, stringResource(R.string.cd_playback_speed), actions.speed, true))
+        add(Utility(V2PlayerControl.SLEEP, Icons.Default.Bedtime, com.nuvio.tv.asafnuvio.sleepTimerLabel(uiState.currentVideoId), actions.sleep, true))
         add(Utility(V2PlayerControl.ASPECT, Icons.Default.AspectRatio, stringResource(R.string.cd_aspect_ratio), actions.aspect))
         if (!uiState.isServerStream) add(Utility(V2PlayerControl.EXTERNAL, Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.cd_open_external_player), actions.external))
         add(Utility(V2PlayerControl.ENGINE, Icons.Default.SwapHoriz, stringResource(R.string.cd_switch_player_engine), actions.engine))

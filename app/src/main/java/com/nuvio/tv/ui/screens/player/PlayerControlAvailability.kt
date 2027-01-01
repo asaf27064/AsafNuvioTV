@@ -20,7 +20,7 @@ internal fun playerControlAvailability(
     addAll(listOf(PlayerControlAction.PLAY_PAUSE, PlayerControlAction.STATS,
         PlayerControlAction.SOURCES, PlayerControlAction.MORE,
         PlayerControlAction.ENGINE, PlayerControlAction.WATCH_PARTY, PlayerControlAction.INFO,
-        PlayerControlAction.SPEED))
+        PlayerControlAction.SPEED, PlayerControlAction.SLEEP_TIMER))
     if (!state.isServerStream) add(PlayerControlAction.EXTERNAL)
     if (canWatchElsewhere) add(PlayerControlAction.WATCH_ELSEWHERE)
     if (!timeline.isLive && timeline.duration > 0L) add(PlayerControlAction.RESTART)
