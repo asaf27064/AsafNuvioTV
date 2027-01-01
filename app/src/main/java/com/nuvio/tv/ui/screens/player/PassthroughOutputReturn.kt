@@ -101,6 +101,7 @@ internal object PassthroughOutputReturn {
         return !canPass(pinned, encoding) && canPass(live, encoding)
     }
 
+    // AsafNuvio fix [sound-return] start
     /**
      * The HDMI output went away and came back in the middle of a film, as when the receiver is turned on. A bitstream
      * on Android's own output is opened again once, like leaving the film and choosing the source again: the receiver
@@ -128,6 +129,7 @@ internal object PassthroughOutputReturn {
 
     const val OWN_SWITCH_RETURN_MS = 12_000L
     const val RETURN_JUST_NOW_MS = 10_000L
+    // AsafNuvio fix [sound-return] end
 
     fun isHdmiRoute(routeKey: String?): Boolean = routeKey?.startsWith("type:hdmi") == true
 }
