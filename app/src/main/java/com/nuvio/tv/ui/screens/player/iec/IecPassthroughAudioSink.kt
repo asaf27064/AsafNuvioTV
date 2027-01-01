@@ -224,6 +224,11 @@ internal class IecPassthroughAudioSink(
     private var hbrAnsweredBeforeProbe: Boolean = false
     private val timestampClock = IecAudioTimestampClock(nanoTime)
 
+    // Dolby or DTS whose way out is not decided yet, as the IEC check waits for the sound link after a mode switch.
+    private var soundCheckSinceNanos: Long = NEVER
+    private var soundCheckAskedNanos: Long = NEVER
+    private var soundCheckStarted: Boolean = false
+
     init {
         attachReadyListener()
         LiveDirectAudioPlayback.setDecodedOnlyPlayer(decodedOnly)
@@ -342,6 +347,7 @@ internal class IecPassthroughAudioSink(
         configuredOutputChannels = outputChannels
         dropReplays()
         releaseIec()
+        soundCheckSinceNanos = NEVER
         dtsCarrierOverride = null
         dtsCarrierKnown = false
         dtsCarrierLossless = false
@@ -390,6 +396,7 @@ internal class IecPassthroughAudioSink(
             return
         }
         mode = Mode.FORWARD
+        if (tunnelReady) waitForSoundCheck(inputFormat)
         if (isHbrPassthrough(inputFormat)) {
             android.util.Log.i(
                 "IecPassthrough",
@@ -410,6 +417,7 @@ internal class IecPassthroughAudioSink(
         encodedAccessUnitCount: Int
     ): Boolean {
         maybeFinishPreroll()
+        if (soundCheckHolds()) return false
         if (mode == Mode.FORWARD) {
             return forwardBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
         }
@@ -429,6 +437,49 @@ internal class IecPassthroughAudioSink(
         drainPending()
         if (mode == Mode.FORWARD) return true
         return accepted
+    }
+
+    /**
+     * Android's output, once open, keeps the check from running for the rest of the film, and has no filler: the
+     * receiver loses the sound for a moment at each pause and seek. So the first sound waits for the check.
+     */
+    private fun waitForSoundCheck(format: Format) {
+        if (!hbrIecEnabled || decodedOnly || iecFailedThisSession || trackFactory.iec61937Ready()) return
+        val dolby = dolbyIecEnabled && !dolbyIecFailed && format.sampleRate == DolbyIecBursts.SAMPLE_RATE &&
+            DolbyIecBursts.carries(format.sampleMimeType)
+        val dts = !coreIecFailed && carriesDtsCoreOnIec(format.sampleMimeType, dtsHdIecEnabled)
+        if (!dolby && !dts) return
+        if (!trackFactory.outputSettling() && !trackFactory.firstCheckPending()) return
+        if (!androidPassesThrough(format)) return
+        soundCheckSinceNanos = nanoTime()
+        soundCheckAskedNanos = NEVER
+        soundCheckStarted = false
+    }
+
+    private fun soundCheckHolds(): Boolean {
+        val since = soundCheckSinceNanos
+        if (since == NEVER) return false
+        val now = nanoTime()
+        val waited = now - since
+        if (waited < SOUND_CHECK_MAX_WAIT_NANOS) {
+            if (soundCheckAskedNanos != NEVER && now - soundCheckAskedNanos < SOUND_CHECK_POLL_NANOS) return true
+            soundCheckAskedNanos = now
+            if (trackFactory.outputSettling()) return true
+            if (!soundCheckStarted) {
+                // The route can read as no HDMI while the link is down, so the check may not have started yet.
+                soundCheckStarted = true
+                if (probeAllowed(hbrIecAllowed(fresh = true))) trackFactory.startProbe()
+            }
+            if (trackFactory.firstCheckPending()) return true
+        }
+        soundCheckSinceNanos = NEVER
+        val format = configuredFormat
+        val own = format != null && hbrIecAllowed(fresh = true) && (tryDtsCoreIec(format) || tryDolbyIec(format))
+        val line = "iec_sound_check_wait ms=${waited / 1_000_000L} own=$own"
+        android.util.Log.i("IecPassthrough", line)
+        onDiagnosticEvent?.invoke(line)
+        refreshPassthroughLive()
+        return false
     }
 
     private fun notePts(presentationTimeUs: Long) {
@@ -647,6 +698,7 @@ internal class IecPassthroughAudioSink(
     }
 
     override fun reset() {
+        soundCheckSinceNanos = NEVER
         try {
             playRequested = false
             switchHold = false
@@ -665,6 +717,7 @@ internal class IecPassthroughAudioSink(
     }
 
     override fun release() {
+        soundCheckSinceNanos = NEVER
         try {
             playRequested = false
             switchHold = false
@@ -820,7 +873,8 @@ internal class IecPassthroughAudioSink(
             mode == Mode.FORWARD &&
                 format != null &&
                 LiveDirectAudioPlayback.isDirectPassthroughFormat(format) &&
-                !hbrWaitingOnIec
+                !hbrWaitingOnIec &&
+                soundCheckSinceNanos == NEVER
         )
         LiveDirectAudioPlayback.setPassthroughLive(live)
     }
@@ -2681,6 +2735,10 @@ internal class IecPassthroughAudioSink(
         internal const val IEC_REOPEN_POLL_NANOS = 500_000_000L
         internal const val MAX_REOPENS_PER_FORMAT = 5
         private const val NEVER = Long.MIN_VALUE
+
+        /** The wait for the link after a mode switch ends by itself after five seconds; this is the last resort. */
+        internal const val SOUND_CHECK_MAX_WAIT_NANOS = 6_000_000_000L
+        internal const val SOUND_CHECK_POLL_NANOS = 50_000_000L
         private const val QUEUE_NOT_MEASURED = -1
         private const val CLOCK_NOT_READ = -1
         private const val QUEUE_CHECK_NANOS = 250_000_000L

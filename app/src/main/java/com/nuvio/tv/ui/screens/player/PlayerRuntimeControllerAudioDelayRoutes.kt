@@ -451,7 +451,18 @@ private fun PlayerRuntimeController.rebuildForReturnedPassthroughIfNeeded(reason
             currentStreamUrl in preferFfmpegAudioStreamUrls,
         rebuildsSoFar = rebuildsSoFar
     )
-    if (!rebuild) return false
+    val reopen = !rebuild && !hasTriedAudioPcmFallback && PassthroughOutputReturn.reopenAfterReturn(
+        encoding = encoding,
+        live = live,
+        onAndroidsOutput = sink.platformDirectTrackActive(),
+        filmShown = hasRenderedFirstFrame,
+        newDevice = reason.startsWith("device added"),
+        nowMs = android.os.SystemClock.elapsedRealtime(),
+        returnedAtMs = hdmiReturnedAtMs,
+        switchRequestedAtMs = com.nuvio.tv.core.player.FrameRateUtils.lastModeChangeAtElapsed,
+        rebuildsSoFar = rebuildsSoFar
+    )
+    if (!rebuild && !reopen) return false
     passthroughReturnRebuilds[currentStreamUrl] = rebuildsSoFar + 1
     Log.i(
         PlayerRuntimeController.TAG,
