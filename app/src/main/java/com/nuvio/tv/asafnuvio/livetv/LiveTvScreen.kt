@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -75,6 +77,9 @@ fun LiveTvScreen(
     var minute by remember { mutableIntStateOf(LiveSchedule.minuteNow()) }
     val grid = rememberLazyGridState()
     val landing = remember { FocusRequester() }
+    val lists = remember { FocusRequester() }
+    // True while the page itself moves the focus to a channel.
+    val jumping = remember { booleanArrayOf(false) }
     var landed by remember { mutableStateOf(false) }
     val channels = state.channels
     // Where the page opens, and where it returns to after the player: the channel watched last.
@@ -94,7 +99,8 @@ fun LiveTvScreen(
         landed = true
         val at = channels.indexOfFirst { it.id == landOn }
         if (at > 0) grid.scrollToItem(at)
-        landing.requestFocusAfterFrames()
+        jumping[0] = true
+        try { landing.requestFocusAfterFrames() } finally { jumping[0] = false }
     }
     BackHandler(enabled = state.opening != null) { viewModel.cancelOpening() }
 
@@ -108,6 +114,9 @@ fun LiveTvScreen(
             Modifier
                 .sidebarPageContent()
                 .fillMaxSize()
+                // Down from the menu reaches the lists; the channels are one more press away.
+                .focusProperties { onEnter = { if (!jumping[0]) runCatching { lists.requestFocus() } } }
+                .focusGroup()
                 .padding(top = NuvioTheme.spacing.xl)
         ) {
             Text(
@@ -122,11 +131,13 @@ fun LiveTvScreen(
             if (state.tabs.size > 1) LivePills(
                 options = state.tabs.map { it.source to it.catalog.name },
                 chosen = tab?.source,
+                requester = lists,
                 onChoose = { source -> state.tabs.firstOrNull { it.source == source }?.let(viewModel::choose) }
             )
             if (tab != null && tab.groups.isNotEmpty()) LivePills(
                 options = listOf("" to stringResource(R.string.asafnuvio_live_all)) + tab.groups.map { it to it },
                 chosen = tab.genre.orEmpty(),
+                requester = lists.takeIf { state.tabs.size == 1 },
                 onChoose = { group -> viewModel.choose(tab.copy(genre = group.ifEmpty { null })) }
             )
             when {
@@ -169,13 +180,16 @@ fun LiveTvScreen(
 }
 
 @Composable
-private fun LivePills(options: List<Pair<String, String>>, chosen: String?, onChoose: (String) -> Unit) {
+private fun LivePills(options: List<Pair<String, String>>, chosen: String?, requester: FocusRequester?, onChoose: (String) -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = NuvioTheme.spacing.xxxl, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
     ) {
         items(options, key = { it.first }) { (id, name) ->
-            LiveSurface(selected = id == chosen, shape = RoundedCornerShape(12.dp), onClick = { onChoose(id) }) { bright ->
+            LiveSurface(
+                selected = id == chosen, shape = RoundedCornerShape(12.dp), onClick = { onChoose(id) },
+                modifier = if (requester != null && id == chosen) Modifier.focusRequester(requester) else Modifier
+            ) { bright ->
                 Text(
                     text = name,
                     style = MaterialTheme.typography.labelLarge,
