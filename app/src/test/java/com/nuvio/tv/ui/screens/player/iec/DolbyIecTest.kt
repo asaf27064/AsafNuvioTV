@@ -263,14 +263,14 @@ class DolbyIecTest {
     }
 
     @Test
-    fun holdSilence_isOffUnlessAsked() {
-        assertFalse(dolbyHoldSilenceEnabled(null))
-        assertFalse(dolbyHoldSilenceEnabled(""))
+    fun holdSilence_isOnUnlessAskedOtherwise() { // AsafNuvio fix [sound-skip]: off unless asked in Arc
+        assertTrue(dolbyHoldSilenceEnabled(null))
+        assertTrue(dolbyHoldSilenceEnabled(""))
         assertFalse(dolbyHoldSilenceEnabled("pause"))
         assertTrue(dolbyHoldSilenceEnabled("silence"))
         assertTrue(dolbyHoldSilenceEnabled("silence_atmos"))
-        for (value in listOf(null, "", "pause", "silence")) assertFalse(dolbyHoldAtmosSilenceEnabled(value))
-        assertTrue(dolbyHoldAtmosSilenceEnabled("silence_atmos"))
+        for (value in listOf("pause", "silence")) assertFalse(dolbyHoldAtmosSilenceEnabled(value))
+        for (value in listOf(null, "", "silence_atmos")) assertTrue(dolbyHoldAtmosSilenceEnabled(value))
     }
 
     @Test

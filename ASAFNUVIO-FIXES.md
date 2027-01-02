@@ -73,6 +73,18 @@ lines; a marked line may replace one of Arc's (for example `PROBE_ATTEMPTS` was 
 - **Look for upstream:** `HDR_HOLD_MS`, `holdFilmForHdrPicture`, `debug.arc.afr.header`.
 - **State:** not confirmed on a real TV yet.
 
+### [sound-skip] The receiver goes silent after a few skips
+- **Since:** 2027-01-02, branch `telegram-storage`.
+- **Problem:** on the protected sound output a skip or a pause is filled with pause bursts; after about four skips in an
+  Atmos film Asaf's receiver stayed silent while the app kept sending sound (reports 63517002, 2U1J4Y1H).
+- **Our fix:** the filler is encoded silence, also for Atmos. It is Arc's own test option, turned on. The receiver may
+  show plain Dolby for a moment during a skip in an Atmos film.
+- **Files:** `ui/screens/player/iec/IecPassthroughAudioSink.kt` (`DOLBY_HOLD_SILENCE_DEFAULT`,
+  `dolbyHoldAtmosSilenceEnabled`).
+- **Tests:** `DolbyIecTest`.
+- **Look for upstream:** `dolby_hold`, `DOLBY_HOLD_SILENCE_DEFAULT`, "pause bursts".
+- **State:** Asaf compared it with a new output per skip on his Shield and chose this one (report 2J113J1Z, 16 skips).
+
 ## Replaced by an upstream fix
 
 None yet.
