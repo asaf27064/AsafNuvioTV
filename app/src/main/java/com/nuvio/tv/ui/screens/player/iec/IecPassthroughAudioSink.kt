@@ -2940,9 +2940,11 @@ internal fun iecPrerollMs(property: String?): Int {
     return value.toIntOrNull()?.coerceIn(0, IEC_PREROLL_MAX_MS) ?: IEC_PREROLL_DEFAULT_MS
 }
 
+// AsafNuvio fix [sound-skip] start: in Arc both are a test, off unless asked for; here they are on unless asked otherwise
 /**
- * A test, off unless `setprop debug.nuvio.iec.dolby_hold silence` is set: plain Dolby Digital and Dolby Digital Plus
- * hold on encoded silence while paused instead of pause bursts. `silence_atmos` does so for Atmos as well.
+ * Plain Dolby Digital and Dolby Digital Plus hold on encoded silence while paused or skipping instead of pause bursts,
+ * and so does Atmos: after a few skips on pause bursts a receiver stayed silent. `setprop debug.nuvio.iec.dolby_hold
+ * pause` brings the pause bursts back, `silence` leaves only Atmos on them.
  */
 internal fun dolbyHoldSilenceEnabled(property: String?): Boolean = when (property?.trim()) {
     "silence", "silence_atmos" -> true
@@ -2950,9 +2952,14 @@ internal fun dolbyHoldSilenceEnabled(property: String?): Boolean = when (propert
     else -> DOLBY_HOLD_SILENCE_DEFAULT
 }
 
-internal fun dolbyHoldAtmosSilenceEnabled(property: String?): Boolean = property?.trim() == "silence_atmos"
+internal fun dolbyHoldAtmosSilenceEnabled(property: String?): Boolean = when (property?.trim()) {
+    "silence_atmos" -> true
+    "silence", "pause" -> false
+    else -> DOLBY_HOLD_SILENCE_DEFAULT
+}
 
-internal const val DOLBY_HOLD_SILENCE_DEFAULT = false
+internal const val DOLBY_HOLD_SILENCE_DEFAULT = true
+// AsafNuvio fix [sound-skip] end
 
 internal const val IEC_PREROLL_DEFAULT_MS = 1_000
 internal const val IEC_PREROLL_MAX_MS = 2_000
