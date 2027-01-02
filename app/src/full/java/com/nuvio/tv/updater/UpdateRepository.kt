@@ -10,13 +10,27 @@ import javax.inject.Singleton
 internal class NoEligibleUpdateException : IllegalStateException("No compatible fork update found")
 
 @Singleton
-class UpdateRepository @Inject constructor(private val gitHubReleaseApi: GitHubReleaseApi) {
+class UpdateRepository @Inject constructor(
+    private val gitHubReleaseApi: GitHubReleaseApi,
+    private val testVersion: com.nuvio.tv.asafnuvio.TestVersion? = null
+) {
     // After the repository rename GitHub serves release files under the new name; the old name still redirects.
     private val downloadPrefixes = listOf(BuildConfig.GITHUB_REPO, BuildConfig.GITHUB_REPO_NEW_NAME).map {
         "https://github.com/${BuildConfig.GITHUB_OWNER}/$it/releases/download/"
     }
 
-    suspend fun getLatestUpdate(supportedAbis: List<String>): Result<AppUpdate> = try {
+    /** AsafNuvio: the public update, or a newer test version for the owner's account (see [com.nuvio.tv.asafnuvio.TestVersion]). */
+    suspend fun getLatestUpdate(supportedAbis: List<String>): Result<AppUpdate> {
+        val regular = getPublicUpdate(supportedAbis)
+        val test = testVersion?.offer(supportedAbis) ?: return regular
+        if (test.code <= (regular.getOrNull()?.versionCode ?: 0L)) return regular
+        return Result.success(AppUpdate(
+            tag = test.tag, title = test.tag, notes = AsafNuvioNotes.asMarkdownList(test.notes), releaseUrl = null,
+            assetName = test.fileName, assetUrl = test.url, assetSizeBytes = test.size, versionCode = test.code
+        ))
+    }
+
+    private suspend fun getPublicUpdate(supportedAbis: List<String>): Result<AppUpdate> = try {
         // List releases includes prereleases; /latest does not. Inspect all pages.
         val releases = mutableListOf<com.nuvio.tv.data.remote.dto.GitHubReleaseDto>()
         var page = 1
