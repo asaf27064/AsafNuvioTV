@@ -313,7 +313,7 @@ object TgStreamServer {
         val live = liveReaders.getOrPut(fileId) { ConcurrentHashMap.newKeySet() }
         live.add(gen)
         // More than the box has room for: taken in parts, see [TgDisk.window].
-        val window = TgDisk.window(freeSpace(), need)
+        val window = TgDisk.window(freeSpace(), need, reserve())
         var askedTo = start + window
         var file = download(fileId, start, window)
         var pos = start
@@ -323,6 +323,23 @@ object TgStreamServer {
         // in far less.
         var waitingSince = 0L
         var lastAsk = 0L
+        var gone = 0
+        /**
+         * TDLib goes on counting bytes of a file that is not there any more (Android emptied the cache while the film
+         * played), and the film hung for good. Three looks in a row, as TDLib itself moves a file when it is complete.
+         */
+        fun lost(): Boolean {
+            val path = file.localPath()
+            if (path.isEmpty() || File(path).exists()) { gone = 0; return false }
+            file = runBlocking { TdClient.request(buildJsonObject { put("@type", "getFile"); put("file_id", fileId) }) }
+            if (file.localPath().let { it.isEmpty() || File(it).exists() }) { gone = 0; return false }
+            if (++gone < 3) return true
+            gone = 0
+            deleteLocal(fileId)
+            file = download(fileId, pos, window)
+            askedTo = pos + window
+            return true
+        }
         fun waitForBytes(askAgain: Boolean) {
             val now = android.os.SystemClock.elapsedRealtime()
             if (waitingSince == 0L) { waitingSince = now; lastAsk = now }
@@ -333,6 +350,12 @@ object TgStreamServer {
         }
         try {
             while (pos <= end) {
+                if (lost()) {
+                    runCatching { raf?.close() }
+                    raf = null
+                    waitForBytes(askAgain = false)
+                    continue
+                }
                 val ready = runBlocking {
                     TdClient.request(buildJsonObject {
                         put("@type", "getFileDownloadedPrefixSize"); put("file_id", fileId); put("offset", pos)
@@ -345,10 +368,10 @@ object TgStreamServer {
                     if (live.any { it > gen }) throw IOException("a newer reader took over")
                     if (window > 0L && pos >= askedTo) {
                         // All of this part was handed over. Without room for the next one, what is on disk goes first.
-                        if (TgDisk.dropPlayed(freeSpace(), window)) {
+                        if (TgDisk.dropPlayed(freeSpace(), window, reserve())) {
                             runCatching { raf?.close() }
                             raf = null
-                            runCatching { runBlocking { TdClient.request(buildJsonObject { put("@type", "deleteFile"); put("file_id", fileId) }) } }
+                            deleteLocal(fileId)
                         }
                         file = download(fileId, pos, window)
                         askedTo = pos + window
@@ -385,7 +408,7 @@ object TgStreamServer {
                 }
                 waitingSince = 0L
                 // The next part is asked for before this one ends, while there is room for both.
-                if (window > 0L && pos + ready in askedTo..end && ready < window / 2 && !TgDisk.dropPlayed(freeSpace(), window)) {
+                if (window > 0L && pos + ready in askedTo..end && ready < window / 2 && !TgDisk.dropPlayed(freeSpace(), window, reserve())) {
                     file = download(fileId, pos + ready, window)
                     askedTo = pos + ready + window
                 }
@@ -402,8 +425,15 @@ object TgStreamServer {
 
     private fun freeSpace(): Long = runCatching { appContext.cacheDir.usableSpace }.getOrDefault(Long.MAX_VALUE / 4)
 
+    private fun reserve(): Long = TgDisk.reserve(runCatching { appContext.cacheDir.totalSpace }.getOrDefault(0L))
+
+    private fun deleteLocal(fileId: Int) {
+        runCatching { runBlocking { TdClient.request(buildJsonObject { put("@type", "deleteFile"); put("file_id", fileId) }) } }
+    }
+
     /** Starts (or moves) TDLib's download of [fileId] to [offset], to the end of the file or for [limit] bytes. */
     private fun download(fileId: Int, offset: Long, limit: Long = 0L): JsonObject = runBlocking {
+        TdClient.makeFolders()
         TdClient.request(buildJsonObject {
             put("@type", "downloadFile")
             put("file_id", fileId)
@@ -467,8 +497,8 @@ object TgStreamServer {
     private fun tidyCache(spareChat: Long = 0L, need: Long = 0L) {
         val now = System.currentTimeMillis()
         val free = freeSpace()
-        val tidy = TgDisk.tidy(free, TgDisk.held(appContext.cacheDir), need)
-        if (now - lastTidy < 10 * 60_000L && free - need >= TgDisk.RESERVE) return
+        val tidy = TgDisk.tidy(free, TgDisk.held(appContext.cacheDir), need, reserve())
+        if (now - lastTidy < 10 * 60_000L && free - need >= reserve()) return
         lastTidy = now
         TdClient.send(buildJsonObject {
             put("@type", "optimizeStorage")
