@@ -82,28 +82,7 @@ class SoundCountRestartTest {
         assertTrue(events.none { it.startsWith("iec_reopened") })
     }
 
-    @Test
-    fun aNewOutputAfterEachSkip_keepsTheFilmOnTheProtectedOutput() {
-        val factory = Tracks()
-        val sink = start(factory, freshAfterSkip = true)
-        run(sink, factory, 10_000)
-        repeat(8) { n ->
-            val pausedFirst = n % 2 == 0
-            if (pausedFirst) sink.pause()
-            sink.flush()
-            unit += 1_000
-            val from = unit * 32_000L
-            if (pausedFirst) sink.play()
-            run(sink, factory, 4_000)
-            assertEquals(n + 2, factory.tracks.size)
-            assertTrue(sink.isIecActive)
-            val position = sink.getCurrentPositionUs(false)
-            assertTrue("skip $n: $position from $from", position - from in 1_500_000L..4_000_000L)
-        }
-        assertTrue(events.none { it.startsWith("iec_fallback_to_raw") })
-    }
-
-    private fun start(factory: Tracks, freshAfterSkip: Boolean = false): IecPassthroughAudioSink {
+    private fun start(factory: Tracks): IecPassthroughAudioSink {
         val inner = mockk<AudioSink>(relaxed = true)
         every { inner.supportsFormat(any()) } returns true
         every { inner.getFormatSupport(any()) } returns AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
@@ -115,8 +94,6 @@ class SoundCountRestartTest {
             onDiagnosticEvent = { events.add(it) },
             keepAliveThreadEnabled = false,
             dolbyIecEnabled = true,
-            dolbyFreshAfterSkip = freshAfterSkip,
-            prerollMs = 1_000,
             audioOutputReady = { true }
         )
         val format = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_E_AC3_JOC).setChannelCount(6).setSampleRate(48_000).build()

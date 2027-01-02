@@ -4239,7 +4239,6 @@ private class SubtitleOffsetRenderersFactory(
             com.nuvio.tv.core.player.AfrSettle.soundLinkSettling(appContext)
         }
         // AsafNuvio fix [sound-check] end
-        val skipWay = com.nuvio.tv.asafnuvio.SkipSoundTest.next(appContext, onAudioDiagnosticEvent)
         val iecAudioSink = IecPassthroughAudioSink(
             sink = AudioSyncTaps.wrapAudioSink(baseAudioSink),
             trueHdBufferTargetMs = com.nuvio.tv.ui.screens.player.iec.IecStallMargin.trueHdBufferMs(smallBox),
@@ -4280,9 +4279,12 @@ private class SubtitleOffsetRenderersFactory(
                 smallBox,
                 deniedTranscodeMimes.isNotEmpty()
             ),
-            dolbyHoldSilence = skipWay == 1,
-            dolbyHoldAtmosSilence = skipWay == 1,
-            dolbyFreshAfterSkip = skipWay == 2,
+            dolbyHoldSilence = holdFill && com.nuvio.tv.ui.screens.player.iec.dolbyHoldSilenceEnabled(
+                am9SystemProperty("debug.nuvio.iec.dolby_hold")
+            ),
+            dolbyHoldAtmosSilence = holdFill && com.nuvio.tv.ui.screens.player.iec.dolbyHoldAtmosSilenceEnabled(
+                am9SystemProperty("debug.nuvio.iec.dolby_hold")
+            ),
             prerollMs = com.nuvio.tv.ui.screens.player.iec.iecPrerollMs(am9SystemProperty("debug.nuvio.iec.preroll")),
             decodedOnly = initialForcePcm
         )
