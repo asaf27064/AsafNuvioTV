@@ -118,6 +118,7 @@ object Designs {
         val sameUser = prefs.getString(KEY_GATE_USER, null) == user
         if (!force && sameUser && System.currentTimeMillis() - prefs.getLong(KEY_GATE_AT, 0L) < GATE_MAX_AGE_MS) return
         if (!sameUser && gate.value) { gate.value = false; publish() }
+        if (!sameUser) com.nuvio.tv.asafnuvio.TestVersion.forget(context)
         val answer = withContext(Dispatchers.IO) {
             runCatching {
                 val url = URL("${AsafNuvioLink.SITE}/api/app/designs?u=" + URLEncoder.encode(user, "UTF-8"))
@@ -126,7 +127,10 @@ object Designs {
                 }
                 try {
                     if (conn.responseCode != 200) null
-                    else conn.inputStream.bufferedReader().use { it.readText() }.let { Regex("\"designs\"\\s*:\\s*true").containsMatchIn(it) }
+                    else conn.inputStream.bufferedReader().use { it.readText() }.let {
+                        com.nuvio.tv.asafnuvio.TestVersion.remember(context, user, it)
+                        Regex("\"designs\"\\s*:\\s*true").containsMatchIn(it)
+                    }
                 } finally { conn.disconnect() }
             }.getOrNull()
         } ?: return // No answer (offline, site down): keep what we had.
