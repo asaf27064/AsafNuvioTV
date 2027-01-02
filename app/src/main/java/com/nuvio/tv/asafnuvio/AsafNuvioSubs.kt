@@ -97,6 +97,8 @@ fun AsafNuvioMatchBadge(percent: Int, modifier: Modifier = Modifier) {
     }
 }
 
+private val LIVE_TYPES = setOf("tv", "channel", "sport")
+
 /**
  * The two notices on the player: the AI translation's progress (while the chosen subtitle is a running AI translation,
  * reloading it as it grows), and, at the start of each episode, which subtitle was chosen.
@@ -159,6 +161,8 @@ fun AsafNuvioSubtitleNotices(uiState: PlayerUiState, onReload: (Subtitle) -> Uni
         val now = state
         if ((now.currentVideoId ?: now.title) != episodeKey) return@LaunchedEffect
         shownFor = episodeKey
+        // A live channel has no subtitles to speak of: the line said "none" on every one (a viewer, 2027-01-02).
+        if (now.isLive || (now.currentSeason == null && now.contentType?.lowercase() in LIVE_TYPES)) return@LaunchedEffect
         val addon = now.selectedAddonSubtitle
         startText = when {
             addon != null && AsafNuvioSubs.isAiRow(addon.url) -> aiChosenLabel
