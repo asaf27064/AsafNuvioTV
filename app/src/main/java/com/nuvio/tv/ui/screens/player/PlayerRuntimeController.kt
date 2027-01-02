@@ -1125,6 +1125,7 @@ class PlayerRuntimeController(
     internal var hdrPictureHolding: Boolean = false
     internal var hdrPictureHoldJob: Job? = null
     internal var firstPictureAtMs: Long = 0L
+    internal var hdrStartHeldFor: String? = null  // AsafNuvio fix [hdr-start]
     // Hard cap on total automatic recoveries per stream URL, across
     // all fallback ladders, so a persistently failing pipeline (e.g. wedged
     // hardware decoder) surfaces an error in bounded time instead of silently

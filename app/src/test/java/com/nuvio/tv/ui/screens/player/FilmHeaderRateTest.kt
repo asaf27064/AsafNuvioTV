@@ -114,6 +114,20 @@ class FilmHeaderRateTest {
     }
 
     @Test
+    fun `every HDR film waits for the TV once, other films do not`() {
+        fun left(range: FrameRateUtils.FilmDynamicRange, hdrScreen: Boolean = true, held: Boolean = false, now: Long = 10_100L) =
+            FilmHeaderRate.hdrStartLeftMs(range, hdrScreen, held, 10_000L, now)
+        val dv = FrameRateUtils.FilmDynamicRange.DOLBY_VISION
+        assertEquals(1_900L, left(dv))
+        assertEquals(1_900L, left(FrameRateUtils.FilmDynamicRange.HDR10))
+        assertEquals(0L, left(dv, now = 13_000L))
+        assertEquals(0L, left(dv, hdrScreen = false))
+        assertEquals(0L, left(dv, held = true))
+        assertEquals(0L, left(FrameRateUtils.FilmDynamicRange.SDR))
+        assertEquals(0L, left(FrameRateUtils.FilmDynamicRange.UNKNOWN))
+    }
+
+    @Test
     fun `a known rate stands when the film states the same one`() {
         assertTrue(FilmHeaderRate.agrees(known(23.976f), 24_000f / 1001f, interlaced = false))
         assertTrue(FilmHeaderRate.agrees(known(25f), 25f, interlaced = false))
