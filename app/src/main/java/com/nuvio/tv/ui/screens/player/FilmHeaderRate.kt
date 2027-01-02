@@ -78,6 +78,27 @@ internal object FilmHeaderRate {
         if (!switchedEarly || range == FilmDynamicRange.SDR || firstPictureAtMs <= 0L) return 0L
         return (firstPictureAtMs + holdMs - nowMs).coerceAtLeast(0L)
     }
+
+    // AsafNuvio fix [hdr-start] start
+    const val HDR_START_MS = 2_000L
+
+    /**
+     * What is left of the wait at the start of any HDR film, also without an early switch or refresh rate matching:
+     * the TV goes black while it changes to HDR or Dolby Vision at the first picture, and the sound was heard first.
+     * Not on a screen without HDR, not in a film that is opened again in the middle.
+     */
+    fun hdrStartLeftMs(
+        range: FilmDynamicRange,
+        screenShowsHdr: Boolean,
+        heldBefore: Boolean,
+        firstPictureAtMs: Long,
+        nowMs: Long
+    ): Long {
+        val hdr = range == FilmDynamicRange.HDR10 || range == FilmDynamicRange.HLG || range == FilmDynamicRange.DOLBY_VISION
+        if (!hdr || !screenShowsHdr || heldBefore || firstPictureAtMs <= 0L) return 0L
+        return (firstPictureAtMs + HDR_START_MS - nowMs).coerceAtLeast(0L)
+    }
+    // AsafNuvio fix [hdr-start] end
 }
 
 /** Where the rate that asks the TV comes from. */
@@ -240,17 +261,36 @@ internal fun PlayerRuntimeController.resetHeaderRate() {
     hdrPictureHolding = false
 }
 
+// AsafNuvio fix [hdr-start]
+@Suppress("DEPRECATION")
+private fun screenShowsHdr(context: android.content.Context): Boolean = runCatching {
+    context.getSystemService(android.hardware.display.DisplayManager::class.java)
+        ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        ?.hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true
+}.getOrDefault(false)
+
 /** True while the film has to stand on its first picture; it then starts by itself, unless the viewer paused. */
 internal fun PlayerRuntimeController.holdFilmForHdrPicture(player: ExoPlayer): Boolean {
     if (hdrPictureHolding) return true
-    if (!switchedEarly) return false
-    val leftMs = FilmHeaderRate.hdrHoldLeftMs(
-        holdMs = FilmHeaderRate.hdrHoldMs(am9SystemProperty(FilmHeaderRate.HDR_HOLD_PROPERTY)),
-        switchedEarly = switchedEarly,
-        range = player.videoFormat?.let(::filmDynamicRange) ?: FilmDynamicRange.UNKNOWN,
+    // AsafNuvio fix [hdr-start] start: was `if (!switchedEarly) return false` and only the early switch's wait
+    val range = player.videoFormat?.let(::filmDynamicRange) ?: FilmDynamicRange.UNKNOWN
+    val startLeftMs = if (player.playWhenReady || firstPictureAtMs <= 0L) 0L else FilmHeaderRate.hdrStartLeftMs(
+        range = range,
+        screenShowsHdr = screenShowsHdr(context),
+        heldBefore = hdrStartHeldFor == currentStreamUrl,
         firstPictureAtMs = firstPictureAtMs,
         nowMs = SystemClock.elapsedRealtime()
     )
+    if (firstPictureAtMs > 0L) hdrStartHeldFor = currentStreamUrl
+    if (!switchedEarly && startLeftMs <= 0L) return false
+    val leftMs = maxOf(startLeftMs, FilmHeaderRate.hdrHoldLeftMs(
+        holdMs = FilmHeaderRate.hdrHoldMs(am9SystemProperty(FilmHeaderRate.HDR_HOLD_PROPERTY)),
+        switchedEarly = switchedEarly,
+        range = range,
+        firstPictureAtMs = firstPictureAtMs,
+        nowMs = SystemClock.elapsedRealtime()
+    ))
+    // AsafNuvio fix [hdr-start] end
     // Once per film: a later start is a rebuffer or the viewer's own play.
     switchedEarly = false
     if (leftMs <= 0L) return false

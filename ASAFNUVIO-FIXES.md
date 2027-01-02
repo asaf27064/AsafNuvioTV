@@ -50,6 +50,29 @@ lines; a marked line may replace one of Arc's (for example `PROBE_ATTEMPTS` was 
 - **How to check:** start a film with the receiver off, turn it on after a minute.
 - **State:** not confirmed on a real receiver yet. Helps only where the box reports the receiver coming on.
 
+### [sound-count] The film stands still when the receiver is turned on in the middle
+- **Since:** 2027-01-02, branch `telegram-storage`.
+- **Problem:** the Shield keeps the protected sound output open when HDMI goes away and comes back, and counts the
+  played sound from zero again without an error. The picture waited about 25 seconds (report 5H5G274M).
+- **Our fix:** a count that fell far behind for half a second opens the sound output again, by Arc's own path for a
+  lost output.
+- **Files:** `ui/screens/player/iec/IecPassthroughAudioSink.kt` (`headStartedOver`, `reason` of
+  `reopenAfterDeadOutput`).
+- **Tests:** `SoundCountRestartTest`.
+- **Look for upstream:** `reopenAfterDeadOutput`, `head_started_over`, "head restarted".
+- **State:** not confirmed on a real receiver yet.
+
+### [hdr-start] Sound is heard before the picture of an HDR film
+- **Since:** 2027-01-02, branch `telegram-storage`.
+- **Problem:** the TV goes black while it changes to HDR or Dolby Vision at the first picture; the film started
+  meanwhile. Arc holds only after its early switch, which is off.
+- **Our fix:** every HDR film stands on its first picture for two seconds in all, once, on a screen with HDR.
+- **Files:** `ui/screens/player/FilmHeaderRate.kt` (`hdrStartLeftMs`, `holdFilmForHdrPicture`),
+  `PlayerRuntimeController.kt` (`hdrStartHeldFor`).
+- **Tests:** `FilmHeaderRateTest`.
+- **Look for upstream:** `HDR_HOLD_MS`, `holdFilmForHdrPicture`, `debug.arc.afr.header`.
+- **State:** not confirmed on a real TV yet.
+
 ## Replaced by an upstream fix
 
 None yet.
