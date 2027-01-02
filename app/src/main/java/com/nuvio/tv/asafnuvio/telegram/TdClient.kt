@@ -262,6 +262,11 @@ object TdClient {
         if (id < 0) start(context) else JsonClient.td_send(id, buildJsonObject { put("@type", "close") }.toString())
     }
 
+    /** TDLib makes its folders once, at its start; when Android empties the cache it could not write a film until the app restarted. */
+    fun makeFolders() {
+        runCatching { listOf("temp", "videos", "documents", "thumbnails").forEach { File(filesDir(appContext, profile), it).mkdirs() } }
+    }
+
     private fun tdlibParameters(p: Int): JsonObject = buildJsonObject {
         put("@type", "setTdlibParameters")
         put("use_test_dc", false)
