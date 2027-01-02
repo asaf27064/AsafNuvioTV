@@ -35,7 +35,7 @@ lines; a marked line may replace one of Arc's (for example `PROBE_ATTEMPTS` was 
   switch", "sound drops after a seek/pause".
 - **How to check:** receiver off, start a film, receiver on, leave and start it again at once; the report must say
   `Passthrough, IEC 61937`, and a line `iec_sound_check_wait` shows when the sound waited.
-- **State:** not confirmed on a real receiver yet.
+- **State:** confirmed by Asaf on his Shield, 2027-01-02 (report 431Y245I): about 2 seconds instead of 25.
 
 ### [sound-return] No sound when the receiver is turned on in the middle of a film
 - **Since:** 2027-01-02, commit `5f83f62e3`.
@@ -48,7 +48,7 @@ lines; a marked line may replace one of Arc's (for example `PROBE_ATTEMPTS` was 
 - **Tests:** `PassthroughOutputReturnTest.receiverTurnedOnInTheMiddleOfAFilm_opensTheSoundAgainOnce`.
 - **Look for upstream:** `shouldRebuild`, `schedulePassthroughReturnCheck`, `PASSTHROUGH_RETURN`, "receiver turned on".
 - **How to check:** start a film with the receiver off, turn it on after a minute.
-- **State:** not confirmed on a real receiver yet. Helps only where the box reports the receiver coming on.
+- **State:** confirmed by Asaf on his Shield, 2027-01-02 (report 431Y245I): about 2 seconds instead of 25. Helps only where the box reports the receiver coming on.
 
 ### [sound-count] The film stands still when the receiver is turned on in the middle
 - **Since:** 2027-01-02, branch `telegram-storage`.
@@ -60,7 +60,7 @@ lines; a marked line may replace one of Arc's (for example `PROBE_ATTEMPTS` was 
   `reopenAfterDeadOutput`).
 - **Tests:** `SoundCountRestartTest`.
 - **Look for upstream:** `reopenAfterDeadOutput`, `head_started_over`, "head restarted".
-- **State:** not confirmed on a real receiver yet.
+- **State:** confirmed by Asaf on his Shield, 2027-01-02 (report 431Y245I): about 2 seconds instead of 25.
 
 ### [hdr-start] Sound is heard before the picture of an HDR film
 - **Since:** 2027-01-02, branch `telegram-storage`.
@@ -71,7 +71,7 @@ lines; a marked line may replace one of Arc's (for example `PROBE_ATTEMPTS` was 
   `PlayerRuntimeController.kt` (`hdrStartHeldFor`).
 - **Tests:** `FilmHeaderRateTest`.
 - **Look for upstream:** `HDR_HOLD_MS`, `holdFilmForHdrPicture`, `debug.arc.afr.header`.
-- **State:** not confirmed on a real TV yet.
+- **State:** confirmed by Asaf on his Shield, 2027-01-02: picture and sound start together.
 
 ### [sound-skip] The receiver goes silent after a few skips
 - **Since:** 2027-01-02, branch `telegram-storage`.
