@@ -43,6 +43,7 @@ internal class IecPassthroughAudioSink(
     private val dolbyIecEnabled: Boolean = false,
     private val dolbyHoldSilence: Boolean = false,
     private val dolbyHoldAtmosSilence: Boolean = false,
+    private val dolbyFreshAfterSkip: Boolean = false,  // AsafNuvio fix [sound-skip]
     private val prerollMs: Int = 0,
     // The player was built to decode, so nothing here ever goes out as a bitstream.
     private val decodedOnly: Boolean = false
@@ -638,6 +639,7 @@ internal class IecPassthroughAudioSink(
         fallbackStart.onFlush()
         if (isIecActive) {
             if (isKeepAliveActive) {
+                if (reopenedForSkip()) return  // AsafNuvio fix [sound-skip]
                 synchronized(writeLock) {
                     finishPartialFrame()
                     resetIecState(keepTrack = true, keepCounters = true)
@@ -659,6 +661,29 @@ internal class IecPassthroughAudioSink(
             super.flush()
         }
     }
+
+    // AsafNuvio fix [sound-skip] start
+    /**
+     * Some receivers go quiet after a few skips, with the sound still going out: pause bursts filled each skip. A new
+     * output after each skip starts with the lead-in of a first start, which they pick up every time.
+     */
+    private fun reopenedForSkip(): Boolean {
+        val format = configuredFormat
+        if (!dolbyFreshAfterSkip || mode != Mode.DOLBY || !contentOnTrack || format == null) return false
+        resetIecState(keepTrack = false)
+        if (openDolbyTrack(format)) {
+            onDiagnosticEvent?.invoke("iec_skip_reopened")
+            refreshPassthroughLive()
+        } else {
+            try {
+                fallbackToWrappedSink("skip_reopen=failed")
+            } catch (_: AudioSink.WriteException) {
+                // The next sound offered to Android's output reports it.
+            }
+        }
+        return true
+    }
+    // AsafNuvio fix [sound-skip] end
 
     override fun handleDiscontinuity() {
         if (isKeepAliveActive) {
