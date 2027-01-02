@@ -171,6 +171,9 @@ fun AsafNuvioSubtitleNotices(uiState: PlayerUiState, onReload: (Subtitle) -> Uni
                 String.format(chosenLabel, listOfNotNull(addon.addonName.ifBlank { null }, pct?.let { String.format(matchLabel, it) }).joinToString(" · "))
             }
             now.selectedSubtitleTrackIndex >= 0 -> String.format(chosenLabel, builtInLabel)
+            // A video opened from the Telegram rows is not a known title, so there was nothing to choose from.
+            com.nuvio.tv.data.mediaserver.ServerItemRef.isServerId(now.currentVideoId.orEmpty()) &&
+                com.nuvio.tv.asafnuvio.telegram.TgStreamServer.isTelegramUrl(now.currentStreamUrl.orEmpty()) -> null
             now.addonSubtitles.isNotEmpty() || now.subtitleTracks.isNotEmpty() -> noneLabel
             else -> null
         }
