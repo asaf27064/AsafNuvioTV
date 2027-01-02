@@ -56,6 +56,14 @@ class LiveTvTest {
         assertEquals(listOf(2, 0, 0), tabs.map { it.groups.size })
     }
 
+    @Test fun `a list passed on from another add-on is left out only while that add-on is here`() {
+        val passedOn = addon("aio-metadata", live("custom.community_StremioIsraeliTV.tv.TV_Broadcast"), live("custom.org_other.tv.list"))
+        val source = addon("community.StremioIsraeliTV", live("TV_Broadcast"))
+        assertEquals(listOf("custom.org_other.tv.list", "TV_Broadcast"), LiveTv.tabs(listOf(passedOn, source)).map { it.catalog.id })
+        assertEquals(2, LiveTv.tabs(listOf(passedOn)).size)
+        assertEquals(2, LiveTv.tabs(listOf(passedOn, source.copy(enabled = false))).size)
+    }
+
     private fun channel(id: String) = LiveChannel(id, "tv", id, null, null, null, null, null, addon("x"))
 
     @Test fun `a channel our own lists hold is not shown again by another add-on`() {
