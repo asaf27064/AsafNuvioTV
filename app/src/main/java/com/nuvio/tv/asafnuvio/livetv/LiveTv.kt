@@ -139,11 +139,20 @@ object LiveTv {
     internal fun isLive(catalog: CatalogDescriptor): Boolean =
         catalog.apiType.lowercase() in TYPES && !catalog.isSearchOnlyCatalog() && !catalog.hasRequiredExtraWithoutDefault()
 
-    /** The live catalogs of the profile's add-ons, in their order; AsafNuvio's own channels stand first. */
+    /** The live catalogs of the profile's add-ons, in their order; AsafNuvio's own channels stand first.
+     * A list one add-on passes on from another is left out while the other one is here itself. */
     internal fun tabs(addons: List<Addon>): List<LiveTab> = addons.enabledAddons()
         .sortedBy { if (it.id in OWN_ADDONS) 0 else 1 }
         .flatMap { addon -> addon.catalogs.filter(::isLive).map { LiveTab(addon, it, null) } }
         .distinctBy { it.key }
+        .let { all ->
+            val copies = all.mapTo(HashSet()) { copyId(it.addon.id, it.catalog) }
+            all.filterNot { it.catalog.id in copies }
+        }
+
+    /** The id under which AIOMetadata passes on another add-on's catalog ("custom.org_name.tv.list"). */
+    private fun copyId(addonId: String, catalog: CatalogDescriptor): String =
+        "custom.${addonId.replace('.', '_')}.${catalog.apiType}.${catalog.id}"
 
     internal fun channel(item: MetaPreview, addon: Addon) = LiveChannel(
         id = item.id, type = item.apiType, name = item.name, card = item.poster ?: item.logo, backdrop = item.background,
