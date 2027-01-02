@@ -219,9 +219,10 @@ object TgStreamServer {
         if (headOnly) return
 
         val onDisk = (info["local"]?.jsonObject?.get("downloaded_size").str()?.toLongOrNull() ?: 0L) > 0L
-        beginReading(fileId, chatId, onDisk)
+        val need = (size - (info["local"]?.jsonObject?.get("downloaded_size").str()?.toLongOrNull() ?: 0L)).coerceAtLeast(0L)
+        beginReading(fileId, chatId, onDisk, need)
         try {
-            pump(fileId, start, end, out)
+            pump(fileId, start, end, out, need)
         } catch (e: IOException) {
             throw e
         } catch (t: Throwable) {
@@ -306,12 +307,15 @@ object TgStreamServer {
         out.flush()
     }
 
-    private fun pump(fileId: Int, start: Long, end: Long, out: OutputStream) {
+    private fun pump(fileId: Int, start: Long, end: Long, out: OutputStream, need: Long) {
         val lock = signals.getOrPut(fileId) { Object() }
         val gen = generations.getOrPut(fileId) { AtomicInteger() }.incrementAndGet()
         val live = liveReaders.getOrPut(fileId) { ConcurrentHashMap.newKeySet() }
         live.add(gen)
-        var file = download(fileId, start)
+        // More than the box has room for: taken in parts, see [TgDisk.window].
+        val window = TgDisk.window(freeSpace(), need)
+        var askedTo = start + window
+        var file = download(fileId, start, window)
         var pos = start
         var raf: RandomAccessFile? = null
         val buffer = ByteArray(CHUNK)
@@ -324,7 +328,7 @@ object TgStreamServer {
             if (waitingSince == 0L) { waitingSince = now; lastAsk = now }
             if (now - waitingSince >= STALL_LIMIT_MS) throw IOException("Telegram download stalled")
             // TDLib may have moved to another reader's offset or stopped: ask again for ours.
-            if (askAgain && now - lastAsk >= 4_000L) { file = download(fileId, pos); lastAsk = now }
+            if (askAgain && now - lastAsk >= 4_000L) { file = download(fileId, pos, window); askedTo = pos + window; lastAsk = now }
             synchronized(lock) { lock.wait(WAIT_STEP_MS) }
         }
         try {
@@ -339,6 +343,16 @@ object TgStreamServer {
                     // player is gone, and asking TDLib for this offset again would pull the download away from it
                     // (2026-12-09). One that already closed (a short probe) does not count.
                     if (live.any { it > gen }) throw IOException("a newer reader took over")
+                    if (window > 0L && pos >= askedTo) {
+                        // All of this part was handed over. Without room for the next one, what is on disk goes first.
+                        if (TgDisk.dropPlayed(freeSpace(), window)) {
+                            runCatching { raf?.close() }
+                            raf = null
+                            runCatching { runBlocking { TdClient.request(buildJsonObject { put("@type", "deleteFile"); put("file_id", fileId) }) } }
+                        }
+                        file = download(fileId, pos, window)
+                        askedTo = pos + window
+                    }
                     waitForBytes(askAgain = true)
                     continue
                 }
@@ -370,6 +384,11 @@ object TgStreamServer {
                     continue
                 }
                 waitingSince = 0L
+                // The next part is asked for before this one ends, while there is room for both.
+                if (window > 0L && pos + ready in askedTo..end && ready < window / 2 && !TgDisk.dropPlayed(freeSpace(), window)) {
+                    file = download(fileId, pos + ready, window)
+                    askedTo = pos + ready + window
+                }
                 out.write(buffer, 0, n)
                 out.flush()
                 pos += n
@@ -381,14 +400,16 @@ object TgStreamServer {
         }
     }
 
-    /** Starts (or moves) TDLib's download of [fileId] to [offset], to the end of the file. */
-    private fun download(fileId: Int, offset: Long): JsonObject = runBlocking {
+    private fun freeSpace(): Long = runCatching { appContext.cacheDir.usableSpace }.getOrDefault(Long.MAX_VALUE / 4)
+
+    /** Starts (or moves) TDLib's download of [fileId] to [offset], to the end of the file or for [limit] bytes. */
+    private fun download(fileId: Int, offset: Long, limit: Long = 0L): JsonObject = runBlocking {
         TdClient.request(buildJsonObject {
             put("@type", "downloadFile")
             put("file_id", fileId)
             put("priority", 32)
             put("offset", offset)
-            put("limit", 0)
+            put("limit", limit)
             put("synchronous", false)
         })
     }
@@ -397,7 +418,7 @@ object TgStreamServer {
      * A new viewing (nothing read for [IDLE_TIDY_MS], say the app was closed before its idle tidy) tidies too, sparing
      * the chat of the film about to play, so that film cannot be the one removed.
      */
-    private fun beginReading(fileId: Int, chatId: Long, onDisk: Boolean) {
+    private fun beginReading(fileId: Int, chatId: Long, onDisk: Boolean, need: Long) {
         idleCancels.remove(fileId)?.cancel(false)
         idleTidy?.cancel(false); idleTidy = null
         val now = System.currentTimeMillis()
@@ -408,7 +429,7 @@ object TgStreamServer {
         readers.getOrPut(fileId) { AtomicInteger() }.incrementAndGet()
         // A new film (or a new viewing) tidies too, so back-to-back films do not fill the box. The film about to play
         // is spared by its chat when part of it is already on disk; one not downloaded yet has nothing to lose.
-        if (fresh || newFile) tidyCache(spareChat = if (onDisk) chatId else 0L)
+        if (fresh || newFile) tidyCache(spareChat = if (onDisk) chatId else 0L, need = need)
     }
 
     /**
@@ -438,22 +459,27 @@ object TgStreamServer {
         }, IDLE_CANCEL_MS, TimeUnit.MILLISECONDS)
     }
 
-    /** Keeps Telegram's video cache within a third of the free space (at most 3 GB), oldest files first; only when idle. */
-    private fun tidyCache(spareChat: Long = 0L) {
+    /**
+     * Keeps Telegram's films within their share of the storage ([TgDisk.tidy]), oldest first; only when idle, or before
+     * a film starts ([need]: bytes it still has to bring). Films left in the middle are TDLib's "unknown" files: until
+     * 2027-01-02 they were not in the list, so they stayed on the box for good.
+     */
+    private fun tidyCache(spareChat: Long = 0L, need: Long = 0L) {
         val now = System.currentTimeMillis()
-        if (now - lastTidy < 10 * 60_000L) return
+        val free = freeSpace()
+        val tidy = TgDisk.tidy(free, TgDisk.held(appContext.cacheDir), need)
+        if (now - lastTidy < 10 * 60_000L && free - need >= TgDisk.RESERVE) return
         lastTidy = now
-        val free = runCatching { appContext.cacheDir.usableSpace }.getOrDefault(0L)
-        val limit = (free / 3).coerceIn(500L * 1024 * 1024, 3L * 1024 * 1024 * 1024)
         TdClient.send(buildJsonObject {
             put("@type", "optimizeStorage")
-            put("size", limit)
+            put("size", tidy.maxBytes)
             put("ttl", 3 * 24 * 3600)
             put("count", -1)
-            put("immunity_delay", 3600)
+            put("immunity_delay", tidy.immunitySeconds)
             put("file_types", JsonArray(listOf(
                 buildJsonObject { put("@type", "fileTypeVideo") },
-                buildJsonObject { put("@type", "fileTypeDocument") }
+                buildJsonObject { put("@type", "fileTypeDocument") },
+                buildJsonObject { put("@type", "fileTypeUnknown") }
             )))
             put("chat_ids", JsonArray(emptyList()))
             put("exclude_chat_ids", JsonArray(if (spareChat != 0L) listOf(kotlinx.serialization.json.JsonPrimitive(spareChat)) else emptyList()))
