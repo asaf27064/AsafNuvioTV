@@ -153,6 +153,9 @@ internal class IecPassthroughAudioSink(
     private var reopensForFormat: Int = 0
     private var deadOutputSinceNanos: Long = NEVER
     private var outputCheckedAtNanos: Long = NEVER
+    // AsafNuvio fix [sound-count]: the furthest count of this track, and since when the output counts well below it.
+    private var headHighestFrames: Long = 0L
+    private var headLowSinceNanos: Long = NEVER
     private var fillerWriteCode: Int = 0
 
     // TrueHD keep-alive: the track is never paused or flushed once it plays. Content is held back
@@ -425,6 +428,12 @@ internal class IecPassthroughAudioSink(
         }
         holdPlayForSwitch()
         maybeReportHealth()
+        // AsafNuvio fix [sound-count] start
+        if (headStartedOver()) {
+            if (!reopenAfterDeadOutput(stallIsFatal = true, reason = "head_started_over")) return false
+            if (mode == Mode.FORWARD) return forwardBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+        }
+        // AsafNuvio fix [sound-count] end
         if (headRunsOffRate()) {
             reopenOffRate()
             if (mode == Mode.FORWARD) return forwardBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
@@ -2217,8 +2226,10 @@ internal class IecPassthroughAudioSink(
      * carries on there with the units the old track had not taken; RAW only when that open fails, when the
      * output is not back within [IEC_REOPEN_OUTPUT_WAIT_NANOS] of playing, or on another loss soon after.
      */
-    private fun reopenAfterDeadOutput(stallIsFatal: Boolean): Boolean {
-        val reason = "write_error code=$WRITE_ERROR_DEAD_OBJECT"
+    private fun reopenAfterDeadOutput(
+        stallIsFatal: Boolean,
+        reason: String = "write_error code=$WRITE_ERROR_DEAD_OBJECT"  // AsafNuvio fix [sound-count]: was a val
+    ): Boolean {
         val format = configuredFormat ?: return fallbackToWrappedSink(reason)
         val now = nanoTime()
         if (reopensForFormat >= MAX_REOPENS_PER_FORMAT ||
@@ -2520,8 +2531,36 @@ internal class IecPassthroughAudioSink(
             headRate.reset()
             headRateUnderruns = -1
             flushedHead.clear()
+            // AsafNuvio fix [sound-count]
+            headHighestFrames = 0L
+            headLowSinceNanos = NEVER
         }
     }
+
+    // AsafNuvio fix [sound-count] start
+    /**
+     * HDMI went away and came back while the track stayed open, as when the receiver is turned on in the middle of a
+     * film: some boxes (the Shield) then count the played sound from zero again and report no error. Everything here
+     * goes by the old count, so the film stands still until the new count catches up. Only a track with the keep-alive
+     * is judged, since that one is never flushed, and only when the new count has run for a moment.
+     */
+    private fun headStartedOver(): Boolean {
+        val track = iecTrack
+        if (track == null || !isKeepAliveActive || !playing || !trackStarted || heldSinceNanos != NOT_HELD) {
+            headLowSinceNanos = NEVER
+            return false
+        }
+        val head = track.playbackHeadFrames()
+        if (head <= 0L || headHighestFrames - head <= track.sampleRate) {
+            headHighestFrames = maxOf(headHighestFrames, head)
+            headLowSinceNanos = NEVER
+            return false
+        }
+        val now = nanoTime()
+        if (headLowSinceNanos == NEVER) headLowSinceNanos = now
+        return now - headLowSinceNanos >= HEAD_STARTED_OVER_NANOS
+    }
+    // AsafNuvio fix [sound-count] end
 
     private fun checkedHeadFrames(track: IecAudioTrack): Long? =
         flushedHead.headFrames(track.playbackHeadFrames(), writtenFrames)
@@ -2747,6 +2786,7 @@ internal class IecPassthroughAudioSink(
         internal const val SOUND_CHECK_MAX_WAIT_NANOS = 6_000_000_000L
         internal const val SOUND_CHECK_POLL_NANOS = 50_000_000L
         // AsafNuvio fix [sound-check] end
+        internal const val HEAD_STARTED_OVER_NANOS = 500_000_000L  // AsafNuvio fix [sound-count]
         private const val QUEUE_NOT_MEASURED = -1
         private const val CLOCK_NOT_READ = -1
         private const val QUEUE_CHECK_NANOS = 250_000_000L
